@@ -12,6 +12,13 @@ function heading(s){return .078*sin(s/94)*(1-ease((s-750)/200))+.17*sin((s-910)/
 function grade(s){return .021*sin(s/84)+.015*cos(s/42)+ease((s-1320)/265)*(.105*Math.tanh((1980-s)/53)+.032*sin(s/65))*(1-ease((s-2630)/310))}
 function wide(s){return 1-ease((s-670)/130)+ease((s-2580)/125)}
 function half(s){return 4.52+.34*ease((s-1460)/135)+3.97*wide(s)}
+const laybys=[[170,400],[1060,1310],[1600,1850],[2710,2950]]
+function bayWidth(d){
+ for(const [start,end] of laybys)
+   if(d>start&&d<end)return 4.2*ease(min(d-start,end-d)/42)
+ return 0
+}
+function leftWidth(d){return half(d)+bayWidth(d)}
 function laneX(s,dir,fast){let a=wide(s);return -dir*half(s)*mix(.48,fast?.244:.714,a)}
 const curv=s=>(heading(s+4)-heading(s-4))/8,bank=s=>-clamp(curv(s)*3.3,-.066,.066)
 const line=[new V()]
@@ -111,10 +118,28 @@ if(s%72===0){
 let off=seed*1.25-.63
 ground.q(pos(s,w*off,.023),pos(s,w*off+.42,.023),pos(z,w*off+.68,.023),pos(z,w*off+.32,.023),work?0x6b5d52:0x373940)}
 if(hill||work||wide(s)>.02||s%12<6)strip(-.071/w,.071/w,.019,.019,hill||wide(s)>.02?0xe9b952:0xfff4d3)
+for(const [entry,exit] of laybys){
+ if(s===entry-14)board(p,s,-w-2.5,2.45,3.7,1.3,'P   LAY-BY  ↙','#12519b')
+ if(s===exit-42)board(p,s,-leftWidth(s)-2,2.25,3,1.12,'MERGE  ↗','#c95510')
+}
 for(let side of [-1,1]){
+w=half(s);r=half(z)
 if(wide(s)>.02&&s%12<6){
 let f=side*(1-.52*wide(s)),g=side*(1-.52*wide(z))
 ground.q(pos(s,w*f-.075,.021),pos(s,w*f+.075,.021),pos(z,r*g+.075,.021),pos(z,r*g-.075,.021),0xdedcd0)}
+if(side<0&&(bayWidth(s)||bayWidth(z))){
+ const a=leftWidth(s),b=leftWidth(z)
+ road.q(pos(s,-a),pos(s,-w),pos(z,-r),pos(z,-b),0xd2d4d4,s/10,z/10)
+ if(s%10<4)strip(-1,-1+.13/w,.021,.021,0xf4f3de)
+ if(bayWidth(s)>4&&s%22===0){
+   const u=-w-2.1
+   for(const direction of [-1,1])
+     ground.q(pos(s,u+direction*.76,.025),pos(s+.46,u+direction*.76,.025),
+              pos(z,u,.025),pos(z-.46,u,.025),0xfbf5de)
+ }
+ if(work&&s%20===0)strip(-a/w,-1,.016,.016,0x595350)
+ w=a;r=b
+}
 if(!work&&!(side<0&&s>=1850&&s<2620)){
 for(let j=0;j<4;j++){
 let f=rnd(s+side*73+j*15),u=side*(w+1.26+2.6*f),y=.19+.62*rnd(s+j),D=s+j/3

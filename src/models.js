@@ -77,12 +77,40 @@ p.traverse(o=>{if(o.isMesh&&o.material!==shadow&&!o.material.transparent){o.cast
 return {p,body,wheels,brake,halo,tails}}
 const player=buildCar()
 const types=[
-{len:7.6,w:2.35,speed:14,col:0xbe5123},{len:4,w:1.77,speed:20,col:0xe8af40},{len:9.6,w:2.46,speed:19,col:0xdf3633},{len:4.6,w:1.93,speed:25,col:0x28767c},{len:5.1,w:2.1,speed:9,col:0xff941e}]
+{len:7.6,w:2.35,speed:14,col:0xbe5123},{len:4,w:1.77,speed:20,col:0xe8af40},{len:9.6,w:2.46,speed:19,col:0xdf3633},{len:4.6,w:1.93,speed:25,col:0x28767c},{len:5.1,w:2.1,speed:9,col:0xff941e},
+{len:14.4,w:2.5,speed:10,col:0x167a87}]
+function buildTanker(p,d,w,cab){
+ const tank=std(0xc8d6d8,{metalness:.52,roughness:.39})
+ const stripe=mat(0xec631e)
+ box(p,cab,0,1.89,-d+1.38,w,2.59,2.76)
+ box(p,glass,0,2.38,-d+1.02,w+.025,1.03,2.1)
+ box(p,black,0,1.22,-d-.025,1.82,.65,.1)
+ box(p,silver,0,.72,-d-.055,w,.29,.13)
+ const barrel=mesh(p,new T.CylinderGeometry(1.18,1.18,10.4,32),tank)
+ barrel.rotation.x=pi/2;barrel.position.set(0,2.04,1.48)
+ for(const z of [-3.72,6.68]){
+   const cap=mesh(p,new T.SphereGeometry(1.18,24,14),tank)
+   cap.scale.z=.36;cap.position.set(0,2.04,z)
+ }
+ for(const z of [-3.48,-1,1.48,4,6.44]){
+   const ring=mesh(p,new T.TorusGeometry(1.18,.045,6,32),stripe)
+   ring.position.set(0,2.04,z)
+ }
+ for(const side of [-1,1]){
+   box(p,stripe,side*1.18,2,1.48,.04,.25,10.4)
+   box(p,silver,side*.25,2.08,d,.043,2.47,.06)
+   box(p,red,side*.85,.92,d,.57,.15,.09)
+ }
+ for(let j=0;j<8;j++)box(p,steel,0,1+j*.31,d+.02,.5,.04,.05)
+ box(p,stripe,0,.6,d,w,.21,.09)
+ box(p,black,0,3.24,1.48,.62,.11,9.8)
+}
 function trafficModel(i){
 let p=new T.Group,{len,w,col}=types[i],d=len/2,m=std(col,{metalness:.3,roughness:.31}),big=i%2===0
 let sh=mesh(p,new T.PlaneGeometry(1.63*w,1.32*len),shadow);sh.rotation.x=-pi/2;sh.position.y=.049
 box(p,black,0,.41,0,w*.94,.5,len*.985)
-if(big){
+if(i===5)buildTanker(p,d,w,m)
+else if(big){
 box(p,m,0,1.48,0,w,1.92,len)
 box(p,i===2?silver:m,0,2.65,i===2?0:.77,w,1.04,len-(i===2?0:1.54))
 box(p,glass,0,2.02,-d-.018,w*.92,.85,.05)
@@ -113,7 +141,7 @@ box(p,black,0,.76,-d,.77,.21,.1)}
 for(let s of [-1,1]){
 box(p,led,s*w*.359,.842,-d-.06,w*.201,.149,.09)
 box(p,red,s*w*.359,.736,d+.067,w*.214,.15,.07)
-for(let z of [-d*.65,d*.65]){
+for(let z of i===5?[-6,-3.1,3.6,4.9,6.2]:[-d*.65,d*.65]){
 let wh=mesh(p,new T.CylinderGeometry(.371,.371,.292,14),tire);wh.rotation.z=pi/2;wh.position.set(s*w*.471,.375,z)
 let hub=mesh(p,new T.CylinderGeometry(.202,.202,.05,12),silver);hub.rotation.z=pi/2;hub.position.set(s*(w*.471+.14),.375,z)}
 if(big){box(p,black,s*w*.52,1.91,-d+.24,.16,.44,.18)

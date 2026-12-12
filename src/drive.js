@@ -1,5 +1,5 @@
-let mode='home',s,x,v,vy,elapsed,steer,acc,roll,slip,bump,hits,passed,energy,boost,hitTime,notice,noticeTime,traffic,keys={},pointers={},best=0,auto=true,sound=true,haptic=true,ac,master,fx={},yaw=0
-try{best=+localStorage.ghat4||0}catch{}
+let mode='home',s,x,v,vy,elapsed,steer,acc,roll,slip,bump,hits,passed,energy,boost,hitTime,notice,noticeTime,traffic,keys={},pointers={},best=0,auto=false,sound=true,haptic=true,ac,master,fx={},yaw=0
+try{best=+localStorage.ghat7||0}catch{}
 function audioStart(){
 if(!sound)return
 if(ac){ac.resume();return}
@@ -35,11 +35,68 @@ for(let i=0;i<sparks.length;i++){let o=sparks[i];o.position.copy(pos(s+1,x+side,
 function reset(){
 s=v=vy=elapsed=steer=acc=roll=bump=hits=passed=slip=hitTime=noticeTime=yaw=0;x=laneX(0,1,false);energy=50;boost=false;notice='';traffic=[];keys={};pointers={}
 for(let i=0;i<65;i++){
-let dir=i<19?1:-1,j=i<19?i:i-19,z=dir===1?94+j*165:130+j*167+45*sin(j*13),id=dir===1?[0,3,2,1,4,3,0,2,1][j%9]:[1,2,3,0][j%4]
+let dir=i<19?1:-1,j=i<19?i:i-19,z=dir===1?154+j*165:130+j*167+45*sin(j*13),id=dir===1?[5,3,2,1,5,3,0,5,1,2,3,5,0,1,4,3,2,1,0][j]:[1,2,3,0,5,1,3][j%7]
 traffic.push({s:z,id,dir,v:types[id].speed,x:laneX(z,dir,id===1||id===3),fast:id===1||id===3,change:false,passed:false,cool:0})}
 for(let o of sparks)o.visible=false}
 reset()
-function gravel(){return s>800&&s<1500||abs(x)>half(s)-.62}
+function gravel(){return s>800&&s<1500&&x> -half(s)||x< -leftWidth(s)+.62||x>half(s)-.62}
+// Resolve penetration every physics step. Cooldowns only suppress repeat effects.
+function resolveContact(o,dx,dz,span,limit,dt){
+ const side=dx>=0?1:-1
+ const closing=v-o.dir*o.v
+ const mass=o.id===5?.94:types[o.id].len>6?.84:.57
+ const sideHit=span-abs(dx)<limit-abs(dz)||abs(dx)>span*.78
+ const fresh=o.cool<=0
+ o.passed=true
+ o.cool=.35
+ if(sideHit){
+   const inward=max(0,vy*side)
+   x=o.x-side*(span+.025)
+   if(inward>0)vy=-side*inward*.35
+   if(fresh){
+     v=max(0,v-inward*.42-abs(closing)*.055)
+     crash('SIDESWIPE',min(1,.13+inward*.08+abs(closing)*.004),side)
+   }
+   return
+ }
+ if(dz<0){
+   o.s=s-limit-.01
+   o.v=min(o.v,v)
+   if(fresh)crash('REAR CONTACT',sat(-closing/25),side)
+   return
+ }
+ if(o.dir<0){
+   // Hold the oncoming vehicle until the two bodies have cleared laterally.
+   o.s=s+limit+.01
+   o.v=0
+   v=0
+   x=max(-leftWidth(s)+1,x-5.8*dt)
+   if(fresh)crash('HEAD-ON',sat(closing/36),side)
+   return
+ }
+ s=max(sprint?focusStart:0,o.s-limit-.01)
+ if(closing>0){
+   const impulse=closing*mass*1.14
+   v=max(0,v-impulse)
+   o.v+=min(4,closing*(1-mass)*.7)
+   vy-=side*min(2,abs(dx)*impulse*.13)
+   if(fresh)crash('REAR-END',sat(impulse/26),side)
+ }
+}
+function resolveEdge(dt){
+ const side=x<0?-1:1
+ const width=side<0?leftWidth:half
+ const edge=width(s)-.98
+ if(abs(x)<=edge)return
+ // Narrowing shoulders increase the speed normal to the barrier.
+ const slope=(width(s+.5)-width(s-.5))
+ const normal=max(0,side*vy-slope*v)
+ x=side*edge
+ vy=side*clamp(slope*v-normal*.26,-9,9)
+ const work=s>=800&&s<1500
+ v=max(0,v-normal*(work?.86:.58)-dt*v*.15)
+ if(normal>1.1&&v>2)crash(work?'BARRIER':'GUARDRAIL',sat(normal/10),side)
+}
 function moveTraffic(dt){
 for(let o of traffic){
 if(o.s<s-90||o.s>3450&&o.dir>0)continue
@@ -56,20 +113,22 @@ if(!b.change&&d>0&&d<gap){gap=d;lead=b}
 let user=(s-o.s)*o.dir
 if(user> -13&&user<60&&x*o.dir>0)clear=false
 if(o.dir===1&&user>0&&user<42&&abs(x-o.x)<2.35&&!o.change)desired=min(desired,max(0,v+(user-13)*.7))
-if(o.s>820&&o.dir===1&&!o.change&&lead&&gap<36&&gap>14&&desired>lead.v+2&&clear&&o.s<1950&&abs(user)>22&&o.id!==0&&o.id!==4){o.change=true;o.target=lead}
+if(o.s>820&&o.dir===1&&!o.change&&lead&&gap<36&&gap>14&&desired>lead.v+2&&clear&&o.s<1950&&abs(user)>22&&o.id!==0&&o.id!==4&&o.id!==5){o.change=true;o.target=lead}
 if(o.change&&back&&(o.s>o.target.s+15||!clear))o.change=false
-if(!o.change&&lead)desired=min(desired,max(0,lead.v+(gap-12-o.v*.45)*.72))
+if(!o.change&&lead)desired=min(desired,max(0,lead.v+(gap-(spec.len+types[lead.id].len)*.5-5-o.v*.45)*.72))
 o.v+=clamp(desired-o.v,-7*dt,2.8*dt);o.s+=o.v*o.dir*dt;o.x+=clamp((o.change?-1:1)*lane-o.x,-3*dt,3*dt)
-o.cool-=dt
-let dz=o.s-s,dx=o.x-x,limit=spec.len*.5+2.17,span=.94+spec.w/2
-if(o.dir<0&&dz<40&&dz>30&&abs(dx)<span+.4&&!o.horn){beep('horn',.12,.4);o.horn=true}
-if(abs(dz)<limit&&abs(dx)<span&&o.cool<=0){
-let side=dx>=0?1:-1,head=o.dir<0,glance=abs(dx)>span*.72||abs(dz)<limit*.63
-if(glance){vy=-side*3.6;x=o.x-side*(span+.04);v*=.82;crash('SIDE CONTACT',.32,side)}
-else if(head){v*=.12;vy=-side*2.2;crash('HEAD-ON',1,side)}
-else{v=max(2,min(v*.5,o.v*.65));vy=-side*1.1;crash('IMPACT',.74,side)}
-o.cool=1.4;o.passed=true
+// A stopped leader can consume the full braking distance after a crash.
+if(lead&&abs(lead.x-o.x)<(spec.w+types[lead.id].w)*.5+.15){
+ const spacing=(spec.len+types[lead.id].len)*.5+.65
+ if((lead.s-o.s)*o.dir<spacing){
+   o.s=lead.s-o.dir*spacing
+   o.v=min(o.v,lead.v)
+ }
 }
+o.cool-=dt
+let dz=o.s-s,dx=o.x-x,limit=spec.len*.5+2.34,span=1+spec.w/2
+if(o.dir<0&&dz<40&&dz>30&&abs(dx)<span+.4&&!o.horn){beep('horn',.12,.4);o.horn=true}
+if(abs(dz)<limit&&abs(dx)<span)resolveContact(o,dx,dz,span,limit,dt)
 if(dz< -limit&&!o.passed&&o.dir===1){o.passed=true;passed++;energy=min(100,energy+5)}
 }}
 function tick(dt){
@@ -87,14 +146,8 @@ let lateral=clamp(need,-grip,grip)
 slip=sat((abs(need)-grip)/18)*sat(v/15)
 vy=clamp(vy+(lateral-force)*dt,-13,13)*min(1,v*.56)
 x+=vy*dt;s=min(sprint?focusEnd:finish,s+v*dt)
-let edge=half(s)-.83
-if(abs(x)>edge){
-let side=Math.sign(x),hit=abs(vy),work=s>=800&&s<1500
-x=side*(edge-.085);vy=-side*max(1.2,min(2.8,hit*.45))
-if(hitTime<=0&&v>3){v*=work?.6:hit>4?.66:.89;crash(work?'BARRIER':'GUARDRAIL',min(1,.17+hit*.08),side)}
-v=max(min(v,7),v-dt*12)
-}
 moveTraffic(dt)
+resolveEdge(dt)
 acc+=((v-old)/dt-acc)*min(1,dt*7);roll+=(-lateral*.005-roll)*min(1,dt*8)
 yaw+=(clamp(atan2(vy,max(10,v)),-.235,.235)-yaw)*min(1,dt*9)
 for(let o of sparks)if(o.visible){o.position.addScaledVector(o.userData.speed,dt);o.userData.speed.y-=15*dt;if(hitTime<.32)o.visible=false}

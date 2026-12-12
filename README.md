@@ -1,16 +1,18 @@
 # NH75 · Ghat Run
 
-A web racing game inspired by the Bengaluru–Mangaluru highway. Version 0.6 includes a 3 km time trial and a 500 m Shiradi sprint with separate best times.
+A web racing game inspired by the Bengaluru–Mangaluru highway. Version 0.7 includes a 3 km time trial and a 500 m Shiradi sprint with separate best times.
 
 ## Share
 
-Send just `index.html` as a document. You can rename it to `NH75-v0.6.html`. The recipient needs to open the downloaded file in a JavaScript and WebGL capable browser. The game runs offline.
+Send just `index.html` as a document. You can rename it to `NH75-v0.7.html`. The recipient needs to open the downloaded file in a JavaScript and WebGL capable browser. The game runs offline.
 
 ## Play
 
 Open `index.html` in a WebGL-capable browser or serve this folder with `python3 -m http.server 8000 --bind 127.0.0.1` and visit [localhost](http://127.0.0.1:8000/). On mobile, use landscape orientation. For iOS, open a hosted copy in Safari. The Files preview may block scripts.
 
 Choose **Quality** for puddle reflections and dynamic shadows, **Balanced** for shadows alone or **Performance** for lighter rendering. Use the on-screen controls or steer with A/D, accelerate with W in manual mode, brake with S and boost with Space. Braking replenishes boost. Press Escape to pause and Enter to start or resume.
+
+Manual throttle is the default. Hold GAS or W to accelerate. Blue P signs mark left-side lay-bys at 170–400 m, 1060–1310 m, 1600–1850 m and 2710–2950 m. Each adds 4.2 m of usable pavement with tapered ends. The first tanker starts 154 m ahead. Tankers measure 14.4 m and cruise at 36 km/h on level roads. Collision response accounts for relative speed, contact direction and vehicle class. The game tracks v0.7 records separately.
 
 ## Development
 

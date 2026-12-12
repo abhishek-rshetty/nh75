@@ -1,6 +1,6 @@
 cam.layers.enable(1)
-let sprint=false,recordKey='ghat4',prevQuality,frameIndex=0
-function setRoute(short){sprint=short;recordKey=short?'ghat4short':'ghat4';try{best=+localStorage[recordKey]||0}catch{best=0}}
+let sprint=false,recordKey='ghat7',prevQuality,frameIndex=0
+function setRoute(short){sprint=short;recordKey=short?'ghat7short':'ghat7';try{best=+localStorage[recordKey]||0}catch{best=0}}
 const focusStart=2000,focusEnd=2500
 const mountains=new T.Group;scene.add(mountains)
 const ridgeTex=texture(1024,512,(g,w,h)=>{

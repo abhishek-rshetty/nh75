@@ -2,7 +2,7 @@
 function roadside(start,p){
  const lines=batch(p,vertMat)
  for(let s=start;s<start+60;s+=30){
-  const x=-half(s)-4.2, X=-half(s+30)-4.2
+  const x=-leftWidth(s)-4.2, X=-leftWidth(s+30)-4.2
   if(s<1480||s>2630){
    function cross(y,w,col){lines.q(pos(s,x-w,y),pos(s,x+w,y),pos(s,x+w,y+.16),pos(s,x-w,y+.16),col)}
    lines.q(pos(s,x-.14),pos(s,x+.14),pos(s,x+.095,8.4),pos(s,x-.095,8.4),0x55504b)
@@ -13,7 +13,7 @@ function roadside(start,p){
    }
   }
   if(s>=0&&s%150===0){
-   const marker=half(s)+.99
+   const marker=leftWidth(s)+.99
    let tex=texture(128,180,g=>{
     g.fillStyle='#fffbea';g.fillRect(0,0,128,180);g.fillStyle='#f2b529';g.fillRect(0,0,128,64)
     g.textAlign='center';g.fillStyle='#18252a';g.font='bold 31px Arial';g.fillText('NH 75',64,45);g.font='bold 53px Arial';g.fillText(15+s/10,64,128)
@@ -24,7 +24,7 @@ function roadside(start,p){
  lines.end()
  for(let z of [108,418,651,1018,1345,1572,1884,2690,2890]){
   if(z<start||z>=start+60)continue
-  let g=new T.Group;p.add(g);g.position.copy(pos(z,-half(z)-6.7,.24));g.rotation.y=-heading(z)+.24
+  let g=new T.Group;p.add(g);g.position.copy(pos(z,-leftWidth(z)-6.7,.24));g.rotation.y=-heading(z)+.24
   const roof=mat(z%2?0x9f402c:0x276363),cream=mat(0xe8c994),wood=mat(0x6c4331)
   box(g,cream,0,1.47,0,6.5,3,3.7)
   box(g,wood,0,1.37,1.88,5.8,2.7,.15)
