@@ -1,0 +1,107 @@
+$('sky').hidden=true
+function resize(){
+let w=innerWidth,h=innerHeight
+cam.aspect=w/h;cam.updateProjectionMatrix()
+renderer.setPixelRatio(min(devicePixelRatio,(quality?1600:1050)/w,(quality?900:590)/h));renderer.setSize(w,h)
+if(mode!=='race')draw()
+}
+function fmt(t){let cs=Math.round(t*100);return Math.floor(cs/6000)+':'+String(Math.floor(cs/100)%60).padStart(2,0)+'.'+String(cs%100).padStart(2,0)}
+$('quality').onclick=()=>{quality=!quality;try{localStorage.quality4=quality?'full':'fast'}catch{}settings();resize();dirty=true}
+function settings(){
+$('quality').textContent=quality?'QUALITY':'PERFORMANCE'
+$('short').hidden=mode!=='home'
+$('throttle').innerText=auto?'AUTO THROTTLE':'MANUAL GAS'
+$('gas').hidden=auto
+$('sound').innerText='SOUND '+(sound?'ON':'OFF')
+$('haptics').innerText='HAPTICS '+(haptic?'ON':'OFF')
+}
+function state(next){
+mode=next;keys={};pointers={};for(let e of document.querySelectorAll('[data-key]'))e.classList.remove('active')
+$('menu').hidden=mode==='race';$('hud').hidden=mode!=='race'
+$('logo').hidden=mode!=='home';$('home').hidden=mode==='home';$('restart').hidden=mode!=='pause'
+$('title').innerText=mode==='pause'?'PAUSED':mode==='end'?fmt(elapsed):'GHAT RUN'
+$('tag').innerText=mode==='end'?(sprint?'SHIRADI  /  500 M':'FINISH　 /　 MANGALURU'):'BENGALURU　 /　 MANGALURU'
+$('info').innerHTML=mode==='end'?passed+' clean passes　 /　 '+hits+' contacts<br>Best time　'+fmt(best):mode==='pause'?'Keep left. Brake before the hairpin.<br>Braking recharges boost.':'EV6 AWD　 /　 3.00 KM　 /　 TIME TRIAL<br>'+(best?'Best time　'+fmt(best):'Keep left　 •　 Brake to recharge boost')
+$('go').innerText=mode==='pause'?'RESUME　→':mode==='end'?'RACE AGAIN　→':'RACE　→'
+settings();updateAudio();dirty=true
+}
+let dirty=true
+function halt(){if(mode==='race')state('pause')}
+onblur=halt;document.onvisibilitychange=()=>{if(document.hidden)halt()}
+$('pause').onclick=halt
+function begin(resume){audioStart();if(!resume){reset();if(sprint){s=focusStart;x=-half(s)*.48;traffic=traffic.filter(o=>o.s>s+70);}}state('race')}
+$('go').onclick=()=>{if(mode==='home')setRoute(false);begin(mode==='pause')}
+$('short').onclick=()=>{setRoute(true);begin(false)}
+$('restart').onclick=()=>begin(false)
+$('home').onclick=()=>{setRoute(false);reset();state('home')}
+$('throttle').onclick=()=>{auto=!auto;settings()}
+$('sound').onclick=()=>{sound=!sound;settings();if(sound)audioStart();updateAudio()}
+$('haptics').onclick=()=>{haptic=!haptic;settings()}
+for(let el of document.querySelectorAll('[data-key]')){
+let name=el.dataset.key
+el.onpointerdown=e=>{e.preventDefault();el.setPointerCapture(e.pointerId);pointers[e.pointerId]=name;keys[name]=true;el.classList.add('active')}
+el.onpointerup=el.onpointercancel=el.onlostpointercapture=e=>{delete pointers[e.pointerId];keys[name]=Object.values(pointers).includes(name);el.classList.toggle('active',keys[name])}
+}
+const keymap={ArrowLeft:'left',ArrowRight:'right',ArrowDown:'brake',ArrowUp:'gas',KeyA:'left',KeyD:'right',KeyW:'gas',KeyS:'brake',Space:'boost'}
+onkeydown=e=>{if(e.repeat)return;if(keymap[e.code]){e.preventDefault();keys[keymap[e.code]]=true}if(e.code==='Escape')halt();if(e.code==='Enter'&&mode!=='race'){e.preventDefault();begin(mode==='pause')}}
+onkeyup=e=>keys[keymap[e.code]]=false
+function hud(){
+$('speed').textContent=Math.round(v*3.6)
+$('progress').style.width=(sprint?(s-focusStart)/5:s/30)+'%';$('charge').style.width=energy+'%'
+$('clock').textContent=fmt(elapsed)
+$('zone').textContent=s<800?'KUNIGAL':s<1500?'HASSAN  /  ROADWORKS':s<2000?'SAKLESHPUR':s<2600?'SHIRADI GHAT':'VALLEY EXIT'
+$('distance').textContent=sprint?Math.round(s-focusStart)+' / 500 M':(s/1000).toFixed(2)+' / 3.00 KM'
+let pct=Math.round(grade(s)*100)
+$('grade').textContent=(pct>0?'+':'')+pct+'%  '+(pct>2?'CLIMB':pct< -2?'DESCENT':'GRADE')
+let pin=s>A-200&&s<B
+$('call').textContent=noticeTime>0?notice:pin?s<A?'HAIRPIN  ↱   '+Math.ceil(A-s)+' m':'HAIRPIN  ↱   70 KM/H':!auto&&v<1?'HOLD GAS':s>=540&&s<760?(x< -4?'MERGE RIGHT  ›':'LANES MERGE'):s>=760&&s<840?'ROADWORKS':s>2580&&s<2710?'TWO LANES  ↑ ↑':boost?'BOOST':''
+let g=$('map').getContext('2d');g.clearRect(0,0,200,200)
+let center=pos(s),a=heading(s),points=[],r=pin?.81:.82
+for(let d=-36;d<160;d+=2){let p=pos(s+d).sub(center);points.push([90+(p.x*cos(a)+p.z*sin(a))*r,135+(p.z*cos(a)-p.x*sin(a))*r])}
+for(let [w,c] of [[14,'#8b999c'],[8,'#e9ede9']]){g.beginPath();for(let p of points)g.lineTo(...p);g.strokeStyle=c;g.lineWidth=w;g.stroke()}
+g.fillStyle='#ff6429';g.beginPath();g.moveTo(90,116);g.lineTo(77,148);g.lineTo(103,148);g.fill()
+}
+function draw(){
+let home=mode==='home',d=home?2274:s,l=home?-1.74:x
+for(let chunk of chunks)chunk.p.visible=chunk.start>d-100&&chunk.start<d+(quality?350:225)
+align(player.p,d,l);player.body.rotation.set(clamp(acc*.004,-.062,.035),-yaw,roll,'YXZ')
+let shake=home?0:bump*.11+(gravel()?.014:.003)*min(1,v/20)
+player.body.position.y=shake*sin(d*3.3)
+player.brake.color.set(keys.brake?0xffa174:0xff2920)
+for(let wh of player.wheels){wh.rotation.x=-d/.37;wh.rotation.y=wh.position.z<0?-steer*.27:0}
+let a=heading(d),posCam
+if(home){
+posCam=pos(d-6.85,l+3.9,2.15);cam.position.copy(posCam);cam.lookAt(pos(d,l-3.15,1.16));cam.fov=42
+}else{
+let dist=7.35+v*.013
+posCam=pos(d-dist,l*.92,3.03+shake*(Math.random()-.5))
+cam.position.copy(posCam);let target=pos(d+10,l*.92+yaw*2,1.12)
+target.y-=grade(d)*3.8;cam.lookAt(target);cam.rotateZ(-roll*.28+shake*.29*sin(elapsed*72));cam.fov=mix(cam.fov<49?52:cam.fov,51+v*.148+(boost?3.4:0),.18)
+}
+cam.updateProjectionMatrix()
+$('sky').style.objectPosition=clamp(44+a*14,0,100)+'% '+(42-grade(d)*22)+'%'
+let counts=types.map(()=>0)
+let active=home?[{s:d+34,id:2,dir:-1,x:2}]:traffic.filter(o=>o.s>d-2-types[o.id].len*.5&&o.s<d+(quality?305:196))
+for(let o of active){let n=counts[o.id]++,b=pool[o.id];if(!b[n])b.push(trafficModel(o.id));let m=b[n];m.visible=true;align(m,o.s,o.x,o.dir<0)}
+pool.forEach((b,i)=>{for(let j=counts[i];j<b.length;j++)b[j].visible=false})
+renderWet(d,l,home)
+if(mode==='race')hud()
+}
+let lastTime=0,slow=0
+function frame(now){
+let dt=min(.1,(now-lastTime)*.001)
+if(mode==='race'&&now-lastTime<(quality?30:15)){requestAnimationFrame(frame);return}
+if(mode==='race'&&dt>.046&&++slow===55){
+let ratio=renderer.getPixelRatio();if(innerWidth*ratio>1050)renderer.setPixelRatio(1040/innerWidth)}
+lastTime=now
+if(mode==='race'){
+if(innerWidth<innerHeight)halt()
+while(dt>0&&mode==='race'){tick(min(dt,1/100));dt-=1/100}
+dirty=true;updateAudio()}
+if(dirty){draw();dirty=false}
+requestAnimationFrame(frame)}
+state('home');onresize=resize;resize()
+Promise.all(pending).then(()=>{dirty=true;$('loading').hidden=true})
+
+setTimeout(()=>dirty=true,450)
+requestAnimationFrame(frame)

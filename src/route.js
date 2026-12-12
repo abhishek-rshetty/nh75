@@ -1,0 +1,146 @@
+'use strict';
+const T=THREE,V=T.Vector3,pi=Math.PI,{sin,cos,abs,min,max,sqrt,atan2}=Math,clamp=(v,a,b)=>max(a,min(b,v)),sat=x=>clamp(x,0,1),ease=x=>sat(x)**2*(3-2*sat(x)),mix=(a,b,f)=>a+(b-a)*f,rnd=x=>abs(sin(x*34.714)*41273.9)%1,$=s=>document.getElementById(s)
+const scene=new T.Scene,cam=new T.PerspectiveCamera(57,2,.12,460)
+let renderer
+try{renderer=new T.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'})}catch(e){$('loading').innerText='3D graphics require WebGL. Open the game in Chrome.';throw e}
+$('stage').append(renderer.domElement)
+scene.fog=new T.FogExp2(0xe3cbb8,.0052)
+scene.add(new T.HemisphereLight(0xfff6f0,0x879bb5,1.35))
+const sun=new T.DirectionalLight(0xffd59c,2.45);sun.position.set(6,9,-5);scene.add(sun)
+const A=2270,B=2390,finish=3000
+function heading(s){return .078*sin(s/94)*(1-ease((s-750)/200))+.17*sin((s-910)/71)*ease((s-790)/200)*(1-ease((s-1360)/180))+.42*sin((s-1480)/94)*ease((s-1420)/240)*(1-ease((s-2020)/210))+pi*sat((s-A)/(B-A))+.44*sin((s-2400)/86)*ease((s-B)/125)}
+function grade(s){return .021*sin(s/84)+.015*cos(s/42)+ease((s-1320)/265)*(.105*Math.tanh((1980-s)/53)+.032*sin(s/65))*(1-ease((s-2630)/310))}
+function wide(s){return 1-ease((s-670)/130)+ease((s-2580)/125)}
+function half(s){return 4.52+.34*ease((s-1460)/135)+3.97*wide(s)}
+function laneX(s,dir,fast){let a=wide(s);return -dir*half(s)*mix(.48,fast?.244:.714,a)}
+const curv=s=>(heading(s+4)-heading(s-4))/8,bank=s=>-clamp(curv(s)*3.3,-.066,.066)
+const line=[new V()]
+for(let i=-80;i<3500;i++){let a=heading(i+.5);line.push(line[line.length-1].clone().add(new V(sin(a),grade(i+.5),-cos(a))))}
+function pos(s,x=0,y=0){s=clamp(s,-79,3499);let n=Math.floor(s),a=heading(s);return line[n+80].clone().lerp(line[n+81],s-n).add(new V(x*cos(a),y+bank(s)*x,x*sin(a)))}
+const mat=(c,other={})=>new T.MeshLambertMaterial({color:c,...other}),flat=(c,other={})=>new T.MeshBasicMaterial({color:c,...other})
+function mesh(p,geo,m){let o=new T.Mesh(geo,m);p.add(o);return o}
+let cub=new T.BoxGeometry()
+function box(p,m,x,y,z,w,h,d){let o=mesh(p,cub,m);o.position.set(x,y,z);o.scale.set(w,h,d);return o}
+function texture(w,h,fn){let c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);let t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return t}
+let quality=true
+try{quality=localStorage.quality4!=='fast'}catch{}
+const pending=[]
+function loadTex(i,color=true){
+let t;pending.push(new Promise(resolve=>{t=new T.TextureLoader().load(images[i],resolve,undefined,resolve)}))
+t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4
+if(color)t.colorSpace=T.SRGBColorSpace
+return t}
+const hdr=new Uint16Array(Uint8Array.from(atob(hdrBytes),u=>u.charCodeAt(0)).buffer),rgba=new Uint16Array(512*256*4)
+for(let i=0;i<512*256;i++){for(let j=0;j<3;j++)rgba[i*4+j]=T.DataUtils.toHalfFloat(hdr[i*3+j]/4096);rgba[i*4+3]=15360}
+const hdri=new T.DataTexture(rgba,512,256,T.RGBAFormat,T.HalfFloatType)
+hdri.mapping=T.EquirectangularReflectionMapping;hdri.needsUpdate=true
+scene.environment=hdri
+let skyTex=loadTex(0);skyTex.mapping=T.EquirectangularReflectionMapping
+scene.background=skyTex
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap
+sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.normalBias=.035;sun.shadow.bias=-.00035
+Object.assign(sun.shadow.camera,{left:-28,right:28,top:28,bottom:-28,near:.5,far:132})
+sun.shadow.camera.updateProjectionMatrix();scene.add(sun.target)
+const std=(color,opt={})=>new T.MeshStandardMaterial({color,roughness:.72,metalness:0,envMapIntensity:.48,...opt})
+let asphalt=loadTex(7),roadNormal=loadTex(8,false),soil=loadTex(9),cliff=loadTex(10),stoneNormal=loadTex(11,false),wetMap=loadTex(12,false)
+const mirror=new T.WebGLRenderTarget(544,272,{minFilter:T.LinearFilter,magFilter:T.LinearFilter}),mirrorCam=new T.PerspectiveCamera,mirrorMatrix=new T.Matrix4
+const wetUniforms={uMatrix:{value:mirrorMatrix},uMirror:{value:mirror.texture},uWet:{value:wetMap},uQuality:{value:1}}
+const roadMat=std(0xaaaeb6,{map:asphalt,normalMap:roadNormal,normalScale:new T.Vector2(.19,.19),vertexColors:true,roughness:.42,envMapIntensity:.63})
+roadMat.onBeforeCompile=shader=>{
+Object.assign(shader.uniforms,wetUniforms)
+shader.vertexShader='varying vec4 vMirror;uniform mat4 uMatrix;\n'+shader.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvMirror=uMatrix*modelMatrix*vec4(transformed,1.);')
+shader.fragmentShader='varying vec4 vMirror; uniform sampler2D uMirror; uniform sampler2D uWet; uniform float uQuality;\n'+shader.fragmentShader.replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
+float wetness=smoothstep(.24,.95,texture2D(uWet,vMapUv*vec2(1.,.7)).r);
+roughnessFactor=mix(.69,.16,wetness);
+diffuseColor.rgb*=1.-.39*wetness;`).replace('#include <opaque_fragment>',`
+if(uQuality>.5 && vMirror.w>0.){
+vec2 xy=.5+.5*vMirror.xy/vMirror.w;
+float b=texture2D(normalMap,vMapUv).r-.5;
+vec2 st=xy+vec2(.026,.119)*b;
+float gate=smoothstep(0.,.08,min(min(xy.x,1.-xy.x),min(xy.y,1.-xy.y)));
+vec3 reflection=texture2D(uMirror,st).rgb;
+outgoingLight=mix(outgoingLight,reflection,gate*(.045+.28*wetness)*smoothstep(0.,.6,1.-max(dot(normal,normalize(vViewPosition)),0.)));
+}
+#include <opaque_fragment>`)
+}
+const bankMat=std(0xffffff,{map:soil,vertexColors:true,side:T.DoubleSide}),rockMat=std(0xffffff,{map:cliff,normalMap:stoneNormal,side:T.DoubleSide,vertexColors:true}),vertMat=flat(0xffffff,{side:T.DoubleSide,vertexColors:true})
+const trees=images.slice(1,7).map((src,i)=>flat(0xffffff,{map:loadTex(i+1),alphaTest:.46,side:T.DoubleSide,vertexColors:true}))
+function batch(parent,m){let pts=[],col=[],uv=[],c=new T.Color()
+return {q(a,b,d,e,color=0xffffff,u=0,v=1){c.set(color);for(let p of [a,b,d,a,d,e]){pts.push(p.x,p.y,p.z);col.push(c.r,c.g,c.b)}uv.push(0,u,1,u,1,v,0,u,1,v,0,v)},end(){if(!pts.length)return;let geo=new T.BufferGeometry;for(let [s,l,n] of [['position',pts,3],['color',col,3],['uv',uv,2]])geo.setAttribute(s,new T.Float32BufferAttribute(l,n));geo.computeVertexNormals();let o=mesh(parent,geo,m);o.receiveShadow=true;o.castShadow=trees.includes(m)||m===rockMat||m===vertMat;if(m===roadMat||m===bankMat)o.layers.set(1)}}}
+const signs={}
+function board(p,s,x,y,w,h,text,bg='#005344',fg='#fffbea'){
+let m=signs[text]??=flat(0xffffff,{map:texture(512,160,(g,W,H)=>{g.fillStyle=bg;g.fillRect(0,0,W,H);g.strokeStyle=g.fillStyle=fg;g.lineWidth=5;g.strokeRect(7,7,W-14,H-14);g.font='bold italic 64px Arial';g.textAlign='center';g.fillText(text,256,103,476)})})
+let o=mesh(p,new T.PlaneGeometry(w,h),m);o.position.copy(pos(s,x,y));o.rotation.y=-heading(s)
+for(let side of [-1,1]){let b=box(p,steel,0,0,0,.095,y,.095);b.position.copy(pos(s,x+side*w*.43,y/2))}}
+const steel=mat(0x999f9f),chunks=[]
+function makeChunk(start){
+let p=new T.Group;scene.add(p);chunks.push({start,p})
+let cut=batch(p,rockMat),land=batch(p,bankMat),ground=batch(p,vertMat),road=batch(p,roadMat),woods=trees.map(t=>batch(p,t))
+for(let s=start;s<start+60;s+=2){
+let w=half(s),z=s+2,r=half(z),work=s>=800&&s<1500,hill=s>=1500,hair=s>=2210&&s<2440,seed=rnd(s+405),shadow=false
+function strip(a,b,h,j,c,m=ground){m.q(pos(s,w*a,h),pos(s,w*b,j),pos(z,r*b,j),pos(z,r*a,h),c,s/6,z/6)}
+road.q(pos(s,-w),pos(s,w),pos(z,r),pos(z,-r),shadow?0xb4c1cd:work?0xffecd9:0xffffff,s/10,z/10)
+if(hill||work||wide(s)>.02||s%12<6)strip(-.071/w,.071/w,.019,.019,hill||wide(s)>.02?0xffcb59:0xfff4d3)
+for(let side of [-1,1]){
+if(wide(s)>.02&&s%12<6){
+let f=side*(1-.52*wide(s)),g=side*(1-.52*wide(z))
+ground.q(pos(s,w*f-.075,.021),pos(s,w*f+.075,.021),pos(z,r*g+.075,.021),pos(z,r*g-.075,.021),0xfffce7)}
+let val=side<0&&s>=1850&&s<2620
+strip(.945*side,.966*side,.017,.017,0xfff7d5)
+strip(side,side*1.22,0,-.08,work?0xffb37a:0xd9bb91,land)
+let terrain=work?0xff9966:hill?0x88bd71:0xc2dc72
+strip(1.22*side,2.4*side,-.08,val?-8:.02,terrain,land)
+strip(2.4*side,6*side,val?-8:.02,val?-25:hill?3:1,terrain,land)
+if(!val){
+if(s%6===0){
+let u=side*(w+10+seed*6),height=work?3.5:hill?10:6
+woods[Math.floor(rnd(s+62)*4)].q(pos(s,u-5,-1),pos(s,u+5,-1),pos(s,u+5,height),pos(s,u-5,height),0xc6d9ba)}
+if(work&&s%12===0){
+let X=side*(w+1.85),f=(a,b)=>pos(s,X+a,b)
+ground.q(f(-.32,.01),f(.32,.01),f(.054,1.08),f(-.054,1.08),0xff6818)
+ground.q(pos(s-.02,X-.19,.5),pos(s-.02,X+.19,.5),pos(s-.02,X+.14,.68),pos(s-.02,X-.14,.68),0xfffcea)
+}
+
+let o=side*(w*1.4+seed*3)
+if(!(s>=2000&&s<2500)&&s%(hill?4:8)===(side===1?0:2)){
+let size=7+seed*6,i=hill?Math.floor(rnd(s+61)*4):4+Math.floor(rnd(s+64)*2)
+woods[i].q(pos(s,o-size*.38,-.3),pos(s,o+size*.38,-.3),pos(s,o+size*.38,size),pos(s,o-size*.38,size),0xfff9e3)
+}
+if(!work&&s%4===0){let u=side*(w+2+seed*1.7),size=2+seed*2;woods[(s/4&3)].q(pos(s,u-2,-.8),pos(s,u+2,-.8),pos(s,u+2,size),pos(s,u-2,size),0xd1dba6)}
+if(hill&&side>0){
+let x=w+5,X=r+5,y=5+2*sin(s*.07)+seed,Y=5+2*sin(z*.07)+rnd(z+405)
+cut.q(pos(s,x,-.1),pos(z,X,-.1),pos(z,X+3,Y),pos(s,x+3,y),0xffffff,s/5,z/5)
+cut.q(pos(s,x+3,y),pos(z,X+3,Y),pos(z,X+13,Y+4),pos(s,x+13,y+4),0x81ab62,s/6,z/6)}
+}
+if(work||hill){
+let q=side*1.065
+strip(q,q,work?0:.46,.79,work?(s%4?0xf3712a:0xfff4dc):0x879096)
+strip(q,q+.023*side,.79,.79,0xe7ded0)
+if(!work&&s%4===0)ground.q(pos(s,w*q-.073),pos(s,w*q+.073),pos(s,w*q+.073,.88),pos(s,w*q-.073,.88),0x38414a)
+if(hair&&s%8===0&&side<0){
+let u=-w-1
+ground.q(pos(s,u-.047),pos(s,u+.047),pos(s,u+.047,1.2),pos(s,u-.047,1.2),0x383d41)
+let L=(x,y)=>pos(s,u+x,y)
+ground.q(L(-.53,1),L(.53,1),L(.53,2.42),L(-.53,2.42),0xffbf18)
+let F=(x,y)=>pos(s-.045,u+x,y)
+for(let d of [1,-1])ground.q(F(-.42,1.7+d*.6),F(0,1.7+d*.6),F(.46,1.7),F(.04,1.7),0x101729)
+}
+}else if(s%10===0){let u=side*w*1.08;for(let [a,b,c] of [[0,.56,0xeee7dd],[.56,.81,0x171f2a],[.81,.91,0xffffff]])ground.q(pos(s,u-.075,a),pos(s,u+.075,a),pos(s,u+.075,b),pos(s,u-.075,b),c)}
+}
+if(work&&s%32===0){
+for(let [x,y,w,h,d] of [[10,3,2,6,2],[10,6,8,1.2,2.6],[10,6.7,7.5,.3,2.3]]){
+let o=box(p,steel,0,0,0,w,h,d);o.position.copy(pos(s,x,y));o.rotation.y=-heading(s);o.castShadow=true}
+}
+if(s===2998)for(let m=0;m<18;m++)strip(m/9-1,(m+1)/9-1,.025,.025,m%2?0xffffff:0x191923)
+}
+for(let [s,text] of [[598,"MERGE  ↗"],[50,'HASSAN  ↑'],[740,'ROAD WORK'],[1460,'SAKLESHPUR'],[1940,'SHIRADI GHAT'],[2160,'HAIRPIN  ↱'],[2640,'MANGALURU'],[3000,'FINISH']])if(s>=start&&s<start+60)board(p,s,s===3000?0:-half(s)-2.4,s===3000?5.8:2.9,s===3000?18:4.4,1.48,text,s===598||s===2160||s===740?'#ed6b20':'#064b43')
+for(let a of [road,land,cut,ground,...woods])a.end()
+if(start>=1980&&start<2520){
+let rockGeo=new T.DodecahedronGeometry(1,0),stones=new T.InstancedMesh(rockGeo,rockMat,40)
+for(let i=0;i<40;i++){
+let s=start+60*rnd(start+i),u=rnd(s*13),w=half(s)+2.7+3*rnd(s*19)
+stones.setMatrixAt(i,new T.Matrix4().compose(pos(s,w,.33+u*.97),new T.Quaternion().setFromEuler(new T.Euler(s*.7,s,u)),new V(.78+u,1.13+u,1.8+u*.8)))
+}
+stones.castShadow=true;stones.receiveShadow=true;p.add(stones)}
+}
+for(let s=-60;s<=3240;s+=60)makeChunk(s)
