@@ -11,6 +11,9 @@ for(let i=0;i<n*m;i++){let v=Math.random()*245;p.data.set([v,v,v,255],4*i)}
 t.putImageData(p,0,0);g.globalAlpha=.31-j*.026;g.drawImage(c,0,0,w,h)}
 })
 ridgeTex.wrapS=ridgeTex.wrapT=T.RepeatWrapping
+// Compress local elevation bands for the fictional course. North points along -Z.
+function buildRidges(dem){
+const height=(a,r)=>dem[4*(clamp(Math.round(146+r*sin(a)),0,255)*256+clamp(Math.round(122+r*cos(a)),0,255))]*8
 for(let j=0;j<4;j++){
 let geo=new T.BufferGeometry(),pts=[],uv=[],ix=[],col=[],N=464,L=8
 for(let n=0;n<=N;n++){
@@ -19,11 +22,13 @@ for(let k=0;k<=L;k++){
 let f=k/L,angle=a+.06*f*sin(a*7+j)
 let rough=sin(angle*23+j)*3+sin(angle*48+f*6)*1.3+sin(a*130)*.9+rnd(n%N+f*21)*1.6
 let rad=326-62*j-f*45+rough*.8+sin(9*angle)*7
-let peak=34-14*j+16*sin(angle*6+j*1.9)+8*sin(angle*13-j*.7)+rough
+let r0=[59,33,16,5][j],r1=[90,59,33,16][j],summit=0
+for(let r=r0;r<r1;r++)summit=max(summit,height(angle,r))
+let peak=16-12*j+.042*(summit-440)+rough*.53
 let y=peak-f*84-f*f*68
 pts.push(cos(a)*rad,y,sin(a)*rad);uv.push(n/N*8+.15*f,f*1.75)
 let lit=sat(.5+.27*cos(6*angle+j*1.9)+.19*sin(angle*19+2*f)+.13*cos(angle*53+f*8)+.15*(rnd(n%N)-.5))
-let c=new T.Color([0xad8380,0x766376,0x354865,0x102e35][j]).lerp(new T.Color([0xffce97,0xd69176,0x899299,0x516950][j]),lit*.67)
+let c=new T.Color([0x978583,0x536873,0x234952,0x0e3330][j]).lerp(new T.Color([0xf4cda6,0xacaa8c,0x678677,0x547143][j]),lit*.47)
 c.lerp(new T.Color([0xf4c7b0,0xe7b99c,0xb4acaa,0x96aaa9][j]),.11+.61*ease(f*2.4))
 col.push(c.r,c.g,c.b)
 if(k<L&&n<N){let l=n*(L+1)+k,t=l+L+1;ix.push(l,t,l+1,t,t+1,l+1)}
@@ -34,6 +39,12 @@ let m=flat(0xffffff,{vertexColors:true,side:T.DoubleSide,fog:false,map:ridgeTex}
 m.onBeforeCompile=q=>{q.fragmentShader=q.fragmentShader.replace('#include <map_fragment>',`float mottled=texture2D(map,vMapUv).r;
 diffuseColor.rgb *= clamp(0.79 + .83*mottled,.79,1.18);`)}
 mesh(mountains,geo,m)}
+}
+const terrainImg=new Image()
+pending.push(new Promise((ok,fail)=>{terrainImg.onload=()=>{
+const c=document.createElement('canvas');c.width=c.height=256;let ctx=c.getContext('2d')
+ctx.drawImage(terrainImg,0,0);buildRidges(ctx.getImageData(0,0,256,256).data);ok()}
+terrainImg.onerror=fail;terrainImg.src=images[14]}))
 const crowns=trees.slice(0,4).map(m=>{
 let crown=m.clone()
 crown.onBeforeCompile=q=>{q.fragmentShader=q.fragmentShader.replace('#include <alphatest_fragment>',`
@@ -43,12 +54,12 @@ if(island>.986) discard;
 #include <alphatest_fragment>`)}
 return crown})
 const grove=[],bark=std(0x514136),stem=new T.CylinderGeometry(.065,.18,1,6)
-for(let base=1980;base<2520;base+=60){
+for(let base=1500;base<2640;base+=60){
 let p=new T.Group;scene.add(p);grove.push({p,base})
 let foliage=crowns.map(t=>batch(p,t)),limbs=[]
 function branch(a,b,scale){let d=b.clone().sub(a),m=new T.Matrix4().compose(a.clone().lerp(b,.5),new T.Quaternion().setFromUnitVectors(new V(0,1,0),d.clone().normalize()),new V(scale,d.length(),scale));limbs.push(m)}
 for(let k=0;k<12;k++){
-let z=base+5*k,w=half(z),seed=rnd(z+34),X=w+1.36+seed*2.5,H=8+6*rnd(z+112)
+let z=base+5*k+2*rnd(k+base),w=half(z),seed=rnd(z+34),X=w+1.26+seed*3.4,H=6+8*rnd(z+112)
 let root=pos(z,X,-.38),top=pos(z,X-.52,H*.79)
 branch(root,top,1.25)
 for(let n=0;n<5;n++){
@@ -73,21 +84,23 @@ let amount=ease((d-1500)/500)*(1-ease((d-2500)/300))
 mountains.position.copy(cam.position);mountains.position.y-=12+amount*5
 for(let q of grove)q.p.visible=q.base>d-94&&q.base<d+(quality?185:85)
 scene.fog.density=.0044+amount*.0055
-player.tails.opacity=keys.brake?.91:.32;player.halo.opacity=keys.brake?1:.58
+let wet=max(surfaceWet(d-1.45,l-.94),surfaceWet(d-1.45,l+.94))
+player.tails.opacity=wet*(keys.brake?.55:.12);player.halo.opacity=keys.brake?1:.58
 sun.target.position.copy(pos(d+9));sun.position.copy(sun.target.position).add(new V(-25,36,-43))
 sun.target.updateMatrixWorld()
 if(prevQuality!==quality){
 renderer.shadowMap.enabled=quality;sun.castShadow=quality
 prevQuality=quality;scene.traverse(o=>{if(o.material)o.material.needsUpdate=true})
 }
-spray.visible=!home&&quality&&v>7
+spray.visible=!home&&quality&&v>7&&wet>.18
 if(spray.visible){
-spray.material.opacity=min(.35,v*.008)
+spray.material.opacity=wet*min(.24,v*.006)
 for(let i=0;i<132;i++){let u=(elapsed*2.55+rnd(i+6))%1
 sprayData[i*3]=(i%2?1:-1)*(.94+u*(rnd(i+41)-.2)*1.2);sprayData[i*3+1]=.08+u*rnd(i)*.51;sprayData[i*3+2]=1.89+u*2.54}
 sprayGeo.attributes.position.needsUpdate=true}
-wetUniforms.uQuality.value=quality?1:0
-if(quality){
+let puddles=detail===2&&d>1380&&d<2860
+wetUniforms.uQuality.value=puddles?1:0
+if(puddles){
 mirrorCam.copy(cam);mirrorCam.layers.set(0)
 mirrorCam.position.copy(cam.position).sub(center).reflect(up).add(center)
 mirrorCam.up.set(0,1,0).applyQuaternion(cam.quaternion).reflect(up).negate()

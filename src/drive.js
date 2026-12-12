@@ -29,7 +29,7 @@ function alertRoad(str,dur=.86){notice=str;noticeTime=dur}
 function crash(label,severity,side){
 if(hitTime>0)return
 hitTime=.8;bump=.14+severity*.53;hits++;alertRoad(label);beep('impact',severity*2+.36,.52)
-if(haptic)try{let ms=Math.round(severity*75+18);if(window.RoadHaptics)RoadHaptics.pulse(ms);else navigator.vibrate?.(ms)}catch{}
+if(haptic)try{let ms=Math.round(severity*75+18);navigator.vibrate?.(ms)}catch{}
 for(let i=0;i<sparks.length;i++){let o=sparks[i];o.position.copy(pos(s+1,x+side,.47));o.userData.speed=new V((Math.random()-.5)*8,Math.random()*5,Math.random()*6-3);o.visible=true}
 }
 function reset(){

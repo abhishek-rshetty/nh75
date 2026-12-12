@@ -12,14 +12,15 @@ def encode(name):
     return base64.b64encode((root / "assets" / name).read_bytes()).decode("ascii")
 
 names = ["dusk", *[f"plant{i}" for i in range(6)], "tarmac", "roadN",
-         "earth", "basalt", "stoneN", "slick"]
+         "earth", "basalt", "stoneN", "slick", "boards"]
 images = ["data:image/webp;base64," + encode(name + ".webp") for name in names]
-scripts = ["route", "models", "effects", "drive", "play"]
+images.append("data:image/png;base64," + encode("ridges.png"))
+scripts = ["route", "models", "effects", "roadside", "drive", "play"]
 game = "\n".join(read(f"src/{name}.js") for name in scripts)
 page = (
     read("src/ui.html") + "\n<script>/*" + read("vendor/THREE-LICENSE.txt") +
     "\nPoly Haven CC0 textures and lighting: asphalt_02, forest_ground_04, "
-    "rocky_terrain_02, kloppenheim_06. https://polyhaven.com/license */\n" +
+    "rocky_terrain_02, kloppenheim_06. https://polyhaven.com/license. Ridge profiles from Mapzen Terrain Tiles via AWS, tile 9/363/237, accessed 2026-12-12. https://registry.opendata.aws/terrain-tiles/ */\n" +
     read("vendor/three.min.js") + "\n</script><script>\nconst images=" +
     json.dumps(images) + ';const hdrBytes="' + encode("env.bin") + '";\n' +
     game + "\n</script></body></html>"

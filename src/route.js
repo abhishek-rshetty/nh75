@@ -22,17 +22,17 @@ function mesh(p,geo,m){let o=new T.Mesh(geo,m);p.add(o);return o}
 let cub=new T.BoxGeometry()
 function box(p,m,x,y,z,w,h,d){let o=mesh(p,cub,m);o.position.set(x,y,z);o.scale.set(w,h,d);return o}
 function texture(w,h,fn){let c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);let t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return t}
-let quality=true
-try{quality=localStorage.quality4!=='fast'}catch{}
+let quality=true,detail=2
+try{detail=Number(localStorage.getItem('nh75detail')??2);quality=detail>0}catch{}
 const pending=[]
 function loadTex(i,color=true){
 let t;pending.push(new Promise(resolve=>{t=new T.TextureLoader().load(images[i],resolve,undefined,resolve)}))
 t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4
 if(color)t.colorSpace=T.SRGBColorSpace
 return t}
-const hdr=new Uint16Array(Uint8Array.from(atob(hdrBytes),u=>u.charCodeAt(0)).buffer),rgba=new Uint16Array(512*256*4)
-for(let i=0;i<512*256;i++){for(let j=0;j<3;j++)rgba[i*4+j]=T.DataUtils.toHalfFloat(hdr[i*3+j]/4096);rgba[i*4+3]=15360}
-const hdri=new T.DataTexture(rgba,512,256,T.RGBAFormat,T.HalfFloatType)
+const hdr=new Uint16Array(Uint8Array.from(atob(hdrBytes),u=>u.charCodeAt(0)).buffer),rgba=new Uint16Array(256*128*4)
+for(let i=0;i<256*128;i++){for(let j=0;j<3;j++)rgba[i*4+j]=T.DataUtils.toHalfFloat(hdr[i*3+j]/4096);rgba[i*4+3]=15360}
+const hdri=new T.DataTexture(rgba,256,128,T.RGBAFormat,T.HalfFloatType)
 hdri.mapping=T.EquirectangularReflectionMapping;hdri.needsUpdate=true
 scene.environment=hdri
 let skyTex=loadTex(0);skyTex.mapping=T.EquirectangularReflectionMapping
@@ -45,21 +45,27 @@ const std=(color,opt={})=>new T.MeshStandardMaterial({color,roughness:.72,metaln
 let asphalt=loadTex(7),roadNormal=loadTex(8,false),soil=loadTex(9),cliff=loadTex(10),stoneNormal=loadTex(11,false),wetMap=loadTex(12,false)
 const mirror=new T.WebGLRenderTarget(544,272,{minFilter:T.LinearFilter,magFilter:T.LinearFilter}),mirrorCam=new T.PerspectiveCamera,mirrorMatrix=new T.Matrix4
 const wetUniforms={uMatrix:{value:mirrorMatrix},uMirror:{value:mirror.texture},uWet:{value:wetMap},uQuality:{value:1}}
-const roadMat=std(0xaaaeb6,{map:asphalt,normalMap:roadNormal,normalScale:new T.Vector2(.19,.19),vertexColors:true,roughness:.42,envMapIntensity:.63})
+const roadMat=std(0xaaaeb6,{map:asphalt,normalMap:roadNormal,normalScale:new T.Vector2(.34,.34),vertexColors:true,roughness:.84,envMapIntensity:.26})
 roadMat.onBeforeCompile=shader=>{
 Object.assign(shader.uniforms,wetUniforms)
 shader.vertexShader='varying vec4 vMirror;uniform mat4 uMatrix;\n'+shader.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvMirror=uMatrix*modelMatrix*vec4(transformed,1.);')
 shader.fragmentShader='varying vec4 vMirror; uniform sampler2D uMirror; uniform sampler2D uWet; uniform float uQuality;\n'+shader.fragmentShader.replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
-float wetness=smoothstep(.24,.95,texture2D(uWet,vMapUv*vec2(1.,.7)).r);
-roughnessFactor=mix(.69,.16,wetness);
-diffuseColor.rgb*=1.-.39*wetness;`).replace('#include <opaque_fragment>',`
+float km=vMapUv.y*.01;
+float wetRoad=smoothstep(1.48,1.83,km)*(1.-smoothstep(2.54,2.85,km));
+float wetness=wetRoad*smoothstep(.80,1.,texture2D(uWet,vMapUv*vec2(1.,.7)).r);
+float edge=abs(vMapUv.x-.5)*2.;
+float tyre=sin(vMapUv.x*12.56637);
+float grit=texture2D(uWet,vMapUv*vec2(2.57,.18)).r;
+diffuseColor.rgb*=.93+.14*grit-.14*pow(abs(tyre),8.)-.34*smoothstep(.88,1.,edge);
+roughnessFactor=mix(.89,.48,wetness);
+diffuseColor.rgb*=1.-.26*wetness;`).replace('#include <opaque_fragment>',`
 if(uQuality>.5 && vMirror.w>0.){
 vec2 xy=.5+.5*vMirror.xy/vMirror.w;
 float b=texture2D(normalMap,vMapUv).r-.5;
 vec2 st=xy+vec2(.026,.119)*b;
 float gate=smoothstep(0.,.08,min(min(xy.x,1.-xy.x),min(xy.y,1.-xy.y)));
 vec3 reflection=texture2D(uMirror,st).rgb;
-outgoingLight=mix(outgoingLight,reflection,gate*(.045+.28*wetness)*smoothstep(0.,.6,1.-max(dot(normal,normalize(vViewPosition)),0.)));
+outgoingLight=mix(outgoingLight,reflection,gate*(.09*wetness)*smoothstep(0.,.6,1.-max(dot(normal,normalize(vViewPosition)),0.)));
 }
 #include <opaque_fragment>`)
 }
@@ -67,10 +73,30 @@ const bankMat=std(0xffffff,{map:soil,vertexColors:true,side:T.DoubleSide}),rockM
 const trees=images.slice(1,7).map((src,i)=>flat(0xffffff,{map:loadTex(i+1),alphaTest:.46,side:T.DoubleSide,vertexColors:true}))
 function batch(parent,m){let pts=[],col=[],uv=[],c=new T.Color()
 return {q(a,b,d,e,color=0xffffff,u=0,v=1){c.set(color);for(let p of [a,b,d,a,d,e]){pts.push(p.x,p.y,p.z);col.push(c.r,c.g,c.b)}uv.push(0,u,1,u,1,v,0,u,1,v,0,v)},end(){if(!pts.length)return;let geo=new T.BufferGeometry;for(let [s,l,n] of [['position',pts,3],['color',col,3],['uv',uv,2]])geo.setAttribute(s,new T.Float32BufferAttribute(l,n));geo.computeVertexNormals();let o=mesh(parent,geo,m);o.receiveShadow=true;o.castShadow=trees.includes(m)||m===rockMat||m===vertMat;if(m===roadMat||m===bankMat)o.layers.set(1)}}}
-const signs={}
+const signs={},boardAtlas=loadTex(13)
+const wetSamples=document.createElement('canvas')
+wetSamples.width=wetSamples.height=256
+let wetPixels
+function surfaceWet(d,l){
+ if(!wetPixels&&wetMap.image){
+ const ctx=wetSamples.getContext('2d');ctx.drawImage(wetMap.image,0,0,256,256)
+ wetPixels=ctx.getImageData(0,0,256,256).data
+ }
+ if(!wetPixels)return 0
+ const iy=255-(Math.floor(d*.07*256)%256)
+ const ix=clamp(Math.floor((l/half(d)+1)*128),0,255)
+ return ease((wetPixels[4*(256*iy+ix)]/255-.8)/.2)*ease((d-1480)/350)*(1-ease((d-2540)/310))
+}
 function board(p,s,x,y,w,h,text,bg='#005344',fg='#fffbea'){
 let m=signs[text]??=flat(0xffffff,{map:texture(512,160,(g,W,H)=>{g.fillStyle=bg;g.fillRect(0,0,W,H);g.strokeStyle=g.fillStyle=fg;g.lineWidth=5;g.strokeRect(7,7,W-14,H-14);g.font='bold italic 64px Arial';g.textAlign='center';g.fillText(text,256,103,476)})})
-let o=mesh(p,new T.PlaneGeometry(w,h),m);o.position.copy(pos(s,x,y));o.rotation.y=-heading(s)
+let id=['HASSAN  ↑','SAKLESHPUR','SHIRADI GHAT','MANGALURU'].indexOf(text)
+let geom=new T.PlaneGeometry(w,h)
+if(id>=0){
+let uv=geom.attributes.uv
+for(let i=0;i<uv.count;i++)uv.setY(i,(3-id+.01+.98*uv.getY(i))/4)
+m=flat(0xffffff,{map:boardAtlas})
+}
+let o=mesh(p,geom,m);o.position.copy(pos(s,x,y));o.rotation.y=-heading(s)
 for(let side of [-1,1]){let b=box(p,steel,0,0,0,.095,y,.095);b.position.copy(pos(s,x+side*w*.43,y/2))}}
 const steel=mat(0x999f9f),chunks=[]
 function makeChunk(start){
@@ -80,13 +106,24 @@ for(let s=start;s<start+60;s+=2){
 let w=half(s),z=s+2,r=half(z),work=s>=800&&s<1500,hill=s>=1500,hair=s>=2210&&s<2440,seed=rnd(s+405),shadow=false
 function strip(a,b,h,j,c,m=ground){m.q(pos(s,w*a,h),pos(s,w*b,j),pos(z,r*b,j),pos(z,r*a,h),c,s/6,z/6)}
 road.q(pos(s,-w),pos(s,w),pos(z,r),pos(z,-r),shadow?0xb4c1cd:work?0xffecd9:0xffffff,s/10,z/10)
-if(hill||work||wide(s)>.02||s%12<6)strip(-.071/w,.071/w,.019,.019,hill||wide(s)>.02?0xffcb59:0xfff4d3)
+if(work&&s%20===0)strip(-1,1,.016,.016,0x595350)
+if(s%72===0){
+let off=seed*1.25-.63
+ground.q(pos(s,w*off,.023),pos(s,w*off+.42,.023),pos(z,w*off+.68,.023),pos(z,w*off+.32,.023),work?0x6b5d52:0x373940)}
+if(hill||work||wide(s)>.02||s%12<6)strip(-.071/w,.071/w,.019,.019,hill||wide(s)>.02?0xe9b952:0xfff4d3)
 for(let side of [-1,1]){
 if(wide(s)>.02&&s%12<6){
 let f=side*(1-.52*wide(s)),g=side*(1-.52*wide(z))
-ground.q(pos(s,w*f-.075,.021),pos(s,w*f+.075,.021),pos(z,r*g+.075,.021),pos(z,r*g-.075,.021),0xfffce7)}
+ground.q(pos(s,w*f-.075,.021),pos(s,w*f+.075,.021),pos(z,r*g+.075,.021),pos(z,r*g-.075,.021),0xdedcd0)}
+if(!work&&!(side<0&&s>=1850&&s<2620)){
+for(let j=0;j<4;j++){
+let f=rnd(s+side*73+j*15),u=side*(w+1.26+2.6*f),y=.19+.62*rnd(s+j),D=s+j/3
+for(let blade=-1;blade<=1;blade++){
+let b=u+blade*.04,c=b+blade*.15
+ground.q(pos(D,b-.026,-.09),pos(D,b+.025,-.09),pos(D+.12,c,y*.69),pos(D+.13,c-.006,y*.69),j%2?0x40532b:0x72723d)}
+}}
 let val=side<0&&s>=1850&&s<2620
-strip(.945*side,.966*side,.017,.017,0xfff7d5)
+strip(.945*side,.966*side,.017,.017,seed<.22?0xbeb6a2:0xe1dcca)
 strip(side,side*1.22,0,-.08,work?0xffb37a:0xd9bb91,land)
 let terrain=work?0xff9966:hill?0x88bd71:0xc2dc72
 strip(1.22*side,2.4*side,-.08,val?-8:.02,terrain,land)
@@ -106,7 +143,7 @@ if(!(s>=2000&&s<2500)&&s%(hill?4:8)===(side===1?0:2)){
 let size=7+seed*6,i=hill?Math.floor(rnd(s+61)*4):4+Math.floor(rnd(s+64)*2)
 woods[i].q(pos(s,o-size*.38,-.3),pos(s,o+size*.38,-.3),pos(s,o+size*.38,size),pos(s,o-size*.38,size),0xfff9e3)
 }
-if(!work&&s%4===0){let u=side*(w+2+seed*1.7),size=2+seed*2;woods[(s/4&3)].q(pos(s,u-2,-.8),pos(s,u+2,-.8),pos(s,u+2,size),pos(s,u-2,size),0xd1dba6)}
+if(!work&&s%4===0&&![108,418,651,1572,1884,2690,2890].some(t=>side===-1&&Math.abs(t-s)<10)){let u=side*(w+2+seed*1.7),size=2+seed*2;woods[(s/4&3)].q(pos(s,u-2,-.8),pos(s,u+2,-.8),pos(s,u+2,size),pos(s,u-2,size),0xd1dba6)}
 if(hill&&side>0){
 let x=w+5,X=r+5,y=5+2*sin(s*.07)+seed,Y=5+2*sin(z*.07)+rnd(z+405)
 cut.q(pos(s,x,-.1),pos(z,X,-.1),pos(z,X+3,Y),pos(s,x+3,y),0xffffff,s/5,z/5)
@@ -116,7 +153,7 @@ if(work||hill){
 let q=side*1.065
 strip(q,q,work?0:.46,.79,work?(s%4?0xf3712a:0xfff4dc):0x879096)
 strip(q,q+.023*side,.79,.79,0xe7ded0)
-if(!work&&s%4===0)ground.q(pos(s,w*q-.073),pos(s,w*q+.073),pos(s,w*q+.073,.88),pos(s,w*q-.073,.88),0x38414a)
+if(!work&&s%4===0&&![108,418,651,1572,1884,2690,2890].some(t=>side===-1&&Math.abs(t-s)<10))ground.q(pos(s,w*q-.073),pos(s,w*q+.073),pos(s,w*q+.073,.88),pos(s,w*q-.073,.88),0x38414a)
 if(hair&&s%8===0&&side<0){
 let u=-w-1
 ground.q(pos(s,u-.047),pos(s,u+.047),pos(s,u+.047,1.2),pos(s,u-.047,1.2),0x383d41)

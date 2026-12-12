@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"><title>NH75 · After the rain</title>
+<!doctype html><html><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"><title>NH75 · Ghat Run 0.5</title>
 <style>
 *{box-sizing:border-box;user-select:none;-webkit-user-select:none;touch-action:none;-webkit-tap-highlight-color:transparent}
 body{background:#10242b;margin:0;color:#fff9eb;font:bold 2.8vh Arial,sans-serif;overflow:hidden;--lime:#dfff51;--ink:#0c1b24}
@@ -39,9 +39,12 @@ button.active,button:active,#go{background:var(--lime);color:var(--ink)}
 #short{background:#071c27be;font-size:2.62vh;min-height:12vh}
 #settings{flex-wrap:wrap}#tag{letter-spacing:.39vh}
 #shade{background:radial-gradient(ellipse,transparent 43%,#04223142 100%),linear-gradient(#03142077,transparent 28%,transparent 71%,#00132170)}
+#edition{position:absolute;right:4vw;top:5vh;font:700 2.45vh Arial;letter-spacing:.19vh;color:white;text-shadow:0 1px 3px black}
+#stage{filter:contrast(1.03) saturate(1.02)}
+#loading{padding:5vw;text-align:center}
 </style></head><body>
 <img id=sky><div id=stage></div><div id=shade></div>
-<section id=menu><div id=tag class=lime>BENGALURU　/　MANGALURU</div>
+<section id=menu><span id=edition>WEB　/　0.5</span><div id=tag class=lime>BENGALURU　/　MANGALURU</div>
 <h1 id=logo>NH<b>75</b></h1><h2 id=title>GHAT RUN</h2>
 <div id=info></div>
 <div id=actions><button id=go>RACE　→</button><button id=short>SHIRADI　500 m</button><button id=restart hidden>RESTART</button><button id=home hidden>MENU</button></div>
@@ -49,7 +52,7 @@ button.active,button:active,#go{background:var(--lime);color:var(--ink)}
 <section id=hud hidden>
 <div id=speedbox><span id=speed>0</span> KM/H</div><div id=grade></div>
 <div id=center><div id=zone></div><div id=track><div id=progress></div></div><div id=distance></div></div>
-<div id=clock></div><button id=pause>Ⅱ</button><canvas id=map width=200 height=200></canvas><div id=call></div>
+<div id=clock></div><button id=pause aria-label="Pause"><svg viewBox="0 0 24 24" width="48%" fill="currentColor"><path d="M5 3H10V21H5ZM14 3H19V21H14Z"/></svg></button><canvas id=map width=200 height=200></canvas><div id=call></div>
 <div id=left><button data-key=left>‹</button><button data-key=right>›</button></div>
 <div id=right><button data-key=brake>BRAKE</button><button data-key=gas id=gas>GAS</button><button data-key=boost id=boost>BOOST<i><span id=charge></span></i></button></div>
-</section><div id=turn><div><b>NH75</b><br>Rotate your phone to race</div></div><div id=loading>NH75　 /　 LOADING THE GHATS</div>
+</section><div id=turn><div><b>NH75</b><br>Rotate your phone to race</div></div><div id=loading>NH75　 /　 LOADING THE GHATS<noscript>Open the downloaded HTML in a browser with JavaScript enabled.</noscript></div>

@@ -2,13 +2,13 @@ $('sky').hidden=true
 function resize(){
 let w=innerWidth,h=innerHeight
 cam.aspect=w/h;cam.updateProjectionMatrix()
-renderer.setPixelRatio(min(devicePixelRatio,(quality?1600:1050)/w,(quality?900:590)/h));renderer.setSize(w,h)
+renderer.setPixelRatio(min(devicePixelRatio,([980,1280,1600][detail])/w,([560,720,900][detail])/h));renderer.setSize(w,h)
 if(mode!=='race')draw()
 }
 function fmt(t){let cs=Math.round(t*100);return Math.floor(cs/6000)+':'+String(Math.floor(cs/100)%60).padStart(2,0)+'.'+String(cs%100).padStart(2,0)}
-$('quality').onclick=()=>{quality=!quality;try{localStorage.quality4=quality?'full':'fast'}catch{}settings();resize();dirty=true}
+$('quality').onclick=()=>{detail=(detail+2)%3;quality=detail>0;try{localStorage.nh75detail=detail}catch{}settings();resize();dirty=true}
 function settings(){
-$('quality').textContent=quality?'QUALITY':'PERFORMANCE'
+$('quality').textContent=['PERFORMANCE','BALANCED','QUALITY'][detail]
 $('short').hidden=mode!=='home'
 $('throttle').innerText=auto?'AUTO THROTTLE':'MANUAL GAS'
 $('gas').hidden=auto
@@ -54,7 +54,7 @@ $('distance').textContent=sprint?Math.round(s-focusStart)+' / 500 M':(s/1000).to
 let pct=Math.round(grade(s)*100)
 $('grade').textContent=(pct>0?'+':'')+pct+'%  '+(pct>2?'CLIMB':pct< -2?'DESCENT':'GRADE')
 let pin=s>A-200&&s<B
-$('call').textContent=noticeTime>0?notice:pin?s<A?'HAIRPIN  ↱   '+Math.ceil(A-s)+' m':'HAIRPIN  ↱   70 KM/H':!auto&&v<1?'HOLD GAS':s>=540&&s<760?(x< -4?'MERGE RIGHT  ›':'LANES MERGE'):s>=760&&s<840?'ROADWORKS':s>2580&&s<2710?'TWO LANES  ↑ ↑':boost?'BOOST':''
+$('call').textContent=noticeTime>0?notice:pin?s<A?'HAIRPIN  RIGHT   '+Math.ceil(A-s)+' m':'HAIRPIN  RIGHT   70 KM/H':!auto&&v<1?'HOLD GAS':s>=540&&s<760?(x< -4?'MERGE RIGHT  ›':'LANES MERGE'):s>=760&&s<840?'ROADWORKS':s>2580&&s<2710?'TWO LANES':boost?'BOOST':''
 let g=$('map').getContext('2d');g.clearRect(0,0,200,200)
 let center=pos(s),a=heading(s),points=[],r=pin?.81:.82
 for(let d=-36;d<160;d+=2){let p=pos(s+d).sub(center);points.push([90+(p.x*cos(a)+p.z*sin(a))*r,135+(p.z*cos(a)-p.x*sin(a))*r])}
@@ -71,12 +71,12 @@ player.brake.color.set(keys.brake?0xffa174:0xff2920)
 for(let wh of player.wheels){wh.rotation.x=-d/.37;wh.rotation.y=wh.position.z<0?-steer*.27:0}
 let a=heading(d),posCam
 if(home){
-posCam=pos(d-6.85,l+3.9,2.15);cam.position.copy(posCam);cam.lookAt(pos(d,l-3.15,1.16));cam.fov=42
+posCam=pos(d-6.85,l+3.9,2.15);cam.position.copy(posCam);cam.lookAt(pos(d,l-3.15,1.16));cam.fov=40
 }else{
 let dist=7.35+v*.013
-posCam=pos(d-dist,l*.92,3.03+shake*(Math.random()-.5))
+posCam=pos(d-dist,l*.94,2.77+shake*(Math.random()-.5))
 cam.position.copy(posCam);let target=pos(d+10,l*.92+yaw*2,1.12)
-target.y-=grade(d)*3.8;cam.lookAt(target);cam.rotateZ(-roll*.28+shake*.29*sin(elapsed*72));cam.fov=mix(cam.fov<49?52:cam.fov,51+v*.148+(boost?3.4:0),.18)
+target.y-=grade(d)*3.8;cam.lookAt(target);cam.rotateZ(-roll*.41+shake*.29*sin(elapsed*72));cam.fov=mix(cam.fov<49?52:cam.fov,51+v*.148+(boost?3.4:0),.18)
 }
 cam.updateProjectionMatrix()
 $('sky').style.objectPosition=clamp(44+a*14,0,100)+'% '+(42-grade(d)*22)+'%'
@@ -90,7 +90,7 @@ if(mode==='race')hud()
 let lastTime=0,slow=0
 function frame(now){
 let dt=min(.1,(now-lastTime)*.001)
-if(mode==='race'&&now-lastTime<(quality?30:15)){requestAnimationFrame(frame);return}
+if(mode==='race'&&now-lastTime<(detail===2?30:15)){requestAnimationFrame(frame);return}
 if(mode==='race'&&dt>.046&&++slow===55){
 let ratio=renderer.getPixelRatio();if(innerWidth*ratio>1050)renderer.setPixelRatio(1040/innerWidth)}
 lastTime=now
@@ -101,7 +101,7 @@ dirty=true;updateAudio()}
 if(dirty){draw();dirty=false}
 requestAnimationFrame(frame)}
 state('home');onresize=resize;resize()
-Promise.all(pending).then(()=>{dirty=true;$('loading').hidden=true})
+Promise.all(pending).then(()=>{dirty=true;$('loading').hidden=true}).catch(()=>{$('loading').textContent='Asset error. Open the full HTML file in a browser.'})
 
 setTimeout(()=>dirty=true,450)
 requestAnimationFrame(frame)

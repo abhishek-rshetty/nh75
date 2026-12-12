@@ -1,7 +1,7 @@
-const tire=mat(0x10131a),black=std(0x121923,{metalness:.39,roughness:.32}),glass=std(0x17262d,{metalness:.72,roughness:.11,envMapIntensity:1.38}),silver=std(0xdce2e5,{metalness:.83,roughness:.22,envMapIntensity:1.4}),paint=new T.MeshPhysicalMaterial({color:0xe4ecef,roughness:.245,metalness:.43,clearcoat:1,clearcoatRoughness:.11,envMapIntensity:1.32}),red=flat(0xff2720),led=flat(0xfff5c6),amber=flat(0xffba27)
+const tire=mat(0x10131a),black=std(0x121923,{metalness:.39,roughness:.32}),glass=std(0x17262d,{metalness:.72,roughness:.11,envMapIntensity:1.38}),silver=std(0xdce2e5,{metalness:.83,roughness:.22,envMapIntensity:1.4}),paint=new T.MeshPhysicalMaterial({color:0xe4ecef,roughness:.31,metalness:.47,clearcoat:1,clearcoatRoughness:.11,envMapIntensity:1.32}),red=flat(0xff2720),led=flat(0xfff5c6),amber=flat(0xffba27)
 const shadow=flat(0x091026,{transparent:true,opacity:.69,depthWrite:false,map:texture(128,128,(g,w,h)=>{let f=g.createRadialGradient(64,64,16,64,64,64);f.addColorStop(0,'white');f.addColorStop(.72,'#ffffffdd');f.addColorStop(1,'#ffffff00');g.fillStyle=f;g.fillRect(0,0,w,h)})})
 function loft(p,m,rings){
-let pts=[],ix=[],N=32
+let pts=[],ix=[],N=48
 let rows=rings.map(([z,w,b,h,t])=>new T.CatmullRomCurve3([[-w*.84,b],[-w*.987,b+.096],[-w,(h+b)/2],[-w*.994,h-.098],[-t,h],[-.55*t,h+.023],[0,h+.03],[.55*t,h+.023],[t,h],[w*.994,h-.098],[w,(h+b)/2],[w*.987,b+.096],[w*.84,b],[0,b-.005]].map(([x,y])=>new V(x,y,z)),true).getPoints(N))
 let L=(rows.length-1)*5
 for(let j=0;j<N;j++){
@@ -15,6 +15,7 @@ let geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAt
 function rod(p,m,a,b,w){let d=b.clone().sub(a),o=box(p,m,0,0,0,w,w,d.length());o.position.copy(a).lerp(b,.5);o.quaternion.setFromUnitVectors(new V(0,0,1),d.normalize());return o}
 function buildCar(){
 let p=new T.Group,body=new T.Group,wheels=[];p.add(body);scene.add(p)
+let contact=mesh(p,new T.PlaneGeometry(2.62,5.98),shadow);contact.rotation.x=-pi/2;contact.position.set(0,.044,0)
 let sh=mesh(p,new T.PlaneGeometry(3.45,6.85),shadow);sh.rotation.x=-pi/2;sh.position.set(-.09,.055,.12)
 loft(body,paint,[[-2.32,.81,.27,.72,.71],[-2.13,.95,.22,.89,.78],[-1.47,.96,.21,1.02,.8],[-.79,.93,.21,1.05,.81],[.7,.95,.21,1.07,.83],[1.52,.99,.21,1.1,.84],[2.12,.96,.25,1.04,.84],[2.31,.87,.32,.91,.74]])
 let tint=glass.clone();tint.transparent=true;tint.opacity=.79;tint.depthWrite=false
@@ -24,7 +25,9 @@ loft(body,paint,[[-.53,.716,1.405,1.54,.64],[.57,.739,1.445,1.59,.68],[1.49,.753
 box(body,glass,0,1.624,.41,1.23,.024,.91)
 box(body,black,0,1.481,1.39,1.62,.077,.38)
 box(body,paint,0,1.525,1.42,1.58,.036,.36)
-box(body,black,0,.32,2.24,1.77,.2,.19)
+loft(body,black,[[2.06,.956,.17,.47,.8],[2.245,.93,.155,.42,.81],[2.359,.85,.2,.39,.78]])
+box(body,silver,0,.279,2.367,1.35,.028,.024)
+box(body,black,0,.585,2.31,.692,.181,.045)
 box(body,black,0,.88,2.264,1.79,.175,.119)
 box(body,black,0,.235,0,1.89,.145,3.95)
 let brake=flat(0xff3421)
@@ -54,14 +57,17 @@ rod(body,black,R(.97,.25,-1.3),R(.97,.31,1.3),.085)
 box(body,black,side*1.009,1.136,-.79,.288,.11,.145)
 box(body,paint,side*1.009,1.172,-.79,.287,.056,.14)
 for(let zz of [-1.44,1.45]){
+let flare=new T.TorusGeometry(.399,.039,6,32,pi)
+let arch=mesh(body,flare,black);arch.rotation.y=pi/2;arch.position.set(side*.984,.365,zz)
 let wh=new T.Group;p.add(wh);wh.position.set(.938*side,.366,zz);wheels.push(wh)
 for(let [r,m,dx,d] of [[.37,tire,0,.227],[.276,black,.113,.018],[.087,silver,.13,.022]]){
 let o=mesh(wh,new T.CylinderGeometry(r,r,d,24),m);o.rotation.z=pi/2;o.position.x=side*dx}
 for(let i=0;i<10;i++){let a=pi*2*i/10;box(wh,silver,.131*side,.165*cos(a),.165*sin(a),.022,.223,.027).rotation.x=a+.29}
+let brakeDisc=mesh(wh,new T.CylinderGeometry(.211,.211,.012,20),steel);brakeDisc.position.x=.124*side;brakeDisc.rotation.z=pi/2
 let rim=mesh(wh,new T.TorusGeometry(.262,.011,5,32),silver);rim.position.x=side*.136;rim.rotation.y=pi/2
 }}
 function label(s,y,z,w,h,bg,fg){let m=flat(0xffffff,{map:texture(256,64,(g)=>{g.fillStyle=bg;g.fillRect(0,0,256,64);g.fillStyle=fg;g.textAlign='center';g.font='italic bold 46px Arial';g.fillText(s,128,49,242)})});mesh(body,new T.PlaneGeometry(w,h),m).position.set(0,y,z)}
-label('KA 01 EV 75',.588,2.332,.53,.134,'#fffef2','#101822');label('EV6',.855,2.35,.34,.087,'#111821','#fffef2')
+label('KA 01 EV 75',.588,2.339,.55,.134,'#fffef2','#101822');label('EV6',.855,2.35,.34,.087,'#111821','#fffef2')
 let puddle=texture(64,128,(g,w,h)=>{for(let j=0;j<h;j++){let a=g.createLinearGradient(0,0,64,0);a.addColorStop(0,'#ff1d0000');a.addColorStop(.5,'#ff1900db');a.addColorStop(1,'#ff100000');g.globalAlpha=(1-j/h)**1.5*(.27+Math.random()*.73);g.fillStyle=a;g.fillRect(0,j,w,1)}})
 let tails=flat(0xffffff,{map:puddle,transparent:true,depthWrite:false,blending:T.AdditiveBlending})
 for(let side of [-1,1]){
@@ -80,6 +86,12 @@ if(big){
 box(p,m,0,1.48,0,w,1.92,len)
 box(p,i===2?silver:m,0,2.65,i===2?0:.77,w,1.04,len-(i===2?0:1.54))
 box(p,glass,0,2.02,-d-.018,w*.92,.85,.05)
+box(p,black,0,2.05,-d-.057,.038,.84,.039)
+for(let j=0;j<3;j++)box(p,silver,0,1.07+.121*j,-d-.094,w*.68,.037,.025)
+let dest=texture(512,96,g=>{g.fillStyle='#152427';g.fillRect(0,0,512,96);g.fillStyle='#ffda77';g.font='bold 54px Arial';g.textAlign='center';g.fillText(i===2?'MANGALURU':'KARNATAKA',256,69)})
+let badge=mesh(p,new T.PlaneGeometry(w*.88,.36),flat(0xffffff,{map:dest}));badge.position.set(0,i===2?2.76:1.426,-d-.081);badge.rotation.y=pi
+for(let j of [-1,1]){box(p,amber,j*w*.46,.79,d+.1,.12,.17,.041)
+box(p,black,j*w*.52,1.97,-d+.35,.125,.11,.85)}
 if(i===2){
 box(p,glass,0,2.07,d+.01,w*.87,.92,.05)
 for(let j=0;j<8;j++)box(p,glass,0,2,-d+.65+1.16*j,w+.033,.97,1.035)
@@ -95,6 +107,8 @@ loft(p,m,[[-d,u*.86,.34,.95,u*.8],[-d*.75,u,.29,1.06,u*.92],[d*.76,u,.29,1.09,u*
 loft(p,glass,[[-d*.64,u*.86,.94,1.095,u*.79],[-d*.24,u*.78,1,1.53,u*.68],[d*.57,u*.8,1,1.56,u*.71],[d*.87,u*.89,.96,1.1,u*.77]])
 box(p,m,0,1.557,d*.17,w*.742,.078,len*.436)
 box(p,black,0,.9,d,.75,.13,.11)
+box(p,red,0,.895,d+.062,w*.88,.041,.022)
+for(let side of [-1,1]){box(p,black,side*w*.464,1.15,-d*.46,.25,.117,.17);box(p,m,side*w*.44,1.26,.19,.052,.5,.09)}
 box(p,black,0,.76,-d,.77,.21,.1)}
 for(let s of [-1,1]){
 box(p,led,s*w*.359,.842,-d-.06,w*.201,.149,.09)
