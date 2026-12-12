@@ -59,6 +59,7 @@ let p=new T.Group;scene.add(p);grove.push({p,base})
 let foliage=crowns.map(t=>batch(p,t)),limbs=[]
 function branch(a,b,scale){let d=b.clone().sub(a),m=new T.Matrix4().compose(a.clone().lerp(b,.5),new T.Quaternion().setFromUnitVectors(new V(0,1,0),d.clone().normalize()),new V(scale,d.length(),scale));limbs.push(m)}
 for(let k=0;k<12;k++){
+if(base>=1980&&base<2520&&k%3)continue
 let z=base+5*k+2*rnd(k+base),w=half(z),seed=rnd(z+34),X=w+1.26+seed*3.4,H=6+8*rnd(z+112)
 let root=pos(z,X,-.38),top=pos(z,X-.52,H*.79)
 branch(root,top,1.25)

@@ -143,7 +143,7 @@ if(!(s>=2000&&s<2500)&&s%(hill?4:8)===(side===1?0:2)){
 let size=7+seed*6,i=hill?Math.floor(rnd(s+61)*4):4+Math.floor(rnd(s+64)*2)
 woods[i].q(pos(s,o-size*.38,-.3),pos(s,o+size*.38,-.3),pos(s,o+size*.38,size),pos(s,o-size*.38,size),0xfff9e3)
 }
-if(!work&&s%4===0&&![108,418,651,1572,1884,2690,2890].some(t=>side===-1&&Math.abs(t-s)<10)){let u=side*(w+2+seed*1.7),size=2+seed*2;woods[(s/4&3)].q(pos(s,u-2,-.8),pos(s,u+2,-.8),pos(s,u+2,size),pos(s,u-2,size),0xd1dba6)}
+if(!work&&(s<1980||s>=2520)&&s%4===0&&![108,418,651,1572,1884,2690,2890].some(t=>side===-1&&Math.abs(t-s)<10)){let u=side*(w+2+seed*1.7),size=2+seed*2;woods[(s/4&3)].q(pos(s,u-2,-.8),pos(s,u+2,-.8),pos(s,u+2,size),pos(s,u-2,size),0xd1dba6)}
 if(hill&&side>0){
 let x=w+5,X=r+5,y=5+2*sin(s*.07)+seed,Y=5+2*sin(z*.07)+rnd(z+405)
 cut.q(pos(s,x,-.1),pos(z,X,-.1),pos(z,X+3,Y),pos(s,x+3,y),0xffffff,s/5,z/5)
@@ -151,7 +151,18 @@ cut.q(pos(s,x+3,y),pos(z,X+3,Y),pos(z,X+13,Y+4),pos(s,x+13,y+4),0x81ab62,s/6,z/6
 }
 if(work||hill){
 let q=side*1.065
-strip(q,q,work?0:.46,.79,work?(s%4?0xf3712a:0xfff4dc):0x879096)
+if(work)strip(q,q,0,.79,s%4?0xf3712a:0xfff4dc)
+else{
+ const lip=q-side*.012
+ strip(q,lip,.46,.53,0x646d70)
+ strip(lip,q,.53,.62,0xc0c6be)
+ strip(q,lip,.62,.72,0x5e666b)
+ strip(lip,q,.72,.79,0xabb1af)
+ if(s%8===0){
+   const u=w*lip
+   ground.q(pos(s,u-.063,.68),pos(s,u+.063,.68),pos(s,u+.063,.81),pos(s,u-.063,.81),side<0?0xffba26:0xff5031)
+ }
+}
 strip(q,q+.023*side,.79,.79,0xe7ded0)
 if(!work&&s%4===0&&![108,418,651,1572,1884,2690,2890].some(t=>side===-1&&Math.abs(t-s)<10))ground.q(pos(s,w*q-.073),pos(s,w*q+.073),pos(s,w*q+.073,.88),pos(s,w*q-.073,.88),0x38414a)
 if(hair&&s%8===0&&side<0){
@@ -172,12 +183,5 @@ if(s===2998)for(let m=0;m<18;m++)strip(m/9-1,(m+1)/9-1,.025,.025,m%2?0xffffff:0x
 }
 for(let [s,text] of [[598,"MERGE  ↗"],[50,'HASSAN  ↑'],[740,'ROAD WORK'],[1460,'SAKLESHPUR'],[1940,'SHIRADI GHAT'],[2160,'HAIRPIN  ↱'],[2640,'MANGALURU'],[3000,'FINISH']])if(s>=start&&s<start+60)board(p,s,s===3000?0:-half(s)-2.4,s===3000?5.8:2.9,s===3000?18:4.4,1.48,text,s===598||s===2160||s===740?'#ed6b20':'#064b43')
 for(let a of [road,land,cut,ground,...woods])a.end()
-if(start>=1980&&start<2520){
-let rockGeo=new T.DodecahedronGeometry(1,0),stones=new T.InstancedMesh(rockGeo,rockMat,40)
-for(let i=0;i<40;i++){
-let s=start+60*rnd(start+i),u=rnd(s*13),w=half(s)+2.7+3*rnd(s*19)
-stones.setMatrixAt(i,new T.Matrix4().compose(pos(s,w,.33+u*.97),new T.Quaternion().setFromEuler(new T.Euler(s*.7,s,u)),new V(.78+u,1.13+u,1.8+u*.8)))
-}
-stones.castShadow=true;stones.receiveShadow=true;p.add(stones)}
 }
 for(let s=-60;s<=3240;s+=60)makeChunk(s)

@@ -62,12 +62,12 @@ let arch=mesh(body,flare,black);arch.rotation.y=pi/2;arch.position.set(side*.984
 let wh=new T.Group;p.add(wh);wh.position.set(.938*side,.366,zz);wheels.push(wh)
 for(let [r,m,dx,d] of [[.37,tire,0,.227],[.276,black,.113,.018],[.087,silver,.13,.022]]){
 let o=mesh(wh,new T.CylinderGeometry(r,r,d,24),m);o.rotation.z=pi/2;o.position.x=side*dx}
-for(let i=0;i<10;i++){let a=pi*2*i/10;box(wh,silver,.131*side,.165*cos(a),.165*sin(a),.022,.223,.027).rotation.x=a+.29}
-let brakeDisc=mesh(wh,new T.CylinderGeometry(.211,.211,.012,20),steel);brakeDisc.position.x=.124*side;brakeDisc.rotation.z=pi/2
+for(let i=0;i<10;i++){let a=pi*2*i/10;box(wh,silver,.145*side,.165*cos(a),.165*sin(a),.022,.222,.047).rotation.x=a+.29}
+let brakeDisc=mesh(wh,new T.CylinderGeometry(.19,.19,.012,20),steel);brakeDisc.position.x=.124*side;brakeDisc.rotation.z=pi/2
 let rim=mesh(wh,new T.TorusGeometry(.262,.011,5,32),silver);rim.position.x=side*.136;rim.rotation.y=pi/2
 }}
 function label(s,y,z,w,h,bg,fg){let m=flat(0xffffff,{map:texture(256,64,(g)=>{g.fillStyle=bg;g.fillRect(0,0,256,64);g.fillStyle=fg;g.textAlign='center';g.font='italic bold 46px Arial';g.fillText(s,128,49,242)})});mesh(body,new T.PlaneGeometry(w,h),m).position.set(0,y,z)}
-label('KA 01 EV 75',.588,2.339,.55,.134,'#fffef2','#101822');label('EV6',.855,2.35,.34,.087,'#111821','#fffef2')
+label('KA 01 EV 75',.588,2.339,.55,.134,'#005c45','#faffff');label('EV6',.855,2.35,.34,.087,'#111821','#fffef2')
 let puddle=texture(64,128,(g,w,h)=>{for(let j=0;j<h;j++){let a=g.createLinearGradient(0,0,64,0);a.addColorStop(0,'#ff1d0000');a.addColorStop(.5,'#ff1900db');a.addColorStop(1,'#ff100000');g.globalAlpha=(1-j/h)**1.5*(.27+Math.random()*.73);g.fillStyle=a;g.fillRect(0,j,w,1)}})
 let tails=flat(0xffffff,{map:puddle,transparent:true,depthWrite:false,blending:T.AdditiveBlending})
 for(let side of [-1,1]){

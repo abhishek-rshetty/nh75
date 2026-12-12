@@ -63,6 +63,7 @@ g.fillStyle='#ff6429';g.beginPath();g.moveTo(90,116);g.lineTo(77,148);g.lineTo(1
 }
 function draw(){
 let home=mode==='home',d=home?2274:s,l=home?-1.74:x
+updateForest(d)
 for(let chunk of chunks)chunk.p.visible=chunk.start>d-100&&chunk.start<d+(quality?350:225)
 align(player.p,d,l);player.body.rotation.set(clamp(acc*.004,-.062,.035),-yaw,roll,'YXZ')
 let shake=home?0:bump*.11+(gravel()?.014:.003)*min(1,v/20)
