@@ -180,7 +180,7 @@ let user=(s-o.s)*o.dir
 if(o.dir===1&&user>0&&user<42&&abs(x-o.x)<2.35&&!o.change)desired=min(desired,max(0,v+(user-13)*.7))
 if(!o.change&&lead)desired=min(desired,max(0,lead.v+(gap-(spec.len+types[lead.id].len)*.5-5-o.v*.45)*.72))
 }
-const previousX=o.x
+const previousX=o.x,previousV=o.v
 o.v+=clamp(desired-o.v,-7*dt,2.8*dt);o.s+=o.v*o.dir*dt;o.x+=clamp(lane-o.x,-3*dt,3*dt)
 if(o.kick){
  o.x=clamp(o.x+o.kick*dt,-leftWidth(o.s)+spec.w*.5,half(o.s)-spec.w*.5)
@@ -197,6 +197,7 @@ if(lead&&abs(lead.x-o.x)<(spec.w+types[lead.id].w)*.5+.15){
    o.v=min(o.v,lead.v)
  }
 }
+if(ghat)o.braking=o.v<previousV-1.5*dt?.43:max(0,(o.braking||0)-dt)
 o.cool-=dt
 let dz=o.s-s,dx=o.x-x,limit=spec.len*.5+2.34,span=1+spec.w/2
 if(o.dir<0&&dz<40&&dz>30&&abs(dx)<span+.4&&!o.horn){beep('horn',.12,.4);o.horn=true}

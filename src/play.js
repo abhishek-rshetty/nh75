@@ -223,6 +223,7 @@ for(let o of active){
  const slot=o.id+(far?types.length:0),n=counts[slot]++,b=pool[slot]
  if(!b[n])b.push(far?distantModel(o.id):trafficModel(o.id))
  const m=b[n];m.visible=true;align(m,o.s,o.x,o.dir<0)
+ if(ghat)animateTraffic(m,o,far)
  if(!far)rollWheels(m,o.s*o.dir)
 }
 pool.forEach((b,i)=>{for(let j=counts[i];j<b.length;j++)b[j].visible=false})

@@ -107,11 +107,56 @@ function chooseLane(o,desired,dt){
      o.change=false;o.target=null;o.retry=2
    }
  }
- const aim=o.change&&o.signal<=0?inner:home
+ const aim=o.change&&o.signal<=0&&(dual||o.crossing)?inner:home
+ o.blink=o.change?1:abs(o.x-home)>.85?Math.sign((home-o.x)*o.dir):0
  if(lead){
    const space=gap-(spec.len+types[lead.id].len)*.5
    desired=min(desired,max(0,lead.v+(space-3.4-o.v*.68)*.77))
  }
  if(behind)desired=min(desired,max(0,v+(user-spec.len*.5-6-o.v*.57)*.8))
  return {aim,desired,lead}
+}
+
+// Lamps belong to the pooled instance, not the shared vehicle materials.
+const lampBloom=texture(64,64,g=>{
+ const a=g.createRadialGradient(32,32,0,32,32,32)
+ a.addColorStop(0,'#fff');a.addColorStop(.23,'#ffffff88');a.addColorStop(1,'#ffffff00')
+ g.fillStyle=a;g.fillRect(0,0,64,64)
+})
+const hotBrake=flat(0xff3620),hotTurn=flat(0xffbb14)
+function lampSprite(group,col,x,y,z,size){
+ const lamp=new T.Sprite(new T.SpriteMaterial({color:col,map:lampBloom,depthWrite:false,blending:T.AdditiveBlending}))
+ lamp.scale.set(size,size*.78,1);lamp.position.set(x,y,z);group.add(lamp)
+ return lamp
+}
+function fitRoadLamps(model,id){
+ const spec=types[id],coach=id===2||id===5,d=spec.len/2
+ const stop=new T.Group(),turn=new T.Group(),beams=new T.Group()
+ model.add(stop,turn,beams)
+ const rear=spec.style?spec.rear-.123:coach?.786:.734
+ const front=spec.style?spec.front-.084:.866
+ const outer=spec.w*(coach?.39:.367)
+ for(const side of [-1,1]){
+   const X=side*outer
+   lampSprite(stop,0xff2713,X,rear,d+.124,.77)
+   box(stop,hotBrake,X,rear,d+.104,.174,.063,.029)
+   lampSprite(beams,0xfff1cd,X,front,-d-.15,1.01)
+ }
+ if(spec.style)box(stop,hotBrake,0,spec.rear+.135,d-.52,.41,.037,.046)
+ for(const end of [-1,1]){
+   const y=end<0?front-.041:rear-.044
+   box(turn,hotTurn,outer,y,end*(d+.124),.147,.067,.047)
+   lampSprite(turn,0xff9c12,outer,y,end*(d+.158),.67)
+ }
+ return {stop,turn,beams}
+}
+function animateTraffic(m,o,far){
+ if(o.serial===undefined)return
+ m.rotateY(-clamp(o.dir*o.lateral/max(o.v,6),-.21,.21))
+ if(far)return
+ const lamps=m.roadLamps??=fitRoadLamps(m,o.id)
+ lamps.stop.visible=o.braking>0
+ lamps.turn.visible=!!o.blink&&(elapsed*1.61+o.serial*.13)%1<.57
+ lamps.turn.scale.x=o.blink<0?-1:1
+ lamps.beams.visible=rain||skyMode===2||o.s>1830&&o.s<2000
 }
