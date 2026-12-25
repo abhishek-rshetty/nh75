@@ -1,8 +1,8 @@
 // Bounded streams on NH75. Replenish out of sight, including when a player
 // sits in a lay-by, so the road still has traffic near the far end of a run.
 const roadFlow={cars:null,serial:0,next:0}
-const localFleet=[5,1,2,6,7,3,4,1,2,7,6,3,0,7]
-const opposingFleet=[3,2,7,5,6,0,3,7,2,6]
+const localFleet=[5,1,2,6,7,3,4,1,2,9,6,3,0,7]
+const opposingFleet=[3,2,9,5,6,0,3,7,2,6]
 function roadUser(id,d,dir,serial){
  const spec=types[id],fast=!!spec.style&&rnd(serial+13)>.46
  const pace=.86+.29*rnd(serial+119)
@@ -81,7 +81,7 @@ function passingSpace(o,lane,seconds,crossing,returning=false){
 function chooseLane(o,desired,dt){
  const spec=types[o.id],dual=wide(o.s)>.87
  let home=laneX(o.s,o.dir,o.fast&&dual)
- if(o.id===7)home-=o.dir*(.63+.16*sin(o.s/15+o.serial))
+ if(isBike(o.id))home-=o.dir*(.63+.16*sin(o.s/15+o.serial))
  const inner=dual?laneX(o.s,o.dir,true):-home
  let lead=null,gap=110
  for(const b of traffic){
@@ -95,7 +95,7 @@ function chooseLane(o,desired,dt){
  const behind=o.dir===1&&user>0&&user<62&&abs(x-o.x)<spec.w*.5+1.28
  o.retry=(o.retry||0)-dt
  if(!o.change&&o.retry<=0&&lead&&gap>13&&gap<47&&desired>lead.v+3&&
-    abs(user)>17&&(!dual||!o.fast)&&(spec.style||o.id===2||o.id===7)){
+    abs(user)>17&&(!dual||!o.fast)&&(spec.style||o.id===2||isBike(o.id))){
    o.retry=.56
    const seconds=dual?2.5:2.2+(gap+11)/(desired-lead.v)
    if(seconds<7.2&&passingSpace(o,inner,seconds,!dual)){
@@ -136,26 +136,28 @@ function fitRoadLamps(model,id){
  const spec=types[id],coach=id===2||id===5,d=spec.len/2
  const stop=new T.Group(),turn=new T.Group(),beams=new T.Group()
  model.add(stop,turn,beams)
- const rear=id===7?.794:spec.style?spec.rear-.123:coach?.786:.734
- const front=id===7?.91:spec.style?spec.front-.084:.866
- const outer=id===7?.09:spec.w*(coach?.39:.367)
+ const bike=isBike(id),tail=bike?.943:d+.104,nose=bike?.814:d+.124
+ const rear=bike?.794:spec.style?spec.rear-.123:coach?.786:.734
+ const front=bike?.91:spec.style?spec.front-.084:.866
+ const outer=bike?.054:spec.w*(coach?.39:.367)
  for(const side of [-1,1]){
    const X=side*outer
-   lampSprite(stop,0xff2713,X,rear,d+.124,.77)
-   box(stop,hotBrake,X,rear,d+.104,.174,.063,.029)
-   lampSprite(beams,0xfff1cd,X,front,-d-.15,1.01)
+   lampSprite(stop,0xff2713,X,rear,tail+.02,bike?.42:.77)
+   box(stop,hotBrake,X,rear,tail,bike?.095:.174,.063,.029)
+   lampSprite(beams,0xfff1cd,X,front,-nose-.02,bike?.65:1.01)
  }
  if(spec.style)box(stop,hotBrake,0,spec.rear+.135,d-.52,.41,.037,.046)
  for(const end of [-1,1]){
    const y=end<0?front-.041:rear-.044
-   box(turn,hotTurn,outer,y,end*(d+.124),.147,.067,.047)
-   lampSprite(turn,0xff9c12,outer,y,end*(d+.158),.67)
+   const Z=bike?(end<0?-.753:.907):end*(d+.124),X=bike?.185:outer
+   box(turn,hotTurn,X,bike?y+.032:y,Z,bike?.065:.147,.057,.037)
+   lampSprite(turn,0xff9c12,X,y,Z+end*.034,bike?.39:.67)
  }
  return {stop,turn,beams}
 }
 function animateTraffic(m,o,far){
  if(o.serial===undefined)return
- if(o.id===7)m.rotateZ(clamp(-curv(o.s)*o.v*o.v*.068-o.lateral*.057,-.39,.39))
+ if(isBike(o.id))m.rotateZ(clamp(-curv(o.s)*o.v*o.v*.068-o.lateral*.057,-.39,.39))
  m.rotateY(-clamp(o.dir*o.lateral/max(o.v,6),-.21,.21))
  if(far)return
  const lamps=m.roadLamps??=fitRoadLamps(m,o.id)

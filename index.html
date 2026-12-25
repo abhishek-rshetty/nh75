@@ -1301,7 +1301,9 @@ const types=[
  {len:5.1,w:2.1,speed:9,col:0xff941e},
  {len:14.4,w:2.5,speed:10,col:0x167a87},
  {...carSpec.cross,speed:23,col:0xd08032,style:'cross',plate:'KA 19 MN 4308'},
- {len:2.04,w:.86,speed:19,col:0xc63318}
+ {len:2,w:.82,base:1.236,speed:16,col:0x182124},
+ {len:2.658,w:1.3,speed:11.6,col:0x067665},
+ {len:2.145,w:.86,base:1.39,speed:21,col:0x40533e}
 ]
 function compactVehicle(i,col=types[i].col,plate=types[i].plate){
  const p=new T.Group(),{w,len,r,style}=types[i],body=new T.Group()
@@ -1313,7 +1315,7 @@ function compactVehicle(i,col=types[i].col,plate=types[i].plate){
 }
 const templates=[]
 function trafficModel(i){
- if(!templates[i])templates[i]=i===7?motorcycle():types[i].style?compactVehicle(i).car:i===2||i===5?heavyVehicle(i):commercial(i)
+ if(!templates[i])templates[i]=isBike(i)?motorcycle(i):types[i].style?compactVehicle(i).car:i===2||i===5?heavyVehicle(i):commercial(i)
  const p=templates[i].clone()
  scene.add(p);p.visible=false;return p
 }
@@ -1357,7 +1359,7 @@ function distantModel(id){
  if(!distantTemplates[id]){
    const p=new T.Group(),spec=types[id],{w,len,col,style}=spec,d=len/2
    const finish=mat(col),bus=id===2,rig=id===5
-   if(id===7)simpleBike(p)
+   if(isBike(id))simpleBike(p,id)
    else if(style){
      const {cabin,front,belt,rear,sill,base,r}=spec
      const outline=[[-d,front,.84],[-d+.31,front+.056,.984],[-1.1,belt,.994],[.27,belt,.98],[base/2,rear,1],[d,rear-.046,.88]]
@@ -2564,13 +2566,18 @@ function commuterWheel(g,x,z,r,fat){
  }
  consolidate(w);w.position.set(x,r,z);w.name='wheel';w.userData.radius=r;g.add(w)
 }
-function motorcycle(){
+// Splendor Plus commuter and Classic 350 roadster proportions, in metres.
+const roadsterPaint=std(0x40533e,{metalness:.41,roughness:.32})
+const isBike=id=>id===7||id===9
+function motorcycle(id){
+ const classic=id===9,axle=types[id].base/2,paint=classic?roadsterPaint:black
+ const coat=classic?graphite:riderCoat
  const g=new T.Group()
- for(const z of [-.695,.695])commuterWheel(g,0,z,.318,z>0?.071:.057)
+ for(const z of [-axle,axle])commuterWheel(g,0,z,classic?.325:.31,classic?.063:.045)
  for(const k of [-1,1]){
-   rod(g,alloy,new V(k*.098,.327,-.699),new V(k*.098,.975,-.461),.047)
-   rod(g,graphite,new V(k*.081,.32,.695),new V(k*.106,.49,.055),.064)
-   rod(g,alloy,new V(k*.085,.35,.59),new V(k*.112,.756,.325),.037)
+   rod(g,alloy,new V(k*.098,.32,-axle),new V(k*.098,.975,-.461),.047)
+   rod(g,graphite,new V(k*.081,.32,axle),new V(k*.106,.49,.055),.064)
+   rod(g,alloy,new V(k*.085,.35,axle-.09),new V(k*.112,.756,.325),.037)
    rod(g,black,new V(k*.31,1,-.491),new V(k*.404,1.204,-.544),.018)
    ovalPart(g,seal,k*.406,1.21,-.544,.076,.049,.034)
    box(g,amber,k*.187,.786,.883,.058,.036,.042)
@@ -2580,22 +2587,44 @@ function motorcycle(){
  for(let i=0;i<5;i++)box(g,alloy,0,.512+i*.032,-.14,.353,.011,.212)
  limb(g,alloy,new V(.197,.264,.13),new V(.197,.451,.875),.05,.079)
  limb(g,black,new V(.197,.452,.875),new V(.197,.46,.91),.057)
- ovalPart(g,enamel,0,.783,-.247,.218,.185,.348)
+ ovalPart(g,paint,0,.783,-.247,classic?.221:.188,classic?.186:.146,.342)
+ for(const k of [-1,1]){
+   // Tank pinstripe, rear grab rail and indicators.
+   ovalPart(g,classic?taxi:enamel,k*(classic?.211:.177),.793,-.245,.012,.026,.186)
+   rod(g,alloy,new V(.144*k,.827,.478),new V(.151*k,.852,.824),.021)
+   box(g,amber,k*.181,.877,-.724,.067,.052,.054)
+ }
+ rod(g,alloy,new V(-.151,.852,.824),new V(.151,.852,.824),.021)
+ if(classic){
+   bevel(g,seal,0,.858,.54,.346,.113,.336,.055)
+   for(const z of [-axle,axle]){
+     const guard=mesh(g,new T.TorusGeometry(.33,.069,8,16,pi*.86),paint)
+     guard.position.set(0,.32,z);guard.rotation.set(0,pi/2,.22,'YXZ')
+   }
+   ovalPart(g,alloy,0,.48,.01,.186,.138,.18)
+ }
  ovalPart(g,seal,0,.792,.279,.184,.093,.483)
- bevel(g,enamel,0,.774,.63,.317,.129,.549,.06)
+ bevel(g,paint,0,.774,.63,.317,.129,.549,.06)
  box(g,seal,0,.626,.89,.233,.227,.044)
  box(g,red,0,.796,.919,.205,.073,.047)
  lettering(g,'KA 19  7521',.629,.916,.243,.072,'#f6f5ed','#191919')
- ovalPart(g,black,0,.906,-.646,.147,.14,.137)
- ovalPart(g,led,0,.908,-.749,.115,.11,.055)
+ if(classic){
+   ovalPart(g,paint,0,.906,-.646,.151,.14,.137)
+   ovalPart(g,alloy,0,.908,-.747,.127,.124,.057)
+   ovalPart(g,led,0,.908,-.763,.111,.107,.053)
+ }else{
+   bevel(g,paint,0,.927,-.656,.309,.252,.202,.052)
+   bevel(g,led,0,.902,-.759,.235,.133,.047,.019)
+   box(g,glass,0,1.026,-.748,.278,.063,.028)
+ }
  rod(g,graphite,new V(-.38,1,-.477),new V(.38,1,-.477),.032)
  // Helmet, visor, reflective jacket stripe, backpack and booted rider.
  ovalPart(g,denim,0,.889,.132,.199,.124,.184)
- const jacket=ovalPart(g,riderCoat,0,1.164,.03,.224,.367,.161)
+ const jacket=ovalPart(g,coat,0,1.164,.03,.224,.367,.161)
  jacket.rotation.x=-.229
  bevel(g,denim,0,1.216,.18,.352,.431,.175,.078).rotation.x=-.208
  box(g,ivory,0,1.242,.271,.327,.033,.025)
- ovalPart(g,helmet,0,1.61,-.104,.164,.184,.189)
+ ovalPart(g,classic?black:helmet,0,1.61,-.104,.164,.184,.189)
  ovalPart(g,glass,0,1.625,-.184,.163,.096,.148)
  ovalPart(g,seal,0,1.485,-.078,.132,.074,.113)
  for(const k of [-1,1]){
@@ -2604,18 +2633,19 @@ function motorcycle(){
    limb(g,denim,knee,boot,.083,.052)
    ovalPart(g,seal,.222*k,.336,.057,.069,.068,.154)
    const elbow=new V(.302*k,1.129,-.177),hand=new V(.326*k,1,-.479)
-   limb(g,riderCoat,new V(.155*k,1.353,-.025),elbow,.091,.067)
+   limb(g,coat,new V(.155*k,1.353,-.025),elbow,.091,.067)
    limb(g,graphite,elbow,hand,.067,.043)
    ovalPart(g,seal,hand.x,hand.y,hand.z,.072,.054,.07)
  }
- consolidate(g);contactPatch(g,.73,2.19)
+ consolidate(g);contactPatch(g,.78,types[id].len)
  return g
 }
-function simpleBike(p){
- for(const z of [-.695,.695])discX(p,tire,0,.32,z,.32,.155,10)
+function simpleBike(p,id){
+ const a=types[id].base/2
+ for(const z of [-a,a])discX(p,tire,0,.32,z,.32,.155,10)
  box(p,enamel,0,.623,.017,.356,.382,1.58)
- box(p,riderCoat,0,1.115,.02,.41,.635,.348)
- box(p,helmet,0,1.598,-.1,.311,.344,.327)
+ box(p,id===9?graphite:riderCoat,0,1.115,.02,.41,.635,.348)
+ box(p,id===9?black:helmet,0,1.598,-.1,.311,.344,.327)
 }
 
 // Damage is local to one race. A corner scrape should not cost as much as
@@ -2789,8 +2819,8 @@ function steam(home){
 // Bounded streams on NH75. Replenish out of sight, including when a player
 // sits in a lay-by, so the road still has traffic near the far end of a run.
 const roadFlow={cars:null,serial:0,next:0}
-const localFleet=[5,1,2,6,7,3,4,1,2,7,6,3,0,7]
-const opposingFleet=[3,2,7,5,6,0,3,7,2,6]
+const localFleet=[5,1,2,6,7,3,4,1,2,9,6,3,0,7]
+const opposingFleet=[3,2,9,5,6,0,3,7,2,6]
 function roadUser(id,d,dir,serial){
  const spec=types[id],fast=!!spec.style&&rnd(serial+13)>.46
  const pace=.86+.29*rnd(serial+119)
@@ -2869,7 +2899,7 @@ function passingSpace(o,lane,seconds,crossing,returning=false){
 function chooseLane(o,desired,dt){
  const spec=types[o.id],dual=wide(o.s)>.87
  let home=laneX(o.s,o.dir,o.fast&&dual)
- if(o.id===7)home-=o.dir*(.63+.16*sin(o.s/15+o.serial))
+ if(isBike(o.id))home-=o.dir*(.63+.16*sin(o.s/15+o.serial))
  const inner=dual?laneX(o.s,o.dir,true):-home
  let lead=null,gap=110
  for(const b of traffic){
@@ -2883,7 +2913,7 @@ function chooseLane(o,desired,dt){
  const behind=o.dir===1&&user>0&&user<62&&abs(x-o.x)<spec.w*.5+1.28
  o.retry=(o.retry||0)-dt
  if(!o.change&&o.retry<=0&&lead&&gap>13&&gap<47&&desired>lead.v+3&&
-    abs(user)>17&&(!dual||!o.fast)&&(spec.style||o.id===2||o.id===7)){
+    abs(user)>17&&(!dual||!o.fast)&&(spec.style||o.id===2||isBike(o.id))){
    o.retry=.56
    const seconds=dual?2.5:2.2+(gap+11)/(desired-lead.v)
    if(seconds<7.2&&passingSpace(o,inner,seconds,!dual)){
@@ -2924,26 +2954,28 @@ function fitRoadLamps(model,id){
  const spec=types[id],coach=id===2||id===5,d=spec.len/2
  const stop=new T.Group(),turn=new T.Group(),beams=new T.Group()
  model.add(stop,turn,beams)
- const rear=id===7?.794:spec.style?spec.rear-.123:coach?.786:.734
- const front=id===7?.91:spec.style?spec.front-.084:.866
- const outer=id===7?.09:spec.w*(coach?.39:.367)
+ const bike=isBike(id),tail=bike?.943:d+.104,nose=bike?.814:d+.124
+ const rear=bike?.794:spec.style?spec.rear-.123:coach?.786:.734
+ const front=bike?.91:spec.style?spec.front-.084:.866
+ const outer=bike?.054:spec.w*(coach?.39:.367)
  for(const side of [-1,1]){
    const X=side*outer
-   lampSprite(stop,0xff2713,X,rear,d+.124,.77)
-   box(stop,hotBrake,X,rear,d+.104,.174,.063,.029)
-   lampSprite(beams,0xfff1cd,X,front,-d-.15,1.01)
+   lampSprite(stop,0xff2713,X,rear,tail+.02,bike?.42:.77)
+   box(stop,hotBrake,X,rear,tail,bike?.095:.174,.063,.029)
+   lampSprite(beams,0xfff1cd,X,front,-nose-.02,bike?.65:1.01)
  }
  if(spec.style)box(stop,hotBrake,0,spec.rear+.135,d-.52,.41,.037,.046)
  for(const end of [-1,1]){
    const y=end<0?front-.041:rear-.044
-   box(turn,hotTurn,outer,y,end*(d+.124),.147,.067,.047)
-   lampSprite(turn,0xff9c12,outer,y,end*(d+.158),.67)
+   const Z=bike?(end<0?-.753:.907):end*(d+.124),X=bike?.185:outer
+   box(turn,hotTurn,X,bike?y+.032:y,Z,bike?.065:.147,.057,.037)
+   lampSprite(turn,0xff9c12,X,y,Z+end*.034,bike?.39:.67)
  }
  return {stop,turn,beams}
 }
 function animateTraffic(m,o,far){
  if(o.serial===undefined)return
- if(o.id===7)m.rotateZ(clamp(-curv(o.s)*o.v*o.v*.068-o.lateral*.057,-.39,.39))
+ if(isBike(o.id))m.rotateZ(clamp(-curv(o.s)*o.v*o.v*.068-o.lateral*.057,-.39,.39))
  m.rotateY(-clamp(o.dir*o.lateral/max(o.v,6),-.21,.21))
  if(far)return
  const lamps=m.roadLamps??=fitRoadLamps(m,o.id)
@@ -3025,7 +3057,7 @@ traffic.push({s:z,id,dir,v:types[id].speed,x:laneX(z,dir,!!types[id].style),fast
 for(let o of sparks)o.visible=false}
 reset()
 function gravel(){return ghat&&s>800&&s<1500&&x> -half(s)||x< -leftWidth(s)+.62||x>half(s)-.62}
-const vehicleKg=[6700,1010,11200,2030,3200,23800,1080,245]
+const vehicleKg=[6700,1010,11200,2030,3200,23800,1080,195,600,275]
 // Resolve penetration every physics step. Cooldowns only suppress repeat effects.
 function resolveContact(o,dx,dz,span,limit,dt){
  const side=dx>=0?1:-1

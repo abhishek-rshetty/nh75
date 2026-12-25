@@ -70,7 +70,7 @@ traffic.push({s:z,id,dir,v:types[id].speed,x:laneX(z,dir,!!types[id].style),fast
 for(let o of sparks)o.visible=false}
 reset()
 function gravel(){return ghat&&s>800&&s<1500&&x> -half(s)||x< -leftWidth(s)+.62||x>half(s)-.62}
-const vehicleKg=[6700,1010,11200,2030,3200,23800,1080,245]
+const vehicleKg=[6700,1010,11200,2030,3200,23800,1080,195,600,275]
 // Resolve penetration every physics step. Cooldowns only suppress repeat effects.
 function resolveContact(o,dx,dz,span,limit,dt){
  const side=dx>=0?1:-1

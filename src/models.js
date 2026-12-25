@@ -63,7 +63,9 @@ const types=[
  {len:5.1,w:2.1,speed:9,col:0xff941e},
  {len:14.4,w:2.5,speed:10,col:0x167a87},
  {...carSpec.cross,speed:23,col:0xd08032,style:'cross',plate:'KA 19 MN 4308'},
- {len:2.04,w:.86,speed:19,col:0xc63318}
+ {len:2,w:.82,base:1.236,speed:16,col:0x182124},
+ {len:2.658,w:1.3,speed:11.6,col:0x067665},
+ {len:2.145,w:.86,base:1.39,speed:21,col:0x40533e}
 ]
 function compactVehicle(i,col=types[i].col,plate=types[i].plate){
  const p=new T.Group(),{w,len,r,style}=types[i],body=new T.Group()
@@ -75,7 +77,7 @@ function compactVehicle(i,col=types[i].col,plate=types[i].plate){
 }
 const templates=[]
 function trafficModel(i){
- if(!templates[i])templates[i]=i===7?motorcycle():types[i].style?compactVehicle(i).car:i===2||i===5?heavyVehicle(i):commercial(i)
+ if(!templates[i])templates[i]=isBike(i)?motorcycle(i):types[i].style?compactVehicle(i).car:i===2||i===5?heavyVehicle(i):commercial(i)
  const p=templates[i].clone()
  scene.add(p);p.visible=false;return p
 }
@@ -119,7 +121,7 @@ function distantModel(id){
  if(!distantTemplates[id]){
    const p=new T.Group(),spec=types[id],{w,len,col,style}=spec,d=len/2
    const finish=mat(col),bus=id===2,rig=id===5
-   if(id===7)simpleBike(p)
+   if(isBike(id))simpleBike(p,id)
    else if(style){
      const {cabin,front,belt,rear,sill,base,r}=spec
      const outline=[[-d,front,.84],[-d+.31,front+.056,.984],[-1.1,belt,.994],[.27,belt,.98],[base/2,rear,1],[d,rear-.046,.88]]
