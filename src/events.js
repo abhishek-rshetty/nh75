@@ -38,8 +38,47 @@ function raceCar(col){
  return {car,body}
 }
 const challenger=raceCar(0x00acc2)
+let chase=null
+const patrol=raceCar(0xf1eee6)
+const lights=[flat(0xff1542),flat(0x257fff)]
+box(patrol.car,black,0,1.65,0,1.38,.1,.34)
+for(const [i,side] of [-1,1].entries()){
+ box(patrol.car,lights[i],side*.37,1.77,0,.64,.17,.29)
+ box(patrol.car,black,side*.964,.77,0,.026,.34,3.35)
+}
+function dispatch(){
+ chase={s:s-23,x:x+3,v:12,heat:1,bust:0,cool:0,age:0,escaped:false}
+}
+function chaseGap(){return s-chase.s}
+function pursue(dt){
+ const c=chase
+ if(c.escaped)return
+ c.age+=dt
+ c.heat=min(3,1+Math.floor(c.age/15))
+ const gap=chaseGap(),limit=29+c.heat*2.4
+ const target=clamp(v+(gap-4)*.55,0,limit)
+ c.v+=clamp(target-c.v,-17*dt,6.4*dt)
+ c.s=min(s-2.5,c.s+c.v*dt)
+ const offset=x<0?2.45:-2.45
+ c.x=clamp(c.x+clamp(x+offset-c.x,-dt*5,dt*5),-leftWidth(c.s)+1,half(c.s)-1)
+ if(gap<8&&abs(c.x-x)<2.1)c.s=min(c.s,s-5)
+ c.bust=clamp(c.bust+dt*(gap<11&&v<7&&c.age>3?1:-1.65),0,3)
+ c.cool=gap>54?c.cool+dt:0
+ if(c.cool>=3){
+   c.escaped=true;alertRoad('ESCAPED　 /　 REACH THE EXIT',2)
+ }else if(c.bust>=3){
+   verdict='BUSTED';state('end')
+ }
+}
+function policeHud(){
+ if(chase.escaped)return 'CLEAR　 /　 REACH THE EXIT'
+ if(chase.bust>0)return 'BUSTED　'+Math.floor(chase.bust*100/3)+'%'
+ if(chase.cool>0)return 'ESCAPING　'+Math.ceil(3-chase.cool)+' S'
+ return 'HEAT '+chase.heat+'　 /　 PATROL '+Math.round(chaseGap())+' M'
+}
 function startEvent(){
- verdict='';readings=[]
+ verdict='';readings=[];chase=null
+ if(eventId==='escape')dispatch()
  rival=eventId==='duel'?{s:3,x:laneX(0,1,true),v:0,dir:1,id:3,cool:0,finished:0}:null
 }
 function moveRival(dt){
@@ -71,6 +110,7 @@ function moveRival(dt){
 }
 function stepEvent(dt){
  if(rival)moveRival(dt)
+ if(chase)pursue(dt)
  if(eventId==='radar'&&s>=cameras[readings.length]){
    const speed=Math.round(v*3.6)
    readings.push(speed);alertRoad('RADAR  '+speed+' KM/H',1.45);beep('motor',.34,.23)
@@ -78,6 +118,7 @@ function stepEvent(dt){
  }
 }
 function finishEvent(){
+ if(chase)verdict=chase.escaped?'GETAWAY':'INTERCEPTED'
  if(eventId==='radar'){
    verdict=trapTotal()+' KM/H'
    if(trapTotal()>trapBest){
@@ -90,11 +131,17 @@ function finishEvent(){
 function drawEvent(home){
  traps.forEach((g,i)=>g.visible=!home&&eventId==='radar'&&abs(cameras[i]-s)<260)
  arches.forEach((g,i)=>g.visible=!home&&i===Number(sprint)&&(sprint?focusEnd:finish)-s<260)
+ patrol.car.visible=!!chase&&!home&&!chase.escaped&&chaseGap()<12
+ if(patrol.car.visible){
+   align(patrol.car,chase.s,chase.x)
+   lights.forEach((m,i)=>m.color.setHex(Math.floor(elapsed*6)%2===i?(i?0x39adff:0xff1740):0x191828))
+ }
  const car=challenger.car
  car.visible=!!rival&&!home&&rival.s>s-5&&rival.s<s+230
  if(car.visible)align(car,rival.s,rival.x)
 }
 function eventHud(){
+ if(chase)return policeHud()
  if(eventId==='radar')return trapTotal()+' KM/H　 /　 '+(readings.length===5?'FINISH':Math.ceil(cameras[readings.length]-s)+' M TO RADAR')
  if(!rival)return ''
  return (rival.s>s?'2 / 2　 −':'1 / 2　 +')+Math.round(abs(s-rival.s))+' M　 /　 TARA'

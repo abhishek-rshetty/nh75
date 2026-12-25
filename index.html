@@ -52,8 +52,8 @@ h2{font-size:5.5vh;letter-spacing:-.3vh}
 #edition{font-size:1.85vh;letter-spacing:.4vh;top:6vh;color:#fff3d7}
 #info{font-size:2.22vh;line-height:1.65;color:#f8eddc;min-height:7.5vh}
 button,#short{border:0;border-radius:0;background:#18191bd9;min-height:8vh;font-size:2.45vh}
-#events{display:flex;gap:.6vh;flex-wrap:wrap;max-width:46vw}
-#events button{padding:0 1.85vh;font-size:1.92vh;min-height:6.3vh;border-bottom:.35vh solid #ffffff4a;color:#f2eee8;background:#242327c7;letter-spacing:.09vh}
+#events{display:grid;gap:.55vh;grid-template-columns:repeat(3,1fr);width:min(62vh,46vw)}
+#events button{padding:0 .85vh;font-size:1.83vh;min-height:5.5vh;border-bottom:.35vh solid #ffffff4a;color:#f2eee8;background:#242327c7;letter-spacing:.09vh}
 #events button[aria-pressed=true]{background:#fff1da;color:#161315;border-color:#ff642e}
 #go{font-size:3.6vh;min-height:10vh;min-width:35vh;background:var(--lime);color:#170f0b;clip-path:polygon(4% 0,100% 0,96% 100%,0 100%)}
 #settings{position:absolute;bottom:3.6vh;left:5.6vw;gap:1.7vh}
@@ -719,7 +719,7 @@ try{
 ac=new AudioContext();master=ac.createGain();master.connect(ac.destination);master.gain.value=.46
 let buf=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate),a=buf.getChannelData(0)
 for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1
-for(let [id,f,type] of [['ev',160,'sine'],['motor',90,'triangle'],['wind',580],['gravel',2900],['skid',890],['impact',155],['pass',240],['horn',357,'sawtooth']]){
+for(let [id,f,type] of [['siren',620,'sine'],['ev',160,'sine'],['motor',90,'triangle'],['wind',580],['gravel',2900],['skid',890],['impact',155],['pass',240],['horn',357,'sawtooth']]){
 let src=type?ac.createOscillator():ac.createBufferSource(),gain=ac.createGain(),filter=ac.createBiquadFilter()
 if(type){src.type=type;src.frequency.value=f}else{src.buffer=buf;src.loop=true}
 filter.type=id==='skid'?'bandpass':'lowpass';filter.frequency.value=type?1350:f;filter.Q.value=id==='skid'?9:1
@@ -731,6 +731,8 @@ let n=ac.currentTime,k=v/51
 master.gain.setTargetAtTime(sound&&mode==='race'?.49:0,n,.035)
 if(mode!=='race'||!sound)return
 for(let id of ['ev','motor'])fx[id].src.frequency.setTargetAtTime((id==='ev'?1:.48)*(100+k*624+acc*3),n,.045)
+fx.siren.src.frequency.setTargetAtTime(715+205*sin(elapsed*5.6),n,.04)
+fx.siren.gain.setTargetAtTime(chase&&!chase.escaped&&!countdown?.106*sat(1-chaseGap()/85):0,n,.08)
 let near=traffic.reduce((a,o)=>min(a,abs(s-o.s)),100)
 for(let [id,f] of Object.entries({ev:k*.065,motor:k*.056,wind:k*k*.36,skid:slip*.53,gravel:k*(gravel()?.16:.009),pass:.42*sat(1-near/23)}))fx[id].gain.setTargetAtTime(f,n,.038)
 }
@@ -886,7 +888,7 @@ resolveEdge(dt)
 acc+=((v-old)/dt-acc)*min(1,dt*7);roll+=(-lateral*.005-roll)*min(1,dt*8)
 yaw+=((sliding?steer*.21:0)+clamp(atan2(vy,max(10,v)),-.235,.235)-yaw)*min(1,dt*9)
 for(let o of sparks)if(o.visible){o.position.addScaledVector(o.userData.speed,dt);o.userData.speed.y-=15*dt;if(hitTime<.32)o.visible=false}
-if(s>=(sprint?focusEnd:finish)){finishEvent();if(!best||elapsed<best){best=elapsed;try{localStorage[recordKey]=best}catch{}}state('end')}}
+if(mode==='race'&&s>=(sprint?focusEnd:finish)){finishEvent();if((!chase||chase.escaped)&&(!best||elapsed<best)){best=elapsed;try{localStorage[recordKey]=best}catch{}}state('end')}}
 
 // Special vehicles share the road coordinates and contact solver with traffic.
 const cameras=[435,995,1530,2110,2800]
@@ -928,8 +930,47 @@ function raceCar(col){
  return {car,body}
 }
 const challenger=raceCar(0x00acc2)
+let chase=null
+const patrol=raceCar(0xf1eee6)
+const lights=[flat(0xff1542),flat(0x257fff)]
+box(patrol.car,black,0,1.65,0,1.38,.1,.34)
+for(const [i,side] of [-1,1].entries()){
+ box(patrol.car,lights[i],side*.37,1.77,0,.64,.17,.29)
+ box(patrol.car,black,side*.964,.77,0,.026,.34,3.35)
+}
+function dispatch(){
+ chase={s:s-23,x:x+3,v:12,heat:1,bust:0,cool:0,age:0,escaped:false}
+}
+function chaseGap(){return s-chase.s}
+function pursue(dt){
+ const c=chase
+ if(c.escaped)return
+ c.age+=dt
+ c.heat=min(3,1+Math.floor(c.age/15))
+ const gap=chaseGap(),limit=29+c.heat*2.4
+ const target=clamp(v+(gap-4)*.55,0,limit)
+ c.v+=clamp(target-c.v,-17*dt,6.4*dt)
+ c.s=min(s-2.5,c.s+c.v*dt)
+ const offset=x<0?2.45:-2.45
+ c.x=clamp(c.x+clamp(x+offset-c.x,-dt*5,dt*5),-leftWidth(c.s)+1,half(c.s)-1)
+ if(gap<8&&abs(c.x-x)<2.1)c.s=min(c.s,s-5)
+ c.bust=clamp(c.bust+dt*(gap<11&&v<7&&c.age>3?1:-1.65),0,3)
+ c.cool=gap>54?c.cool+dt:0
+ if(c.cool>=3){
+   c.escaped=true;alertRoad('ESCAPED　 /　 REACH THE EXIT',2)
+ }else if(c.bust>=3){
+   verdict='BUSTED';state('end')
+ }
+}
+function policeHud(){
+ if(chase.escaped)return 'CLEAR　 /　 REACH THE EXIT'
+ if(chase.bust>0)return 'BUSTED　'+Math.floor(chase.bust*100/3)+'%'
+ if(chase.cool>0)return 'ESCAPING　'+Math.ceil(3-chase.cool)+' S'
+ return 'HEAT '+chase.heat+'　 /　 PATROL '+Math.round(chaseGap())+' M'
+}
 function startEvent(){
- verdict='';readings=[]
+ verdict='';readings=[];chase=null
+ if(eventId==='escape')dispatch()
  rival=eventId==='duel'?{s:3,x:laneX(0,1,true),v:0,dir:1,id:3,cool:0,finished:0}:null
 }
 function moveRival(dt){
@@ -961,6 +1002,7 @@ function moveRival(dt){
 }
 function stepEvent(dt){
  if(rival)moveRival(dt)
+ if(chase)pursue(dt)
  if(eventId==='radar'&&s>=cameras[readings.length]){
    const speed=Math.round(v*3.6)
    readings.push(speed);alertRoad('RADAR  '+speed+' KM/H',1.45);beep('motor',.34,.23)
@@ -968,6 +1010,7 @@ function stepEvent(dt){
  }
 }
 function finishEvent(){
+ if(chase)verdict=chase.escaped?'GETAWAY':'INTERCEPTED'
  if(eventId==='radar'){
    verdict=trapTotal()+' KM/H'
    if(trapTotal()>trapBest){
@@ -980,11 +1023,17 @@ function finishEvent(){
 function drawEvent(home){
  traps.forEach((g,i)=>g.visible=!home&&eventId==='radar'&&abs(cameras[i]-s)<260)
  arches.forEach((g,i)=>g.visible=!home&&i===Number(sprint)&&(sprint?focusEnd:finish)-s<260)
+ patrol.car.visible=!!chase&&!home&&!chase.escaped&&chaseGap()<12
+ if(patrol.car.visible){
+   align(patrol.car,chase.s,chase.x)
+   lights.forEach((m,i)=>m.color.setHex(Math.floor(elapsed*6)%2===i?(i?0x39adff:0xff1740):0x191828))
+ }
  const car=challenger.car
  car.visible=!!rival&&!home&&rival.s>s-5&&rival.s<s+230
  if(car.visible)align(car,rival.s,rival.x)
 }
 function eventHud(){
+ if(chase)return policeHud()
  if(eventId==='radar')return trapTotal()+' KM/H　 /　 '+(readings.length===5?'FINISH':Math.ceil(cameras[readings.length]-s)+' M TO RADAR')
  if(!rival)return ''
  return (rival.s>s?'2 / 2　 −':'1 / 2　 +')+Math.round(abs(s-rival.s))+' M　 /　 TARA'
@@ -1009,6 +1058,7 @@ $('haptics').innerText='HAPTICS '+(haptic?'ON':'OFF')
 }
 const events={
  duel:{name:'DUEL',distance:'3.00 KM',goal:'Beat Tara to the valley exit.'},
+ escape:{name:'ESCAPE',distance:'3.00 KM',goal:'Open a 55 m gap for 3 s before the exit.'},
  radar:{name:'RADAR',distance:'3.00 KM',goal:'Maximise your combined speed at five cameras.'},
  trial:{name:'TIME TRIAL',distance:'3.00 KM',goal:'Beat your best time to Mangaluru.'},
  short:{name:'SHIRADI',distance:'500 M',goal:'Brake for the downhill hairpin.'}
@@ -1036,6 +1086,7 @@ $('title').innerText=mode==='pause'?'PAUSED':mode==='end'?(verdict||fmt(elapsed)
 $('tag').innerText=mode==='end'?(verdict?fmt(elapsed):sprint?'SHIRADI  /  500 M':'FINISH　 /　 MANGALURU'):'BENGALURU　 /　 MANGALURU'
 $('info').innerHTML=mode==='end'?passed+' clean passes　 /　 '+hits+' contacts<br>Best time　'+fmt(best):mode==='pause'?'Shift + steer to slide. Space to boost.<br>Draft behind traffic to recharge.':'EV6 AWD　 /　 3.00 KM　 /　 TIME TRIAL<br>'+(best?'Best time　'+fmt(best):(auto?'Auto throttle':'Hold GAS')+'　 •　 Look for blue P signs')
 $('go').innerText=mode==='pause'?'RESUME　→':mode==='end'?'RACE AGAIN　→':'RACE　→'
+if(mode==='end'&&chase)$('info').innerHTML='Heat '+chase.heat+'　 /　 '+Math.round(s)+' m covered<br>'+(chase.escaped?'Patrol lost. Exit reached.':'Pull 55 m clear and hold for 3 seconds.')
 if(mode==='end'&&eventId==='radar')$('info').innerHTML=readings.join('　 +　 ')+'<br>Best total　'+trapBest+' km/h'
 if(mode==='home')choose(eventId)
 settings();updateAudio();dirty=true
@@ -1073,7 +1124,7 @@ let pin=s>A-200&&s<B
 const bay=laybys.find(([a,b])=>s>=a-75&&s<b)
 let hint=''
 if(bay)hint=s<bay[0]?'P  LAY-BY  ↙  '+Math.ceil(bay[0]-s)+' m':x< -half(s)+.3&&s>bay[1]-105?'MERGE RIGHT  ›':s<bay[1]-105?'P  LAY-BY  ↙':''
-$('call').textContent=countdown?'':noticeTime>0?notice:hint?hint:pin?s<A?'HAIRPIN  RIGHT   '+Math.ceil(A-s)+' m':'HAIRPIN  RIGHT   70 KM/H':!auto&&v<1?'HOLD GAS':s>=540&&s<760?(x< -4?'MERGE RIGHT  ›':'LANES MERGE'):s>=760&&s<840?'ROADWORKS':s>2580&&s<2710?'TWO LANES':sliding?'SLIDE':draft>.7?'DRAFT　+ BOOST':boost?'BOOST':''
+$('call').textContent=countdown?'':chase?.bust>0?'ACCELERATE TO ESCAPE':noticeTime>0?notice:hint?hint:pin?s<A?'HAIRPIN  RIGHT   '+Math.ceil(A-s)+' m':'HAIRPIN  RIGHT   70 KM/H':!auto&&v<1?'HOLD GAS':s>=540&&s<760?(x< -4?'MERGE RIGHT  ›':'LANES MERGE'):s>=760&&s<840?'ROADWORKS':s>2580&&s<2710?'TWO LANES':sliding?'SLIDE':draft>.7?'DRAFT　+ BOOST':boost?'BOOST':''
 let g=$('map').getContext('2d');g.clearRect(0,0,200,200)
 let center=pos(s),a=heading(s),points=[],r=pin?.81:.82
 for(let d=-36;d<160;d+=2){let p=pos(s+d).sub(center);points.push([90+(p.x*cos(a)+p.z*sin(a))*r,135+(p.z*cos(a)-p.x*sin(a))*r])}

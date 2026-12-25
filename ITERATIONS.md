@@ -17,3 +17,7 @@ Duel rewarded straight acceleration more than precise driving. Added a steering-
 ### 4. Score five speed cameras and mark the finish
 
 Duel still made finishing first the only objective besides time. Radar borrows the speed-trap scoring idea, with five roadside gantries, individual readings and a separate best sum. Verified two updates at each camera produced exactly five readings and persisted 540 km/h at a steady 108 km/h.
+
+### 5. Run from a patrol with heat and cooldown
+
+Radar had no consequence for slowing down. Escape introduces a pursuing cruiser, proximity siren, escalating speed, a recoverable arrest meter and a three-second cooldown beyond 54 m. Verified that waiting led to arrest and a sustained clear-road run escaped. It was too easy to clear the entire chase early.
