@@ -79,6 +79,49 @@ sprayGeo.setAttribute('position',new T.BufferAttribute(sprayData,3))
 const sprayMap=texture(32,32,g=>{let r=g.createRadialGradient(16,16,0,16,16,16);r.addColorStop(0,'#e9f3ffb0');r.addColorStop(1,'#ffffff00');g.fillStyle=r;g.fillRect(0,0,32,32)})
 const spray=new T.Points(sprayGeo,new T.PointsMaterial({color:0xe3f4ff,map:sprayMap,transparent:true,size:.385,opacity:.29,depthWrite:false}))
 player.p.add(spray);spray.frustumCulled=false
+// Reflect actual roadside geometry on the EV. Update a single face at a
+// time in motion and keep the cheaper HDR environment on lower settings.
+const probeTarget=new T.WebGLCubeRenderTarget(128,{generateMipmaps:false,minFilter:T.LinearFilter})
+const probe=new T.CubeCamera(.25,145,probeTarget)
+probe.layers.enable(1)
+probe.coordinateSystem=renderer.coordinateSystem
+probe.updateCoordinateSystem()
+let texturesReady=false,probeFace=0,probeReady=false,probeHome=false
+const reflectionAmount={value:0}
+for(const material of [paint,player.tint]){
+ const windowGlass=material===player.tint
+ material.customProgramCacheKey=()=>windowGlass?'ev-glass':'ev-paint'
+ material.onBeforeCompile=shader=>{
+   shader.uniforms.localReflection={value:probeTarget.texture}
+   shader.uniforms.reflectionAmount=reflectionAmount
+   shader.fragmentShader='uniform samplerCube localReflection;uniform float reflectionAmount;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+   vec3 eye=normalize(vViewPosition);
+   vec3 ray=inverseTransformDirection(reflect(-eye,normal),viewMatrix);
+   float fresnel=pow(1.0-clamp(dot(normal,eye),0.,1.),3.);
+   vec3 environment=textureCube(localReflection,ray).rgb;
+   outgoingLight=outgoingLight*(1.0-.18*reflectionAmount)+environment*reflectionAmount*
+      (${windowGlass?'.33':'.105'}+.46*fresnel);
+   #include <opaque_fragment>`)
+ }
+}
+function updateProbe(d,l,home){
+ reflectionAmount.value=detail===2&&texturesReady?1:0
+ if(!reflectionAmount.value){probeReady=false;return}
+ const refresh=!probeReady||home!==probeHome
+ if(!refresh&&frameIndex++%2)return
+ probe.position.copy(pos(d,l,1.16));probe.updateMatrixWorld(true)
+ const shadows=renderer.shadowMap.autoUpdate
+ renderer.shadowMap.autoUpdate=false
+ player.p.visible=false
+ for(let n=0;n<(refresh?6:1);n++){
+   renderer.setRenderTarget(probeTarget,probeFace)
+   renderer.render(scene,probe.children[probeFace])
+   probeFace=(probeFace+1)%6
+ }
+ player.p.visible=true;renderer.setRenderTarget(null)
+ renderer.shadowMap.autoUpdate=shadows
+ probeReady=true;probeHome=home
+}
 function renderWet(d,l,home){
 let center=pos(d,l),up=new V(-bank(d)*cos(heading(d))+grade(d)*-sin(heading(d)),1,grade(d)*cos(heading(d))-bank(d)*sin(heading(d))).normalize()
 let amount=ease((d-1500)/500)*(1-ease((d-2500)/300))
@@ -86,7 +129,7 @@ mountains.position.copy(cam.position);mountains.position.y-=12+amount*5
 for(let q of grove)q.p.visible=q.base>d-94&&q.base<d+(quality?185:85)
 scene.fog.density=.0044+amount*.0055
 let wet=max(surfaceWet(d-1.45,l-.94),surfaceWet(d-1.45,l+.94))
-player.tails.opacity=wet*(keys.brake?.55:.12);player.halo.opacity=keys.brake?1:.58
+player.tails.opacity=wet*(keys.brake?.55:.12);player.halo.opacity=keys.brake?1:.72
 sun.target.position.copy(pos(d+9));sun.position.copy(sun.target.position).add(new V(-25,36,-43))
 sun.target.updateMatrixWorld()
 if(prevQuality!==quality){
@@ -99,6 +142,7 @@ spray.material.opacity=wet*min(.24,v*.006)
 for(let i=0;i<132;i++){let u=(elapsed*2.55+rnd(i+6))%1
 sprayData[i*3]=(i%2?1:-1)*(.94+u*(rnd(i+41)-.2)*1.2);sprayData[i*3+1]=.08+u*rnd(i)*.51;sprayData[i*3+2]=1.89+u*2.54}
 sprayGeo.attributes.position.needsUpdate=true}
+updateProbe(d,l,home)
 let puddles=detail===2&&d>1380&&d<2860
 wetUniforms.uQuality.value=puddles?1:0
 if(puddles){

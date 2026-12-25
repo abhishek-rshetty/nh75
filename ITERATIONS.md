@@ -29,3 +29,7 @@ The first pursuit could end on the opening straight. A new patrol can now enter 
 ### 7. Slow down tight manoeuvres with Focus
 
 Approaching a barrier in traffic left little time to steer. Focus offers a rechargeable slow-motion window like the reference’s precision-driving aid. Verified one second consumed 32 charge and advanced both race and pursuit by 0.43 s. Exhaustion locks the effect until release.
+
+### 8. Reflect the scene in metallic paint and glass
+
+Compared the menu and 110 m chase view to the glossy car presentation in Most Wanted. The EV looked uniformly grey and had little surface definition. Added live local reflections on Quality, five saved finishes, fitted panel gaps, a rear diffuser, rim and brake details, plus brighter light housings. Re-rendered after correcting seam clipping and checked the paint switch and shaders in Chrome.

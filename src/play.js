@@ -99,11 +99,11 @@ for(let chunk of chunks)chunk.p.visible=chunk.start>d-100&&chunk.start<d+(qualit
 align(player.p,d,l);player.body.rotation.set(clamp(acc*.004,-.062,.035),-yaw,roll,'YXZ')
 let shake=home?0:bump*.11+(gravel()?.014:.003)*min(1,v/20)
 player.body.position.y=shake*sin(d*3.3)
-player.brake.color.set(keys.brake?0xffa174:0xff2920)
+player.brake.color.set(keys.brake?0xffae80:0xff3525)
 for(let wh of player.wheels){wh.rotation.x=-d/.37;wh.rotation.y=wh.position.z<0?-steer*.27:0}
 let a=heading(d),posCam
 if(home){
-posCam=pos(d-6.85,l+3.9,2.15);cam.position.copy(posCam);cam.lookAt(pos(d,l-3.15,1.16));cam.fov=40
+posCam=pos(d-6.85,l+3.93,1.87);cam.position.copy(posCam);cam.lookAt(pos(d,l-3.15,1.08));cam.fov=40
 }else{
 let dist=7.35+v*.013
 posCam=pos(d-dist,l*.94,2.77+shake*(Math.random()-.5))
@@ -134,7 +134,7 @@ dirty=true;updateAudio()}
 if(dirty){draw();dirty=false}
 requestAnimationFrame(frame)}
 state('home');onresize=resize;resize()
-Promise.all(pending).then(()=>{dirty=true;$('loading').hidden=true}).catch(()=>{$('loading').textContent='Asset error. Open the full HTML file in a browser.'})
+Promise.all(pending).then(()=>{texturesReady=true;dirty=true;$('loading').hidden=true}).catch(()=>{$('loading').textContent='Asset error. Open the full HTML file in a browser.'})
 
 setTimeout(()=>dirty=true,450)
 requestAnimationFrame(frame)

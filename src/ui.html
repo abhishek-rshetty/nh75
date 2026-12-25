@@ -69,13 +69,14 @@ button,#short{border:0;border-radius:0;background:#18191bd9;min-height:8vh;font-
 #reserve{display:block;height:.45vh;background:#62e6ef;position:absolute;bottom:0;left:0}
 #hud.focused{box-shadow:inset 0 0 14vh #16c5e888}
 #hud.focused #speed{color:#b9fcff}
+#settings #paint{border-top:.45vh solid}
 </style></head><body>
 <img id=sky><div id=stage></div><div id=shade></div>
 <section id=menu><span id=edition>EV6 AWD　 /　 RIVALS EDITION</span><div id=tag class=lime>BENGALURU　/　MANGALURU</div>
 <h1 id=logo>NH<b>75</b></h1><h2 id=title>GHAT RUN</h2>
 <nav id=events aria-label="Event"></nav><div id=info></div>
 <div id=actions><button id=go>RACE　→</button><button id=restart hidden>RESTART</button><button id=home hidden>MENU</button></div>
-<div id=settings><button id=quality></button><button id=throttle></button><button id=sound></button><button id=haptics></button></div></section>
+<div id=settings><button id=paint aria-label="Change paint"></button><button id=quality></button><button id=throttle></button><button id=sound></button><button id=haptics></button></div></section>
 <section id=hud hidden>
 <div id=flash style="position:fixed;inset:0;background:white;opacity:0;pointer-events:none"></div><div id=launch></div><div id=speedbox><span id=speed>0</span> KM/H</div><div id=grade></div>
 <div id=center><div id=zone></div><div id=track><div id=progress></div></div><div id=distance></div></div>
