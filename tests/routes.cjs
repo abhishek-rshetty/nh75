@@ -36,6 +36,7 @@ const game=pathToFileURL(path.resolve(__dirname,'../index.html')).href
      }
      assert(await p.evaluate('draw();renderer.getContext().getError()===0'))
      assert.deepEqual(errors,[])
+     await p.locator('#home').dispatchEvent('click')
    }
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

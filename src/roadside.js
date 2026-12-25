@@ -3,7 +3,7 @@ function roadside(start,p){
  const lines=batch(p,vertMat)
  for(let s=start;s<start+60;s+=30){
   const x=-leftWidth(s)-4.2, X=-leftWidth(s+30)-4.2
-  if(s<1480||s>2630){
+  if(!isCrossing(s)&&(s<1480||s>2630)){
    function cross(y,w,col){lines.q(pos(s,x-w,y),pos(s,x+w,y),pos(s,x+w,y+.16),pos(s,x-w,y+.16),col)}
    lines.q(pos(s,x-.14),pos(s,x+.14),pos(s,x+.095,8.4),pos(s,x-.095,8.4),0x55504b)
    cross(7.93,1.37,0x423832);cross(6.91,.73,0x3b3834)
@@ -23,7 +23,7 @@ function roadside(start,p){
  }
  lines.end()
  for(let z of [108,418,651,1018,1345,1572,1884,2690,2890]){
-  if(z<start||z>=start+60)continue
+  if(z<start||z>=start+60||isCrossing(z))continue
   let g=new T.Group;p.add(g);g.position.copy(pos(z,-leftWidth(z)-6.7,.24));g.rotation.y=-heading(z)+.24
   const roof=mat(z%2?0x9f402c:0x276363),cream=mat(0xe8c994),wood=mat(0x6c4331)
   box(g,cream,0,1.47,0,6.5,3,3.7)

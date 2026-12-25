@@ -239,6 +239,22 @@ if(side<0&&(bayWidth(s)||bayWidth(z))){
 
  w=a;r=b
 }
+if(isCrossing(s)){
+ // An open concrete parapet, deck joints and a low river below the span.
+ const beam=(d,h,dx=0)=>pos(d,side*(half(d)+dx),h)
+ const shade=s%4===0?0x333438:0xe0d9c6
+ strip(1*side,1.049*side,0,.061,0xb1a896)
+ ground.q(beam(s,0),beam(z,0),beam(z,.29),beam(s,.29),shade)
+ for(const y of [.49,.83,1.17]){
+   ground.q(beam(s,y),beam(z,y),beam(z,y+.117),beam(s,y+.117),0xe1dbca)
+   ground.q(beam(s,y+.117),beam(z,y+.117),beam(z,y+.117,.178),beam(s,y+.117,.178),0xf5eacf)
+ }
+ ground.q(beam(s,.08),beam(s+.177,.08),beam(s+.177,1.307),beam(s,1.307),shade)
+ ground.q(beam(s,0),beam(s,1.307),beam(s,1.307,.179),beam(s,0,.179),0x948b79)
+ if(s%18===0)ground.q(pos(s,0,.022),pos(s+.079,0,.022),pos(s+.079,w*side,.022),pos(s,w*side,.022),0x827869)
+ ground.q(pos(s,0,-5),pos(z,0,-5),pos(z,side*126,-5),pos(s,side*126,-5),0x547e79)
+ continue
+}
 if(!work&&!(side<0&&s>=1850&&s<2620)){
 for(let j=0;j<4;j++){
 let f=rnd(s+side*73+j*15),u=side*(w+1.26+2.6*f),y=.19+.62*rnd(s+j),D=s+j/3
@@ -322,7 +338,10 @@ let o=box(p,pierMat,0,0,0,w,h,d);o.position.copy(pos(s,x,y));o.rotation.y=-headi
 }
 if(s===finish-2)for(let m=0;m<18;m++)strip(m/9-1,(m+1)/9-1,.025,.025,m%2?0xffffff:0x191923)
 }
-for(let [s,text] of [[598,"MERGE  ↗"],[50,'HASSAN  ↑'],[740,'ROAD WORK'],[1460,'SAKLESHPUR'],[2020,'SHIRADI GHAT'],[2160,'HAIRPIN  ↱'],[2640,'MANGALURU'],[2880,'VALLEY EXIT']])if(s>=start&&s<start+60)board(p,s,s===3000?0:-half(s)-2.4,s===3000?5.8:2.9,s===3000?18:4.4,1.48,text,s===598||s===2160||s===740?'#ed6b20':'#064b43')
+for(const [a,b] of bridgeSpans)if(a-48>=start&&a-48<start+60){
+ board(p,a-48,-leftWidth(a-48)-1.96,2.32,3.67,1.098,'BRIDGE   '+(b-a)+' m','#125476')
+}
+for(let [s,text] of [[598,"MERGE  ↗"],[50,'HASSAN  ↑'],[740,'ROAD WORK'],[1460,'SAKLESHPUR'],[2020,'SHIRADI GHAT'],[2160,'HAIRPIN  ↱'],[2640,'MANGALURU'],[2880,'VALLEY EXIT'],[3160,'GUNDYA'],[4200,'NELYADI'],[5380,'UPPINANGADY'],[6670,'MANI'],[7840,'BANTWAL'],[9240,'MANGALURU']])if(s>=start&&s<start+60)board(p,s,s===3000?0:-half(s)-2.4,s===3000?5.8:2.9,s===3000?18:4.4,1.48,text,s===598||s===2160||s===740?'#ed6b20':'#064b43')
 for(let a of [road,land,cut,ground,...woods])a.end()
 }
 if(ghat)for(let s=-60;s<=extent+240;s+=60)makeChunk(s)
