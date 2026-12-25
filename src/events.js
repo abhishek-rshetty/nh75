@@ -1,9 +1,10 @@
 // Special vehicles share the road coordinates and contact solver with traffic.
 const cameras=[435,995,1530,2110,2800]
+const radarRecord=ghat?'nh75Trap':'nh75Trap.'+district
 let readings=[],trapBest=0
 const trapTotal=()=>readings.reduce((sum,n)=>sum+n,0)
 function loadTrap(){
- try{trapBest=Number(localStorage.nh75Trap)||0}catch{trapBest=0}
+ try{trapBest=Number(localStorage[radarRecord])||0}catch{trapBest=0}
 }
 function gantry(d,text,color){
  const g=new T.Group()
@@ -178,7 +179,7 @@ function moveRival(dt){
    const rank=safe-abs(lane-r.x)*.65-(lane>0?4:0)
    if(rank>score){score=rank;target=lane;speed=safe}
  }
- if(r.s>A-65&&r.s<B)speed=min(speed,18+max(0,A-r.s)*.22)
+ if(ghat&&r.s>A-65&&r.s<B)speed=min(speed,18+max(0,A-r.s)*.22)
  r.x=clamp(r.x+clamp(target-r.x,-dt*5,dt*5),-leftWidth(r.s)+1.05,width-1.05)
  r.v+=clamp(speed-r.v,-dt*13,dt*(5.9-r.v*.072))
  r.s+=dt*r.v;r.cool-=dt
@@ -200,7 +201,7 @@ function finishEvent(){
    verdict=trapTotal()+' KM/H'
    if(trapTotal()>trapBest){
      trapBest=trapTotal()
-     try{localStorage.nh75Trap=trapBest}catch{}
+     try{localStorage[radarRecord]=trapBest}catch{}
    }
  }
  if(rival)verdict=rival.finished?'RIVAL WINS':'VICTORY'

@@ -111,11 +111,19 @@ button{border:0;border-radius:0;background:#18191bd9;min-height:8vh;font-size:2.
 }
 #driftHelp{position:absolute;bottom:27vh;left:50%;transform:translateX(-50%) skew(-8deg);background:#131316d9;color:#fff2da;font:italic 900 2.1vh Arial;letter-spacing:.13vh;border-bottom:.4vh solid #ff682e;padding:1.1vh 2vh;white-space:nowrap}
 #driftHelp:empty{display:none}
+#routes{display:flex;gap:2.3vh;align-items:center}
+#routes::before{content:"MAP";font-size:1.8vh;letter-spacing:.3vh;color:#c7bcb3}
+#routes button{font:bold 2.2vh Arial;letter-spacing:.14vh;min-height:5vh;padding:0 .45vh;background:transparent;border-bottom:.33vh solid transparent;color:#efe2d1bb}
+#routes [aria-pressed=true]{color:#ff8b56;border-color:#ff642e}
+#menu{gap:1.55vh}
+#menu h1{font-size:17.5vh}
+#menu h2{font-size:5vh}
+#settings button{cursor:pointer}
 </style></head><body>
 <div id=stage></div><div id=shade></div>
 <section id=menu><span id=edition>EV6 AWD　 /　 RIVALS EDITION</span><div id=tag>BENGALURU　/　MANGALURU</div>
 <h1 id=logo>NH<b>75</b></h1><h2 id=title>GHAT RUN</h2>
-<nav id=events aria-label="Event"></nav><div id=info></div>
+<nav id=routes aria-label="Map"></nav><nav id=events aria-label="Event"></nav><div id=info></div>
 <div id=actions><button id=go>RACE　→</button><button id=restart hidden>RESTART</button><button id=home hidden>MENU</button></div>
 <div id=settings><button id=paint aria-label="Change paint"></button><button id=weather></button><button id=quality></button><button id=throttle></button><button id=sound></button><button id=haptics></button></div></section>
 <section id=hud hidden>

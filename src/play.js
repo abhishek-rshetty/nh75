@@ -12,22 +12,35 @@ $('weather').onclick=()=>{
  probeReady=false;settings();dirty=true
 }
 function settings(){
-$('weather').textContent=rain?'MONSOON':'SUNSET'
+$('weather').textContent=rain?'MONSOON':city?'NIGHT':'SUNSET'
 $('quality').textContent=['PERFORMANCE','BALANCED','QUALITY'][detail]
-$('events').hidden=mode!=='home'
+$('routes').hidden=$('events').hidden=mode!=='home'
 $('throttle').innerText=auto?'AUTO THROTTLE':'MANUAL GAS'
 $('gas').hidden=auto
 $('sound').innerText='SOUND '+(sound?'ON':'OFF')
 $('haptics').innerText='HAPTICS '+(haptic?'ON':'OFF')
 }
 const events={
- duel:{name:'DUEL',distance:'3.00 KM',goal:'Beat Tara to the valley exit.'},
+ duel:{name:'DUEL',distance:'3.00 KM',goal:'Beat Tara to the finish.'},
  escape:{name:'ESCAPE',distance:'3.00 KM',goal:'Three sectors. Lose the last patrol by 55 m for 3 s.'},
  radar:{name:'RADAR',distance:'3.00 KM',goal:'Maximise your combined speed at five cameras.'},
- trial:{name:'TIME TRIAL',distance:'3.00 KM',goal:'Beat your best time to Mangaluru.'},
- short:{name:'SHIRADI',distance:'500 M',goal:'Brake for the downhill hairpin.'}
+ trial:{name:'TIME TRIAL',distance:'3.00 KM',goal:'Set a new course record.'},
+ short:{name:route.short,distance:'500 M',goal:ghat?'Brake for the downhill hairpin.':'Race the final district sprint.'}
 }
-let eventId='duel'
+const hashEvent=location.hash.split('/')[1]
+let eventId=Object.hasOwn(events,hashEvent)?hashEvent:'duel'
+function travel(id,event){
+ if(id===district){choose(event);return}
+ location.replace('#'+id+'/'+event)
+ location.reload()
+}
+for(const [id,place] of Object.entries(districts)){
+ const button=document.createElement('button')
+ button.textContent=place.label
+ button.setAttribute('aria-pressed',id===district)
+ button.onclick=()=>travel(id,eventId)
+ $('routes').append(button)
+}
 function choose(id){
  eventId=id
  setRoute(id)
@@ -46,8 +59,8 @@ function state(next){
 mode=next;keys={};pointers={};for(let e of document.querySelectorAll('[data-key]'))e.classList.remove('active')
 $('menu').hidden=mode==='race';$('hud').hidden=mode!=='race'
 $('logo').hidden=mode!=='home';$('home').hidden=mode==='home';$('restart').hidden=mode!=='pause'
-$('title').innerText=mode==='pause'?'PAUSED':mode==='end'?(verdict||fmt(elapsed)):'GHAT RUN'
-$('tag').innerText=mode==='end'?(verdict?fmt(elapsed):sprint?'SHIRADI  /  500 M':'FINISH　 /　 MANGALURU'):'BENGALURU　 /　 MANGALURU'
+$('title').innerText=mode==='pause'?'PAUSED':mode==='end'?(verdict||fmt(elapsed)):route.title
+$('tag').innerText=mode==='end'?(verdict?fmt(elapsed):sprint?route.short+'  /  500 M':'FINISH　 /　 '+route.title):route.tag
 if(mode==='end')$('info').innerHTML=passed+' passes　 /　 '+closeCalls+' close calls　 /　 '+Math.round(driftTotal)+' m drift<br>'+hits+' contacts　 /　 Best time　'+fmt(best)
 if(mode==='pause')$('info').innerHTML=desktopControls.matches?'Shift + steer above 32 km/h to drift.<br>Release after 6 clean metres to earn boost.<br>Hold F for slow motion or R to look behind.':'Hold Drift and steer above 32 km/h.<br>Use Focus to slow down time.'
 $('go').innerText=mode==='pause'?'RESUME　→':mode==='end'?'RACE AGAIN　→':'RACE　→'
@@ -83,22 +96,22 @@ $('launch').style.color=countdown>0&&countdown<=.48?'#ff652b':'#fff6df'
 $('speed').textContent=Math.round(v*3.6)
 $('progress').style.width=(sprint?(s-focusStart)/5:s/30)+'%';$('charge').style.width=energy+'%'
 $('clock').textContent=fmt(elapsed)
-$('zone').textContent=s<800?'KUNIGAL':s<1500?'HASSAN  /  ROADWORKS':s<2000?'SAKLESHPUR':s<2600?'SHIRADI GHAT':'VALLEY EXIT'
+$('zone').textContent=!ghat?districtZone(s):s<800?'KUNIGAL':s<1500?'HASSAN  /  ROADWORKS':s<2000?'SAKLESHPUR':s<2600?'SHIRADI GHAT':'VALLEY EXIT'
 $('distance').textContent=eventHud()||(sprint?Math.round(s-focusStart)+' / 500 M':(s/1000).toFixed(2)+' / 3.00 KM')
 let pct=Math.round(grade(s)*100)
 $('grade').textContent=(pct>0?'+':'')+pct+'%  '+(pct>2?'CLIMB':pct< -2?'DESCENT':'GRADE')
-let pin=s>A-200&&s<B
+let pin=ghat&&s>A-200&&s<B
 const bay=laybys.find(([a,b])=>s>=a-75&&s<b)
 let hint=''
 if(bay)hint=s<bay[0]?'P  LAY-BY  ↙  '+Math.ceil(bay[0]-s)+' m':x< -half(s)+.3&&s>bay[1]-105?'MERGE RIGHT  ›':s<bay[1]-105?'P  LAY-BY  ↙':''
-$('call').textContent=countdown?'':chase?.bust>0?'ACCELERATE TO ESCAPE':roadWarning()?roadWarning():noticeTime>0?notice:hint?hint:pin?s<A?'HAIRPIN  RIGHT   '+Math.ceil(A-s)+' m':'HAIRPIN  RIGHT   70 KM/H':!auto&&v<1?'HOLD GAS':s>=540&&s<760?(x< -4?'MERGE RIGHT  ›':'LANES MERGE'):s>=760&&s<840?'ROADWORKS':s>2580&&s<2710?'TWO LANES':sliding?'SLIDE':draft>.7?'DRAFT　+ BOOST':boost?'BOOST':''
+$('call').textContent=countdown?'':chase?.bust>0?'ACCELERATE TO ESCAPE':roadWarning()?roadWarning():noticeTime>0?notice:hint?hint:pin?s<A?'HAIRPIN  RIGHT   '+Math.ceil(A-s)+' m':'HAIRPIN  RIGHT   70 KM/H':!auto&&v<1?'HOLD GAS':!ghat?districtHint():s>=540&&s<760?(x< -4?'MERGE RIGHT  ›':'LANES MERGE'):s>=760&&s<840?'ROADWORKS':s>2580&&s<2710?'TWO LANES':sliding?'SLIDE':draft>.7?'DRAFT　+ BOOST':boost?'BOOST':''
 $('driftHelp').textContent=keys.slide?(v<=9?'DRIFT　 /　 REACH 33 KM/H':!sliding?'DRIFT　 /　 STEER LEFT OR RIGHT':!driftClean?'CONTACT　 /　 RELEASE DRIFT':'DRIFT　'+Math.floor(driftMeters)+' M　 /　 '+(driftMeters>=6?'RELEASE FOR BOOST':'HOLD FOR 6 M')):''
 $('raceLabel').textContent=events[eventId].name
 drawRadar()
 if(desktopControls.matches)drawDial()
 }
 function draw(){
-let home=mode==='home',d=home?2274:s,l=home?-1.74:x
+let home=mode==='home',d=home?route.home:s,l=home?-1.74:x
 updateForest(d)
 for(let chunk of chunks)chunk.p.visible=chunk.start>d-100&&chunk.start<d+(quality?350:225)
 align(player.p,d,l);player.body.rotation.set(clamp(acc*.004,-.062,.035),-yaw,roll,'YXZ')

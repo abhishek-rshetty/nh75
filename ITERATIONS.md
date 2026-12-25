@@ -60,3 +60,7 @@ The old high camera and mobile overlay obscured the road on desktop. Lowered the
 ### 11. Make drifting visible and reward a clean exit
 
 Compared to the reference’s clear response to handbrake inputs, Slide was hard to read. Renamed it Drift, increased yaw and speed loss, and added context-sensitive steering help, a distance counter and a boost payout. Verified the steering hint, visible yaw and a clean six-metre release.
+
+### 12. Race Bengaluru after dark on Neon Mile
+
+The single rural alignment lacked the urban runs of Most Wanted. Built a separate 3 km city alignment, tower facades, district signs, flyovers, road lighting and a 500 m elevated sprint. Verified switching maps offline, the night render and the sprint start at 650 m.

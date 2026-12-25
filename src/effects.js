@@ -1,7 +1,7 @@
 cam.layers.enable(1)
 let sprint=false,recordKey='ghat7',prevQuality,frameIndex=0
-function setRoute(id){sprint=id==='short';recordKey='nh75.v8.'+id;try{best=+localStorage[recordKey]||0}catch{best=0}}
-const focusStart=2000,focusEnd=2500
+function setRoute(id){sprint=id==='short';recordKey='nh75.v8.'+(ghat?'':district+'.')+id;try{best=+localStorage[recordKey]||0}catch{best=0}}
+const focusStart=city?650:2000,focusEnd=focusStart+500
 const mountains=new T.Group;scene.add(mountains)
 const ridgeTex=texture(1024,512,(g,w,h)=>{
 g.fillStyle='rgb(140,140,140)';g.fillRect(0,0,w,h)
@@ -54,7 +54,7 @@ if(island>.986) discard;
 #include <alphatest_fragment>`)}
 return crown})
 const grove=[],bark=std(0x514136),stem=new T.CylinderGeometry(.065,.18,1,6)
-for(let base=1500;base<2640;base+=60){
+if(ghat)for(let base=1500;base<2640;base+=60){
 let p=new T.Group;scene.add(p);grove.push({p,base})
 let foliage=crowns.map(t=>batch(p,t)),limbs=[]
 function branch(a,b,scale){let d=b.clone().sub(a),m=new T.Matrix4().compose(a.clone().lerp(b,.5),new T.Quaternion().setFromUnitVectors(new V(0,1,0),d.clone().normalize()),new V(scale,d.length(),scale));limbs.push(m)}
@@ -191,7 +191,8 @@ mountains.position.copy(cam.position);mountains.position.y-=12+amount*5
 for(let q of grove)q.p.visible=q.base>d-94&&q.base<d+(quality?185:85)
 scene.fog.density=.0056+amount*.0051
 weather(d,l,home)
-let wet=rain?.89:max(surfaceWet(d-1.45,l-.94),surfaceWet(d-1.45,l+.94))
+districtLighting(d,l,home)
+let wet=rain?.89:city?.46:max(surfaceWet(d-1.45,l-.94),surfaceWet(d-1.45,l+.94))
 player.tails.opacity=wet*(keys.brake?.79:.29);player.halo.opacity=keys.brake?1:.72
 sun.target.position.copy(pos(d+9));sun.position.copy(sun.target.position).add(new V(-31,22,-47))
 sun.target.updateMatrixWorld()
@@ -208,7 +209,7 @@ for(let i=0;i<132;i++){let u=(elapsed*2.55+rnd(i+6))%1
 sprayData[i*3]=(i%2?1:-1)*(.94+u*(rnd(i+41)-.2)*1.2);sprayData[i*3+1]=.08+u*rnd(i)*.51;sprayData[i*3+2]=1.89+u*2.54}
 sprayGeo.attributes.position.needsUpdate=true}
 updateProbe(d,l,home)
-let puddles=detail===2&&(rain||d>1380&&d<2860)
+let puddles=detail===2&&(city||rain||d>1380&&d<2860)
 wetUniforms.uQuality.value=puddles?1:0
 if(puddles){
 mirrorCam.copy(cam);mirrorCam.layers.set(0)
@@ -283,7 +284,7 @@ function presentFrame(home){
  film.texel.value.set(1/width,1/height)
  film.speedMix.value=home||focusing||keys.rear?0:sat((v-18)/41)+(boost?.52:0)
  film.focusMix.value=!home&&focusing?1:0
- film.storm.value=rain?1:0
+ film.storm.value=city?.83:rain?1:0
  renderer.setRenderTarget(filmTarget)
  renderer.render(scene,cam)
  renderer.setRenderTarget(null)

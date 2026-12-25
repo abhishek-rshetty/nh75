@@ -47,7 +47,7 @@ let dir=i<19?1:-1,j=i<19?i:i-19,z=dir===1?154+j*165:130+j*167+45*sin(j*13),id=di
 traffic.push({s:z,id,dir,v:types[id].speed,x:laneX(z,dir,id===1||id===3),fast:id===1||id===3,change:false,passed:false,cool:0})}
 for(let o of sparks)o.visible=false}
 reset()
-function gravel(){return s>800&&s<1500&&x> -half(s)||x< -leftWidth(s)+.62||x>half(s)-.62}
+function gravel(){return ghat&&s>800&&s<1500&&x> -half(s)||x< -leftWidth(s)+.62||x>half(s)-.62}
 // Resolve penetration every physics step. Cooldowns only suppress repeat effects.
 function resolveContact(o,dx,dz,span,limit,dt){
  const side=dx>=0?1:-1
@@ -101,14 +101,14 @@ function resolveEdge(dt){
  const normal=max(0,side*vy-slope*v)
  x=side*edge
  vy=side*clamp(slope*v-normal*.26,-9,9)
- const work=s>=800&&s<1500
+ const work=ghat&&s>=800&&s<1500
  v=max(0,v-normal*(work?.86:.58)-dt*v*.15)
  if(normal>1.1&&v>2)crash(work?'BARRIER':'GUARDRAIL',sat(normal/10),side)
 }
 function moveTraffic(dt){
 for(let o of traffic){
 if(o.s<s-90||o.s>3450&&o.dir>0)continue
-let spec=types[o.id],lane=laneX(o.s,o.dir,o.fast),desired=spec.speed*(1-(o.id===0?.31:.16)*sat(grade(o.s)*o.dir*9))*(o.s>A-45&&o.s<B+45?.67:1)
+let spec=types[o.id],lane=laneX(o.s,o.dir,o.fast),desired=spec.speed*(1-(o.id===0?.31:.16)*sat(grade(o.s)*o.dir*9))*(ghat&&o.s>A-45&&o.s<B+45?.67:1)
 let lead=null,gap=150,clear=true,back=true
 for(let b of traffic){
 if(o===b)continue
@@ -121,7 +121,7 @@ if(!b.change&&d>0&&d<gap){gap=d;lead=b}
 let user=(s-o.s)*o.dir
 if(user> -13&&user<60&&x*o.dir>0)clear=false
 if(o.dir===1&&user>0&&user<42&&abs(x-o.x)<2.35&&!o.change)desired=min(desired,max(0,v+(user-13)*.7))
-if(o.s>820&&o.dir===1&&!o.change&&lead&&gap<36&&gap>14&&desired>lead.v+2&&clear&&o.s<1950&&abs(user)>22&&o.id!==0&&o.id!==4&&o.id!==5){o.change=true;o.target=lead}
+if(ghat&&o.s>820&&o.dir===1&&!o.change&&lead&&gap<36&&gap>14&&desired>lead.v+2&&clear&&o.s<1950&&abs(user)>22&&o.id!==0&&o.id!==4&&o.id!==5){o.change=true;o.target=lead}
 if(o.change&&back&&(o.s>o.target.s+15||!clear))o.change=false
 if(!o.change&&lead)desired=min(desired,max(0,lead.v+(gap-(spec.len+types[lead.id].len)*.5-5-o.v*.45)*.72))
 o.v+=clamp(desired-o.v,-7*dt,2.8*dt);o.s+=o.v*o.dir*dt;o.x+=clamp((o.change?-1:1)*lane-o.x,-3*dt,3*dt)

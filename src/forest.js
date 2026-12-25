@@ -1,6 +1,6 @@
 // Mobile meshes from Poly Haven. Each record holds counts, positions,
 // normals, UVs and indices in little-endian 32-bit arrays.
-const updateForest=(()=>{
+const updateForest=!ghat?()=>{}:(()=>{
  const buffer=Uint8Array.from(atob(forestBytes),c=>c.charCodeAt(0)).buffer
  let offset=0
  function take(type,n){

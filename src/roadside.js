@@ -38,13 +38,13 @@ function roadside(start,p){
   g.traverse(o=>{if(o.isMesh)o.castShadow=true})
  }
 }
-for(const {start,p} of chunks)roadside(start,p)
+if(ghat)for(const {start,p} of chunks)roadside(start,p)
 
 // Build low-cost roadside detail per chunk so the existing distance culling applies.
 const markerCone=new T.CylinderGeometry(.037,.278,.86,10)
 const collar=new T.CylinderGeometry(.12,.165,.15,10)
 const orangeCone=mat(0xf65710)
-for(const {start,p} of chunks){
+if(ghat)for(const {start,p} of chunks){
  const verge=batch(p,vertMat),thicket=trees.slice(0,4).map(m=>batch(p,m))
  for(let d=start;d<start+60;d+=2){
    const work=d>=800&&d<1500

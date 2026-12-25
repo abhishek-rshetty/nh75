@@ -1,5 +1,12 @@
 'use strict';
 const T=THREE,V=T.Vector3,pi=Math.PI,{sin,cos,abs,min,max,sqrt,atan2}=Math,clamp=(v,a,b)=>max(a,min(b,v)),sat=x=>clamp(x,0,1),ease=x=>sat(x)**2*(3-2*sat(x)),mix=(a,b,f)=>a+(b-a)*f,rnd=x=>abs(sin(x*34.714)*41273.9)%1,$=s=>document.getElementById(s)
+const districts={
+ ghat:{label:'GHATS',title:'GHAT RUN',tag:'BENGALURU　 /　 MANGALURU',short:'SHIRADI',home:2274},
+ city:{label:'CITY',title:'NEON MILE',tag:'BENGALURU　 /　 AFTER DARK',short:'FLYOVER',home:702}
+}
+const requested=location.hash.slice(1).split('/')[0]
+const district=Object.hasOwn(districts,requested)?requested:'ghat'
+const route=districts[district],ghat=district==='ghat',city=district==='city'
 const scene=new T.Scene,cam=new T.PerspectiveCamera(57,2,.12,460)
 let renderer
 try{renderer=new T.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'})}catch(e){$('loading').innerText='3D graphics require WebGL. Open the game in Chrome.';throw e}
@@ -8,11 +15,15 @@ scene.fog=new T.FogExp2(0xe3cbb8,.0052)
 const skylight=new T.HemisphereLight(0xffecd8,0x7c8aa3,1.21);scene.add(skylight)
 const sun=new T.DirectionalLight(0xffd1a3,2.9);sun.position.set(6,9,-5);scene.add(sun)
 const A=2270,B=2390,finish=3000
-function heading(s){return .078*sin(s/94)*(1-ease((s-750)/200))+.17*sin((s-910)/71)*ease((s-790)/200)*(1-ease((s-1360)/180))+.42*sin((s-1480)/94)*ease((s-1420)/240)*(1-ease((s-2020)/210))+pi*sat((s-A)/(B-A))+.44*sin((s-2400)/86)*ease((s-B)/125)}
-function grade(s){return .021*sin(s/84)+.015*cos(s/42)+ease((s-1320)/265)*(.105*Math.tanh((1980-s)/53)+.032*sin(s/65))*(1-ease((s-2630)/310))}
-function wide(s){return 1-ease((s-670)/130)+ease((s-2580)/125)}
-function half(s){return 4.52+.34*ease((s-1460)/135)+3.97*wide(s)}
-const laybys=[[170,400],[1060,1310],[1600,1850],[2710,2950]]
+function heading(s){
+ if(city)return .31*sin(s/112)+.22*sin(s/58)+.72*ease((s-470)/184)-1.32*ease((s-1330)/220)+.92*ease((s-2140)/146)
+ return .078*sin(s/94)*(1-ease((s-750)/200))+.17*sin((s-910)/71)*ease((s-790)/200)*(1-ease((s-1360)/180))+.42*sin((s-1480)/94)*ease((s-1420)/240)*(1-ease((s-2020)/210))+pi*sat((s-A)/(B-A))+.44*sin((s-2400)/86)*ease((s-B)/125)}
+function grade(s){
+ if(city)return .022*sin(s/89)+.047*(ease((s-530)/60)-ease((s-670)/65)-ease((s-975)/58)+ease((s-1115)/64))
+ return .021*sin(s/84)+.015*cos(s/42)+ease((s-1320)/265)*(.105*Math.tanh((1980-s)/53)+.032*sin(s/65))*(1-ease((s-2630)/310))}
+function wide(s){if(!ghat)return 1;return 1-ease((s-670)/130)+ease((s-2580)/125)}
+function half(s){if(city)return 8.7;return 4.52+.34*ease((s-1460)/135)+3.97*wide(s)}
+const laybys=!ghat?[]:[[170,400],[1060,1310],[1600,1850],[2710,2950]]
 function bayWidth(d){
  for(const [start,end] of laybys)
    if(d>start&&d<end)return 4.2*ease(min(d-start,end-d)/42)
@@ -60,7 +71,7 @@ Object.assign(shader.uniforms,wetUniforms)
 shader.vertexShader='varying vec4 vMirror;uniform mat4 uMatrix;\n'+shader.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvMirror=uMatrix*modelMatrix*vec4(transformed,1.);')
 shader.fragmentShader='varying vec4 vMirror; uniform sampler2D uMirror; uniform sampler2D uWet; uniform float uQuality; uniform float uRain;\n'+shader.fragmentShader.replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
 float km=vMapUv.y*.01;
-float wetRoad=smoothstep(1.48,1.83,km)*(1.-smoothstep(2.54,2.85,km));
+float wetRoad=${city?'0.86':'smoothstep(1.48,1.83,km)*(1.-smoothstep(2.54,2.85,km))'};
 float wetness=wetRoad*smoothstep(.80,1.,texture2D(uWet,vMapUv*vec2(1.,.7)).r);
 wetness=mix(wetness,.46+.54*smoothstep(.42,.78,texture2D(uWet,vMapUv*vec2(1.5,.66)).r),uRain);
 float edge=abs(vMapUv.x-.5)*2.;
@@ -219,4 +230,4 @@ if(s===2998)for(let m=0;m<18;m++)strip(m/9-1,(m+1)/9-1,.025,.025,m%2?0xffffff:0x
 for(let [s,text] of [[598,"MERGE  ↗"],[50,'HASSAN  ↑'],[740,'ROAD WORK'],[1460,'SAKLESHPUR'],[1940,'SHIRADI GHAT'],[2160,'HAIRPIN  ↱'],[2640,'MANGALURU'],[2880,'VALLEY EXIT']])if(s>=start&&s<start+60)board(p,s,s===3000?0:-half(s)-2.4,s===3000?5.8:2.9,s===3000?18:4.4,1.48,text,s===598||s===2160||s===740?'#ed6b20':'#064b43')
 for(let a of [road,land,cut,ground,...woods])a.end()
 }
-for(let s=-60;s<=3240;s+=60)makeChunk(s)
+if(ghat)for(let s=-60;s<=3240;s+=60)makeChunk(s)
