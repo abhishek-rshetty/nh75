@@ -126,6 +126,7 @@ float wetness=wetRoad*smoothstep(.80,1.,texture2D(uWet,vMapUv*vec2(1.,.7)).r);
 wetness=mix(wetness,.46+.54*smoothstep(.42,.78,texture2D(uWet,vMapUv*vec2(1.5,.66)).r),uRain);
 float edge=abs(vMapUv.x-.5)*2.;
 float broad=1.-smoothstep(.67,.8,km)+smoothstep(2.58,2.705,km);
+if(km>3.) broad=1.-smoothstep(3.2,3.34,km)+smoothstep(4.29,4.435,km)-smoothstep(5.9,6.05,km)+smoothstep(7.15,7.295,km);
 float tyre=sin((vMapUv.x+.005*sin(km*79.))*mix(12.56637,25.13274,broad));
 float rubber=pow(abs(tyre),6.);
 float chips=texture2D(map,vMapUv*vec2(3.5,2.8)).g;
@@ -134,6 +135,15 @@ float grit=texture2D(uWet,vMapUv*vec2(2.57,.18)).r;
 diffuseColor.rgb*=.82+.29*grit-.27*rubber-.4*smoothstep(.83,.995,edge);
 diffuseColor.rgb*=.77+1.6*chips+.16*smoothstep(.48,.55,oldPatch);
 diffuseColor.rgb+=vec3(.06,.036,.018)*smoothstep(.79,1.,edge)*grit;
+// Uneven tarmac aggregate, seam and shoulder dust.
+if(${ghat?'true':'false'}){
+ float seam=abs(fract(vMapUv.x*mix(2.,4.,broad)+.012*(grit-.5))-.5);
+ float dust=smoothstep(.865,.991,edge+.043*(grit-.5));
+ float grain=texture2D(map,vMapUv*vec2(8.,5.1)).r;
+ diffuseColor.rgb*=.92+grain*.55+.09*smoothstep(.195,.207,seam);
+ diffuseColor.rgb*=1.-.28*smoothstep(.483,.499,seam);
+ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.195,.118,.068),dust*.47);
+}
 roughnessFactor=mix(.86-.23*rubber,.34,wetness);
 diffuseColor.rgb*=1.-.46*wetness;`).replace('#include <opaque_fragment>',`
 if(uQuality>.5 && vMirror.w>0.){
@@ -184,9 +194,12 @@ let w=half(s),z=s+2,r=half(z),work=s>=800&&s<1500,hill=s>=1500&&(s<3000||wide(s)
 function strip(a,b,h,j,c,m=ground){m.q(pos(s,w*a,h),pos(s,w*b,j),pos(z,r*b,j),pos(z,r*a,h),c,s/6,z/6)}
 road.q(pos(s,-w),pos(s,w),pos(z,r),pos(z,-r),shadow?0xb4c1cd:work?0xffecd9:0xffffff,s/10,z/10)
 
-if(s%72===0){
-let off=seed*1.25-.63
-ground.q(pos(s,w*off,.023),pos(s,w*off+.42,.023),pos(z,w*off+.68,.023),pos(z,w*off+.32,.023),work?0x6b5d52:0x373940)}
+if(seed<(work?.21:.047)){
+ const x=(rnd(s+44)*1.6-.8)*w,span=.27+rnd(s)*.81
+ const y=.012,end=s+.49+1.31*rnd(s+29)
+ ground.q(pos(s,x,y),pos(s+.071,x+span,y),pos(end,x+span-.12,y),pos(end-.09,x-.04,y),work?0x564f46:0x3a3835)
+ ground.q(pos(s,x,y+.002),pos(s,x+.022,y+.002),pos(end-.09,x-.011,y+.002),pos(end-.09,x-.042,y+.002),0x282727)
+}
 if(median(s)||median(z)){
  const a=median(s),b=median(z)
  ground.q(pos(s,-a,.182),pos(s,a,.182),pos(z,b,.182),pos(z,-b,.182),0x776449)
@@ -199,16 +212,18 @@ if(median(s)||median(z)){
    }
    ground.q(pos(s,k*(a+.16),.026),pos(z,k*(b+.16),.026),pos(z,k*(b+.279),.026),pos(s,k*(a+.279),.026),0xe6dcb9)
  }
-}else if(hill||work||wide(s)>.02||s%12<6)strip(-.071/w,.071/w,.019,.019,hill||wide(s)>.02?0xe9b952:0xfff4d3)
+}else if(hill&&abs(curv(s))>.0022){
+ for(const k of [-1,1])strip((k*.133-.066)/w,(k*.133+.066)/w,.019,.019,seed>.18?0xe5ddca:0xbeb6a8)
+}else if(hill||work||wide(s)>.02||s%12<6)strip(-.071/w,.071/w,.019,.019,work?0xf2bb54:0xebe4ce)
 for(const [entry,exit] of laybys){
  if(s===entry-14)board(p,s,-w-2.5,2.45,3.7,1.3,'P   LAY-BY  ↙','#12519b')
  if(s===exit-42)board(p,s,-leftWidth(s)-2,2.25,3,1.12,'MERGE  ↗','#c95510')
 }
 for(let side of [-1,1]){
 w=half(s);r=half(z)
-if(wide(s)>.02&&s%12<6){
+if(wide(s)>.02&&s%12<4){
 let f=side*(1-.52*wide(s)+median(s)*.51/w),g=side*(1-.52*wide(z)+median(z)*.51/r)
-ground.q(pos(s,w*f-.075,.021),pos(s,w*f+.075,.021),pos(z,r*g+.075,.021),pos(z,r*g-.075,.021),0xdedcd0)}
+ground.q(pos(s,w*f-.075,.021),pos(s,w*f+.075,.021),pos(z,r*g+.075,.021),pos(z,r*g-.075,.021),seed<.19?0xc4bfb0:0xeee9dd)}
 if(side<0&&(bayWidth(s)||bayWidth(z))){
  const a=leftWidth(s),b=leftWidth(z)
  road.q(pos(s,-a),pos(s,-w),pos(z,-r),pos(z,-b),0xd2d4d4,s/10,z/10)
@@ -230,7 +245,7 @@ let b=u+blade*.04,c=b+blade*.15
 ground.q(pos(D,b-.026,-.09),pos(D,b+.025,-.09),pos(D+.12,c,y*.69),pos(D+.13,c-.006,y*.69),j%2?0x40532b:0x72723d)}
 }}
 let val=side<0&&s>=1850&&s<2620
-strip(.945*side,.966*side,.017,.017,seed<.22?0xbeb6a2:0xe1dcca)
+strip((1-.43/w)*side,(1-.289/w)*side,.017,.017,seed<.22?0xbeb6a2:0xe1dcca)
 strip(side,side*1.22,0,-.08,work?0xffb37a:0xd9bb91,land)
 const dry=dryCountry(s)
 let terrain=dry?0xd9a46a:work?0xdf9368:hill?0x739864:0x929852
