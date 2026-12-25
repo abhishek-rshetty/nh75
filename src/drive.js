@@ -258,6 +258,8 @@ steer+=(input-steer)*min(1,dt*(sliding?15:input?9:13))
 let curve=curv(s),force=curve*v*v,grip=(rough?7.6:12.2)*(sliding?1.38:1)*(brake?.92:1),assist=clamp(force,sliding?-13:-8,sliding?13:8)
 grip*=1-.24*sat((wreck.zones.left+wreck.zones.right)/62)
 let target=wreck.turn*v*.64+steer*min(sliding?10:7.6,v*.7)/(1+v*.009),need=(target-vy)*4.5+assist
+const merge=x> -1.9?returnToLeft(s):0
+if(merge>0)need=mix(need,-min(18,(x+2)*4)-vy*4,sat(merge*3.25))
 let lateral=clamp(need,-grip,grip)
 slip=sliding?.86:sat((abs(need)-grip)/18)*sat(v/15)
 vy=clamp(vy+(lateral-force)*dt,-13,13)*min(1,v*.56)

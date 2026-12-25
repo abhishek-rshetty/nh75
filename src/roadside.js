@@ -47,6 +47,21 @@ const orangeCone=mat(0xf65710)
 if(ghat)for(const {start,p} of chunks){
  const verge=batch(p,vertMat),thicket=trees.slice(0,4).map(m=>batch(p,m))
  for(let d=start;d<start+60;d+=2){
+   // Mixed shrubs and scattered yellow blooms in the median.
+   if(median(d)>.55){
+     const u=(rnd(d+23)-.5)*.29
+     if(d%6===0||rnd(d+207)>.56){
+       const h=.61+.66*rnd(d+112),b=thicket[Math.floor(4*rnd(d-4))]
+       for(const k of [-1,1]){
+         b.q(pos(d-.43*k,u-.58,.166),pos(d+.43*k,u+.58,.166),pos(d+.43*k,u+.58,h),pos(d-.43*k,u-.58,h),0x9caa74)
+       }
+       if(d%6===0)for(let i=0;i<6;i++){
+         const a=u+rnd(d+i)*.71-.35,y=h*(.55+.39*rnd(i+d+17))
+         verge.q(pos(d-.27,a-.051,y),pos(d-.27,a,y-.05),pos(d-.27,a+.044,y),pos(d-.27,a,y+.052),i%2?0xffc81b:0xffe164)
+       }
+     }
+     if(d%10===0)verge.q(pos(d,-.681,.06),pos(d+.19,-.681,.06),pos(d+.19,-.681,.166),pos(d,-.681,.166),0xffbd25)
+   }
    const work=d>=800&&d<1500
    for(const side of [-1,1]){
      const w=side<0?leftWidth(d):half(d)
@@ -65,6 +80,7 @@ if(ghat)for(const {start,p} of chunks){
        cone.traverse(o=>{if(o.isMesh)o.castShadow=true})
      }
      if(clearVerge(d,side))continue
+     if(median(d)>.22&&d%6!==0)continue
      if(d>1848&&d<2000||d>1850&&d<2620&&side<0)continue
      // Irregular overlapping understory and taller silhouettes beyond the first row.
      const seed=rnd(d*side+13),h=4+seed*8

@@ -46,7 +46,7 @@ function clearVerge(d,side){
 function wide(s){if(!ghat)return 1
  if(s>3000)return 1-ease((s-3200)/140)+ease((s-4290)/145)-ease((s-5900)/150)+ease((s-7150)/145)
  return 1-ease((s-670)/130)+ease((s-2580)/125)}
-// Kerala-bound traffic stays on the left of planted dividers. Leave breaks
+// Mangaluru-bound traffic stays on the left of planted dividers. Leave breaks
 // on the approach to patrol barricades so both escape routes remain usable.
 const islands=[[-60,548],[2700,3160],[4510,5800],[7370,10300]]
 function median(d){
@@ -59,6 +59,12 @@ function median(d){
    room=min(room,max(-gap-108,gap-63))
  }
  return .645*ease(room/17)
+}
+function returnToLeft(d){
+ if(!ghat||median(d)>0)return 0
+ // Guide the car past the tapered nose over the last 85 m.
+ for(let ahead=5;ahead<=85;ahead+=5)if(median(d+ahead)>0)return ease(1-ahead/90)
+ return 0
 }
 function half(s){if(district==='port')return 7.85;if(city)return 8.7;return 4.52+.34*ease((s-1460)/135)+3.97*wide(s)}
 const laybys=!ghat?[]:[[170,400],[1060,1310],[1600,1850],[2710,2950]]
