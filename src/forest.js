@@ -27,7 +27,7 @@ const updateForest=!ghat?()=>{}:(()=>{
    const list=[]
    for(let i=0;i<80;i++){
      const d=base+i*.75,side=i%2?1:-1
-     if(clearVerge(d,side)||side<0&&d>1850&&d<2620)continue
+     if(dryCountry(d)&&rnd(d)<.86||clearVerge(d,side)||side<0&&d>1850&&d<2620)continue
      const x=side*((side<0?leftWidth(d):half(d))+.63+rnd(d)*.98)
      list.push(new T.Matrix4().compose(pos(d,x,-.08),new T.Quaternion().setFromAxisAngle(new V(0,1,0),d),
        new V(3.6,1.35+rnd(d+19),3.6)))

@@ -57,7 +57,7 @@ if(ghat)for(const {start,p} of chunks){
        }
        if(d%6===0)for(let i=0;i<6;i++){
          const a=u+rnd(d+i)*.71-.35,y=h*(.55+.39*rnd(i+d+17))
-         verge.q(pos(d-.27,a-.051,y),pos(d-.27,a,y-.05),pos(d-.27,a+.044,y),pos(d-.27,a,y+.052),i%2?0xffc81b:0xffe164)
+         verge.q(pos(d-.27,a-.036,y),pos(d-.27,a,y-.031),pos(d-.27,a+.03,y),pos(d-.27,a,y+.03),i%2?0xffc81b:0xffe164)
        }
      }
      if(d%10===0)verge.q(pos(d,-.681,.06),pos(d+.19,-.681,.06),pos(d+.19,-.681,.166),pos(d,-.681,.166),0xffbd25)
@@ -80,6 +80,7 @@ if(ghat)for(const {start,p} of chunks){
        cone.traverse(o=>{if(o.isMesh)o.castShadow=true})
      }
      if(clearVerge(d,side))continue
+     if(dryCountry(d)&&rnd(d+side*21)<.86)continue
      if(median(d)>.22&&d%6!==0)continue
      if(d>1848&&d<2000||d>1850&&d<2620&&side<0)continue
      // Irregular overlapping understory and taller silhouettes beyond the first row.

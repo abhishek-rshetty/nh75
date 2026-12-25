@@ -40,8 +40,11 @@ function grade(s){
    return mix(.021*sin(s/84)+.015*cos(s/42),.026*sin(t/92)+.013*cos(t/39)-.014+.035*sin(t/180),ease(t/240))
  }
  return .021*sin(s/84)+.015*cos(s/42)+ease((s-1320)/265)*(.105*Math.tanh((1980-s)/53)+.032*sin(s/65))*(1-ease((s-2630)/310))}
+function dryCountry(d){
+ return ghat&&(d<674||d>4510&&d<5130||d>7550&&d<8430)
+}
 function clearVerge(d,side){
- return (side<0?[256,741,1650,2724]:[975,1803]).some(z=>d>z-22&&d<z+6)
+ return (side<0?[108,256,418,651,741,1650,2724]:[975,1803]).some(z=>d>z-22&&d<z+6)
 }
 function wide(s){if(!ghat)return 1
  if(s>3000)return 1-ease((s-3200)/140)+ease((s-4290)/145)-ease((s-5900)/150)+ease((s-7150)/145)
@@ -229,21 +232,29 @@ ground.q(pos(D,b-.026,-.09),pos(D,b+.025,-.09),pos(D+.12,c,y*.69),pos(D+.13,c-.0
 let val=side<0&&s>=1850&&s<2620
 strip(.945*side,.966*side,.017,.017,seed<.22?0xbeb6a2:0xe1dcca)
 strip(side,side*1.22,0,-.08,work?0xffb37a:0xd9bb91,land)
-let terrain=work?0xdf9368:hill?0x739864:0x929852
+const dry=dryCountry(s)
+let terrain=dry?0xd9a46a:work?0xdf9368:hill?0x739864:0x929852
 strip(1.22*side,2.4*side,-.08,val?-8:.02,terrain,land)
-strip(2.4*side,6*side,val?-8:.02,val?-25:hill?3:1,terrain,land)
+strip(2.4*side,6*side,val?-8:.02,val?-25:hill?3:1,dry?(sin(s*.02)>.1?0xba985a:0x909650):terrain,land)
+if(dry){
+ strip(6*side,13*side,1,3+sin(s/63)*1.8,0xb4a263,land)
+ // Rough field boundaries, stone posts and two strands of wire.
+ const x=side*(w+5.2),X=side*(r+5.2)
+ if(s%6===0)ground.q(pos(s,x-.061,-.04),pos(s,x+.061,-.04),pos(s,x+.044,1.22),pos(s,x-.044,1.22),0xae9e84)
+ for(const y of [.53,.996])ground.q(pos(s,x,y),pos(z,X,y),pos(z,X,y+.016),pos(s,x,y+.016),0x756750)
+}
 if(!val&&!(s>=1850&&s<1996)&&!clearVerge(s,side)){
-if(s%6===0){
+if(s%6===0&&(!dry||seed>.74)){
 let u=side*(w+10+seed*6),height=work?3.5:hill?10:6
 woods[Math.floor(rnd(s+62)*4)].q(pos(s,u-5,-1),pos(s,u+5,-1),pos(s,u+5,height),pos(s,u-5,height),0xc6d9ba)}
 
 
 let o=side*(w*1.4+seed*3)
-if(!(s>=2000&&s<2500)&&s%(hill?4:8)===(side===1?0:2)){
-let size=6+seed*8,i=hill?Math.floor(rnd(s+61)*4):4+Math.floor(rnd(s+64)*2)
+if((!dry||rnd(s+14*side)>.6)&&!(s>=2000&&s<2500)&&s%(hill?4:8)===(side===1?0:2)){
+let size=(dry?4.8:6)+seed*8,i=hill||dry&&rnd(3*s+side)>.29?Math.floor(rnd(s+61)*4):4+Math.floor(rnd(s+64)*2)
 woods[i].q(pos(s,o-size*.38,-.3),pos(s,o+size*.38,-.3),pos(s,o+size*.38,size),pos(s,o-size*.38,size),seed>.6?0xe3cca7:0xc6b995)
 }
-if(!work&&(s<1980||s>=2520)&&s%4===0&&![108,418,651,1572,1884,2690,2890].some(t=>side===-1&&Math.abs(t-s)<10)){let u=side*(w+2+seed*1.7),size=2+seed*2;woods[(s/4&3)].q(pos(s,u-2,-.8),pos(s,u+2,-.8),pos(s,u+2,size),pos(s,u-2,size),0xd1dba6)}
+if(!dry&&!work&&(s<1980||s>=2520)&&s%4===0&&![108,418,651,1572,1884,2690,2890].some(t=>side===-1&&Math.abs(t-s)<10)){let u=side*(w+2+seed*1.7),size=2+seed*2;woods[(s/4&3)].q(pos(s,u-2,-.8),pos(s,u+2,-.8),pos(s,u+2,size),pos(s,u-2,size),0xd1dba6)}
 if(hill&&side>0){
 let x=w+5,X=r+5,y=5+2*sin(s*.07)+seed,Y=5+2*sin(z*.07)+rnd(z+405)
 cut.q(pos(s,x,-.1),pos(z,X,-.1),pos(z,X+3,Y),pos(s,x+3,y),0xffffff,s/5,z/5)
