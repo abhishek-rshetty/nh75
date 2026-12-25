@@ -83,5 +83,17 @@ function rickshaw(g){
  }
  for(const k of [-1,1])rod(g,ivory,new V(k*.7,1.873,.92),new V(-k*.6,4.221,.82),.034)
  lettering(g,'JUST ONE BAG',1.423,1.287,1.432,.397,'#191b22','#ffd641')
- consolidate(g)
+ consolidate(g);contactPatch(g,1.76,3.7)
+}
+
+{
+ const g=roadGag(496,0,'Peak Bengaluru','Walking time just overtook us.')
+ overhead(g,13.8,3.45,(c,w,h)=>{
+   c.fillStyle='#075442';c.fillRect(0,0,w,h)
+   c.strokeStyle='#fffae9';c.lineWidth=6;c.strokeRect(9,9,w-18,h-18)
+   typeLine(c,'SILK BOARD',351,80,98,'#fffbe8',615)
+   typeLine(c,'2 KM',835,80,90,'#fffbe8',295)
+   c.fillStyle='#151c1f';c.fillRect(17,147,w-34,92)
+   typeLine(c,'ETA    2 HRS  45 MIN',512,196,76,'#ffaf28',930,'bold')
+ })
 }

@@ -149,7 +149,7 @@ if(studioOpen){renderStudio();return}
 let home=mode==='home',d=home?route.home:s,l=home?-1.74:x
 updateForest(d)
 for(let chunk of chunks)chunk.p.visible=chunk.start+(chunk.extent||0)>d-100&&chunk.start<d+(quality?350:225)
-align(player.p,d,l);player.body.rotation.set(clamp(acc*.004,-.062,.035),-yaw,roll,'YXZ')
+align(player.p,d,l);player.body.rotation.set(clamp(acc*.004,-.062,.035),-yaw-wreck.turn,roll,'YXZ')
 let shake=home?0:bump*.11+(gravel()?.014:.003)*min(1,v/20)
 player.body.position.y=shake*sin(d*3.3)
 player.brake.color.set(keys.brake?0xffae80:0xff3525)

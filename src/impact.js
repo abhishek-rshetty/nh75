@@ -7,7 +7,7 @@ function repairCar(){
  for(const b of loose)scene.remove(b.mesh)
  loose.length=0
  wreck.zones={front:0,rear:0,left:0,right:0}
- wreck.total=wreck.flash=wreck.lost=0;wreck.last=''
+ wreck.turn=wreck.spin=wreck.total=wreck.flash=wreck.lost=0;wreck.last=''
 }
 function hurt(zone,side,delta){
  if(delta<1.2)return

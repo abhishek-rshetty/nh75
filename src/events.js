@@ -193,7 +193,9 @@ function moveRival(dt){
    if(rank>score){score=rank;target=lane;speed=safe}
  }
  if(ghat&&r.s>A-65&&r.s<B)speed=min(speed,18+max(0,A-r.s)*.22)
- r.x=clamp(r.x+clamp(target-r.x,-dt*5,dt*5),-leftWidth(r.s)+1.05,width-1.05)
+ const beforeX=r.x
+ r.x=clamp(r.x+(r.kick||0)*dt+clamp(target-r.x,-dt*5,dt*5),-leftWidth(r.s)+1.05,width-1.05)
+ r.lateral=(r.x-beforeX)/dt;r.kick=(r.kick||0)*Math.exp(-dt*2.8)
  r.v+=clamp(speed-r.v,-dt*13,dt*(5.9-r.v*.072))
  r.s+=dt*r.v;r.cool-=dt
  if(abs(r.s-s)<4.64&&abs(r.x-x)<1.97)resolveContact(r,r.x-x,r.s-s,1.97,4.64,dt)
