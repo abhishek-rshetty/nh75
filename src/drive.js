@@ -163,23 +163,25 @@ if(finish>3000&&o.s>s+530){
  o.s+=o.v*o.dir*dt;o.x=lane
  continue
 }
-let lead=null,gap=150,clear=true,back=true
+let lead=null
+if(ghat){
+ const plan=chooseLane(o,desired,dt)
+ lane=plan.aim;desired=plan.desired;lead=plan.lead
+}else{
+let gap=150
 for(let b of traffic){
 if(o===b)continue
 let d=(b.s-o.s)*o.dir
-if(b.dir!==o.dir){if(d> -12&&d<145)clear=false;continue}
+if(b.dir!==o.dir)continue
 if(wide(o.s)>.77&&wide(b.s)>.77&&o.fast!==b.fast)continue
-if(abs(d)<16&&!b.change)back=false
 if(!b.change&&d>0&&d<gap){gap=d;lead=b}
 }
 let user=(s-o.s)*o.dir
-if(user> -13&&user<60&&x*o.dir>0)clear=false
 if(o.dir===1&&user>0&&user<42&&abs(x-o.x)<2.35&&!o.change)desired=min(desired,max(0,v+(user-13)*.7))
-if(ghat&&o.s>820&&o.dir===1&&!o.change&&lead&&gap<36&&gap>14&&desired>lead.v+2&&clear&&o.s<1950&&abs(user)>22&&o.id!==0&&o.id!==4&&o.id!==5){o.change=true;o.target=lead}
-if(o.change&&back&&(o.s>o.target.s+15||!clear))o.change=false
 if(!o.change&&lead)desired=min(desired,max(0,lead.v+(gap-(spec.len+types[lead.id].len)*.5-5-o.v*.45)*.72))
+}
 const previousX=o.x
-o.v+=clamp(desired-o.v,-7*dt,2.8*dt);o.s+=o.v*o.dir*dt;o.x+=clamp((o.change?-1:1)*lane-o.x,-3*dt,3*dt)
+o.v+=clamp(desired-o.v,-7*dt,2.8*dt);o.s+=o.v*o.dir*dt;o.x+=clamp(lane-o.x,-3*dt,3*dt)
 if(o.kick){
  o.x=clamp(o.x+o.kick*dt,-leftWidth(o.s)+spec.w*.5,half(o.s)-spec.w*.5)
  o.kick*=Math.exp(-dt*2.8)
