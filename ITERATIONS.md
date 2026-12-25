@@ -13,3 +13,7 @@ The new start still led into a solo run. Duel adds a visible opposing car, traff
 ### 3. Add slides, drafting and close-call boost
 
 Duel rewarded straight acceleration more than precise driving. Added a steering-assisted handbrake slide and two ways to recover boost through risk. Verified a slipstream charge, one contact-free oncoming pass and sustained yaw under Shift plus steering.
+
+### 4. Score five speed cameras and mark the finish
+
+Duel still made finishing first the only objective besides time. Radar borrows the speed-trap scoring idea, with five roadside gantries, individual readings and a separate best sum. Verified two updates at each camera produced exactly five readings and persisted 540 km/h at a steady 108 km/h.

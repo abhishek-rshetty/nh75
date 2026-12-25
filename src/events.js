@@ -1,4 +1,32 @@
 // Special vehicles share the road coordinates and contact solver with traffic.
+const cameras=[435,995,1530,2110,2800]
+let readings=[],trapBest=0
+const trapTotal=()=>readings.reduce((sum,n)=>sum+n,0)
+function loadTrap(){
+ try{trapBest=Number(localStorage.nh75Trap)||0}catch{trapBest=0}
+}
+function gantry(d,text,color){
+ const g=new T.Group()
+ scene.add(g);align(g,d,0)
+ const w=half(d)+.6
+ for(const x of [-w-bayWidth(d),w]){
+   box(g,steel,x,3,0,.21,6,.21)
+   box(g,flat(color),x,4,0,.26,3,.26)
+ }
+ box(g,black,-bayWidth(d)/2,5.92,0,2*w+bayWidth(d),.32,.32)
+ const sign=texture(1024,128,c=>{
+   c.fillStyle=color;c.fillRect(0,0,1024,128)
+   c.fillStyle='#141617';c.font='italic 900 78px Arial';c.textAlign='center'
+   c.fillText(text,512,93)
+   for(let i=0;i<6;i++)for(let j=0;j<4;j++)if((i+j)%2===0){
+     c.fillRect(i*32,j*32,32,32);c.fillRect(832+i*32,j*32,32,32)
+   }
+ })
+ mesh(g,new T.PlaneGeometry(9.6,1.2),flat(0xffffff,{map:sign})).position.set(0,5.94,.2)
+ return g
+}
+const traps=cameras.map((d,i)=>gantry(d,'RADAR   /   0'+(i+1),'#ffb740'))
+const arches=[finish,focusEnd].map(d=>gantry(d,'FINISH','#fff1d0'))
 let rival=null,verdict=''
 function raceCar(col){
  const car=trafficModel(3)
@@ -11,7 +39,7 @@ function raceCar(col){
 }
 const challenger=raceCar(0x00acc2)
 function startEvent(){
- verdict=''
+ verdict='';readings=[]
  rival=eventId==='duel'?{s:3,x:laneX(0,1,true),v:0,dir:1,id:3,cool:0,finished:0}:null
 }
 function moveRival(dt){
@@ -41,16 +69,33 @@ function moveRival(dt){
  if(abs(r.s-s)<4.64&&abs(r.x-x)<1.97)resolveContact(r,r.x-x,r.s-s,1.97,4.64,dt)
  if(r.s>=finish)r.finished=elapsed
 }
-function stepEvent(dt){if(rival)moveRival(dt)}
+function stepEvent(dt){
+ if(rival)moveRival(dt)
+ if(eventId==='radar'&&s>=cameras[readings.length]){
+   const speed=Math.round(v*3.6)
+   readings.push(speed);alertRoad('RADAR  '+speed+' KM/H',1.45);beep('motor',.34,.23)
+   $('flash').animate([{opacity:.55},{opacity:0}],260)
+ }
+}
 function finishEvent(){
+ if(eventId==='radar'){
+   verdict=trapTotal()+' KM/H'
+   if(trapTotal()>trapBest){
+     trapBest=trapTotal()
+     try{localStorage.nh75Trap=trapBest}catch{}
+   }
+ }
  if(rival)verdict=rival.finished?'RIVAL WINS':'VICTORY'
 }
 function drawEvent(home){
+ traps.forEach((g,i)=>g.visible=!home&&eventId==='radar'&&abs(cameras[i]-s)<260)
+ arches.forEach((g,i)=>g.visible=!home&&i===Number(sprint)&&(sprint?focusEnd:finish)-s<260)
  const car=challenger.car
  car.visible=!!rival&&!home&&rival.s>s-5&&rival.s<s+230
  if(car.visible)align(car,rival.s,rival.x)
 }
 function eventHud(){
+ if(eventId==='radar')return trapTotal()+' KM/H　 /　 '+(readings.length===5?'FINISH':Math.ceil(cameras[readings.length]-s)+' M TO RADAR')
  if(!rival)return ''
  return (rival.s>s?'2 / 2　 −':'1 / 2　 +')+Math.round(abs(s-rival.s))+' M　 /　 TARA'
 }

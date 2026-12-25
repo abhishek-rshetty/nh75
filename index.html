@@ -72,7 +72,7 @@ button,#short{border:0;border-radius:0;background:#18191bd9;min-height:8vh;font-
 <div id=actions><button id=go>RACE　→</button><button id=restart hidden>RESTART</button><button id=home hidden>MENU</button></div>
 <div id=settings><button id=quality></button><button id=throttle></button><button id=sound></button><button id=haptics></button></div></section>
 <section id=hud hidden>
-<div id=launch></div><div id=speedbox><span id=speed>0</span> KM/H</div><div id=grade></div>
+<div id=flash style="position:fixed;inset:0;background:white;opacity:0;pointer-events:none"></div><div id=launch></div><div id=speedbox><span id=speed>0</span> KM/H</div><div id=grade></div>
 <div id=center><div id=zone></div><div id=track><div id=progress></div></div><div id=distance></div></div>
 <div id=clock></div><button id=pause aria-label="Pause"><svg viewBox="0 0 24 24" width="48%" fill="currentColor"><path d="M5 3H10V21H5ZM14 3H19V21H14Z"/></svg></button><canvas id=map width=200 height=200></canvas><div id=call></div>
 <div id=left><button data-key=left>‹</button><button data-key=right>›</button></div>
@@ -889,6 +889,34 @@ for(let o of sparks)if(o.visible){o.position.addScaledVector(o.userData.speed,dt
 if(s>=(sprint?focusEnd:finish)){finishEvent();if(!best||elapsed<best){best=elapsed;try{localStorage[recordKey]=best}catch{}}state('end')}}
 
 // Special vehicles share the road coordinates and contact solver with traffic.
+const cameras=[435,995,1530,2110,2800]
+let readings=[],trapBest=0
+const trapTotal=()=>readings.reduce((sum,n)=>sum+n,0)
+function loadTrap(){
+ try{trapBest=Number(localStorage.nh75Trap)||0}catch{trapBest=0}
+}
+function gantry(d,text,color){
+ const g=new T.Group()
+ scene.add(g);align(g,d,0)
+ const w=half(d)+.6
+ for(const x of [-w-bayWidth(d),w]){
+   box(g,steel,x,3,0,.21,6,.21)
+   box(g,flat(color),x,4,0,.26,3,.26)
+ }
+ box(g,black,-bayWidth(d)/2,5.92,0,2*w+bayWidth(d),.32,.32)
+ const sign=texture(1024,128,c=>{
+   c.fillStyle=color;c.fillRect(0,0,1024,128)
+   c.fillStyle='#141617';c.font='italic 900 78px Arial';c.textAlign='center'
+   c.fillText(text,512,93)
+   for(let i=0;i<6;i++)for(let j=0;j<4;j++)if((i+j)%2===0){
+     c.fillRect(i*32,j*32,32,32);c.fillRect(832+i*32,j*32,32,32)
+   }
+ })
+ mesh(g,new T.PlaneGeometry(9.6,1.2),flat(0xffffff,{map:sign})).position.set(0,5.94,.2)
+ return g
+}
+const traps=cameras.map((d,i)=>gantry(d,'RADAR   /   0'+(i+1),'#ffb740'))
+const arches=[finish,focusEnd].map(d=>gantry(d,'FINISH','#fff1d0'))
 let rival=null,verdict=''
 function raceCar(col){
  const car=trafficModel(3)
@@ -901,7 +929,7 @@ function raceCar(col){
 }
 const challenger=raceCar(0x00acc2)
 function startEvent(){
- verdict=''
+ verdict='';readings=[]
  rival=eventId==='duel'?{s:3,x:laneX(0,1,true),v:0,dir:1,id:3,cool:0,finished:0}:null
 }
 function moveRival(dt){
@@ -931,16 +959,33 @@ function moveRival(dt){
  if(abs(r.s-s)<4.64&&abs(r.x-x)<1.97)resolveContact(r,r.x-x,r.s-s,1.97,4.64,dt)
  if(r.s>=finish)r.finished=elapsed
 }
-function stepEvent(dt){if(rival)moveRival(dt)}
+function stepEvent(dt){
+ if(rival)moveRival(dt)
+ if(eventId==='radar'&&s>=cameras[readings.length]){
+   const speed=Math.round(v*3.6)
+   readings.push(speed);alertRoad('RADAR  '+speed+' KM/H',1.45);beep('motor',.34,.23)
+   $('flash').animate([{opacity:.55},{opacity:0}],260)
+ }
+}
 function finishEvent(){
+ if(eventId==='radar'){
+   verdict=trapTotal()+' KM/H'
+   if(trapTotal()>trapBest){
+     trapBest=trapTotal()
+     try{localStorage.nh75Trap=trapBest}catch{}
+   }
+ }
  if(rival)verdict=rival.finished?'RIVAL WINS':'VICTORY'
 }
 function drawEvent(home){
+ traps.forEach((g,i)=>g.visible=!home&&eventId==='radar'&&abs(cameras[i]-s)<260)
+ arches.forEach((g,i)=>g.visible=!home&&i===Number(sprint)&&(sprint?focusEnd:finish)-s<260)
  const car=challenger.car
  car.visible=!!rival&&!home&&rival.s>s-5&&rival.s<s+230
  if(car.visible)align(car,rival.s,rival.x)
 }
 function eventHud(){
+ if(eventId==='radar')return trapTotal()+' KM/H　 /　 '+(readings.length===5?'FINISH':Math.ceil(cameras[readings.length]-s)+' M TO RADAR')
  if(!rival)return ''
  return (rival.s>s?'2 / 2　 −':'1 / 2　 +')+Math.round(abs(s-rival.s))+' M　 /　 TARA'
 }
@@ -964,6 +1009,7 @@ $('haptics').innerText='HAPTICS '+(haptic?'ON':'OFF')
 }
 const events={
  duel:{name:'DUEL',distance:'3.00 KM',goal:'Beat Tara to the valley exit.'},
+ radar:{name:'RADAR',distance:'3.00 KM',goal:'Maximise your combined speed at five cameras.'},
  trial:{name:'TIME TRIAL',distance:'3.00 KM',goal:'Beat your best time to Mangaluru.'},
  short:{name:'SHIRADI',distance:'500 M',goal:'Brake for the downhill hairpin.'}
 }
@@ -972,8 +1018,9 @@ function choose(id){
  eventId=id
  setRoute(id)
  for(const button of $('events').children)button.setAttribute('aria-pressed',button.value===id)
+ loadTrap()
  const e=events[id]
- $('info').innerHTML=e.distance+'　 /　 '+e.name+(best?'　 •　 BEST '+fmt(best):'')+'<br>'+e.goal
+ $('info').innerHTML=e.distance+'　 /　 '+e.name+(id==='radar'?'　 •　 BEST '+trapBest+' KM/H':best?'　 •　 BEST '+fmt(best):'')+'<br>'+e.goal
 }
 for(const [id,e] of Object.entries(events)){
  const button=document.createElement('button')
@@ -989,6 +1036,7 @@ $('title').innerText=mode==='pause'?'PAUSED':mode==='end'?(verdict||fmt(elapsed)
 $('tag').innerText=mode==='end'?(verdict?fmt(elapsed):sprint?'SHIRADI  /  500 M':'FINISH　 /　 MANGALURU'):'BENGALURU　 /　 MANGALURU'
 $('info').innerHTML=mode==='end'?passed+' clean passes　 /　 '+hits+' contacts<br>Best time　'+fmt(best):mode==='pause'?'Shift + steer to slide. Space to boost.<br>Draft behind traffic to recharge.':'EV6 AWD　 /　 3.00 KM　 /　 TIME TRIAL<br>'+(best?'Best time　'+fmt(best):(auto?'Auto throttle':'Hold GAS')+'　 •　 Look for blue P signs')
 $('go').innerText=mode==='pause'?'RESUME　→':mode==='end'?'RACE AGAIN　→':'RACE　→'
+if(mode==='end'&&eventId==='radar')$('info').innerHTML=readings.join('　 +　 ')+'<br>Best total　'+trapBest+' km/h'
 if(mode==='home')choose(eventId)
 settings();updateAudio();dirty=true
 }

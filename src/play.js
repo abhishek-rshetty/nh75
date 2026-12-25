@@ -17,6 +17,7 @@ $('haptics').innerText='HAPTICS '+(haptic?'ON':'OFF')
 }
 const events={
  duel:{name:'DUEL',distance:'3.00 KM',goal:'Beat Tara to the valley exit.'},
+ radar:{name:'RADAR',distance:'3.00 KM',goal:'Maximise your combined speed at five cameras.'},
  trial:{name:'TIME TRIAL',distance:'3.00 KM',goal:'Beat your best time to Mangaluru.'},
  short:{name:'SHIRADI',distance:'500 M',goal:'Brake for the downhill hairpin.'}
 }
@@ -25,8 +26,9 @@ function choose(id){
  eventId=id
  setRoute(id)
  for(const button of $('events').children)button.setAttribute('aria-pressed',button.value===id)
+ loadTrap()
  const e=events[id]
- $('info').innerHTML=e.distance+'　 /　 '+e.name+(best?'　 •　 BEST '+fmt(best):'')+'<br>'+e.goal
+ $('info').innerHTML=e.distance+'　 /　 '+e.name+(id==='radar'?'　 •　 BEST '+trapBest+' KM/H':best?'　 •　 BEST '+fmt(best):'')+'<br>'+e.goal
 }
 for(const [id,e] of Object.entries(events)){
  const button=document.createElement('button')
@@ -42,6 +44,7 @@ $('title').innerText=mode==='pause'?'PAUSED':mode==='end'?(verdict||fmt(elapsed)
 $('tag').innerText=mode==='end'?(verdict?fmt(elapsed):sprint?'SHIRADI  /  500 M':'FINISH　 /　 MANGALURU'):'BENGALURU　 /　 MANGALURU'
 $('info').innerHTML=mode==='end'?passed+' clean passes　 /　 '+hits+' contacts<br>Best time　'+fmt(best):mode==='pause'?'Shift + steer to slide. Space to boost.<br>Draft behind traffic to recharge.':'EV6 AWD　 /　 3.00 KM　 /　 TIME TRIAL<br>'+(best?'Best time　'+fmt(best):(auto?'Auto throttle':'Hold GAS')+'　 •　 Look for blue P signs')
 $('go').innerText=mode==='pause'?'RESUME　→':mode==='end'?'RACE AGAIN　→':'RACE　→'
+if(mode==='end'&&eventId==='radar')$('info').innerHTML=readings.join('　 +　 ')+'<br>Best total　'+trapBest+' km/h'
 if(mode==='home')choose(eventId)
 settings();updateAudio();dirty=true
 }
