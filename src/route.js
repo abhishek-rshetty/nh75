@@ -46,7 +46,7 @@ function dryCountry(d){
  return ghat&&(d<674||d>4510&&d<5130||d>7550&&d<8430)
 }
 function clearVerge(d,side){
- return (side<0?[108,256,418,651,741,1650,2724]:[975,1803]).some(z=>d>z-22&&d<z+6)
+ return (side<0?[108,256,418,651,741,1650,2724]:[1803]).some(z=>d>z-22&&d<z+6)
 }
 function wide(s){if(!ghat)return 1
  if(s>3000)return 1-ease((s-3200)/140)+ease((s-4290)/145)-ease((s-5900)/150)+ease((s-7150)/145)

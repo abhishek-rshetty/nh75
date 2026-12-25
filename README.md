@@ -17,6 +17,8 @@ This is a compressed fictional route with original geometry. The visual referenc
 
 The meter tracks accumulated damage. Mass and impact angle affect speed loss and rotation. Hits can buckle panels, crack glass, darken a tail lamp or throw off a mirror, skirt, plate, spoiler or bumper. At 60% watch for steam and reduced power. At 90% boost cuts out. Pass the green repair pad on the left at 1.65 km below 72 km/h or restart to repair. This is an arcade approximation with forward-only travel, simplified vehicle bounds and cosmetic debris.
 
+NH75 has five optional photo moments along the roadside. The first kilometre includes a luggage-laden auto and a chai stall. Later on, look for Jugaad Motors, a wedding car and VVIP parking. NH75 photos open without captions. Select **Caption** to show them.
+
 Press **P** or tap **Photos** during a run. Use the arrows to browse automatic roadside shots and the latest hard hit, cycle the live camera angle, toggle the caption and save a PNG. Photos remain local and clear when starting a new event or reloading the map. Files are never posted automatically.
 
 ## Vehicle garage

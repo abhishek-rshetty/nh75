@@ -1,4 +1,6 @@
 // Hand-painted highway detours. Local +Z faces approaching traffic.
+// The NH75 run keeps local roadside scenes and leaves the gantries for directions.
+const fullGags=!ghat
 const sightings=[]
 const pole=mat(0x4d5b5c),taxi=mat(0xf3ac19),mint=mat(0x067665)
 function roadGag(d,offset,title,caption){
@@ -38,7 +40,7 @@ function overhead(p,w,h,draw){
  printPanel(p,0,y,.279,w,h,draw)
  for(const k of [-1,1])box(p,led,k*w*.39,y+h/2+.066,.35,.94,.062,.22)
 }
-{
+if(fullGags){
  const g=roadGag(67,0,'17 missed calls','I fear no speed camera. I fear Amma.')
  overhead(g,13,3.65,(c,w,h)=>{
    c.fillStyle='#092f32';c.fillRect(0,0,w,h)
@@ -77,19 +79,20 @@ function rickshaw(g){
  const g=roadGag(256,-leftWidth(256)-.98,'One small bag','Dad said pack light. Mum packed the house.')
  g.rotation.y+=.34
  rickshaw(g)
- for(let i=0;i<5;i++){
+ const bags=fullGags?5:3
+ for(let i=0;i<bags;i++){
    const y=2.312+i*.417
    const bag=new T.Group();g.add(bag);bag.position.y=y;bag.rotation.y=.31*sin(i*4);bag.rotation.z=.032*i
    bevel(bag,[enamel,ivory,mint,taxi,safety][i],0,0,0,1.91-i*.09,.406,1.342,.112)
    for(const k of [-1,1])box(bag,seal,k*.504,0,0,.073,.419,1.373)
    box(bag,graphite,0,.014,.69,.397,.074,.075)
  }
- for(const k of [-1,1])rod(g,ivory,new V(k*.7,1.873,.92),new V(-k*.6,4.221,.82),.034)
+ for(const k of [-1,1])rod(g,ivory,new V(k*.7,1.873,.92),new V(-k*.6,2.136+bags*.417,.82),.034)
  lettering(g,'JUST ONE BAG',1.423,1.287,1.432,.397,'#191b22','#ffd641')
  consolidate(g);contactPatch(g,1.76,3.7)
 }
 
-{
+if(fullGags){
  const g=roadGag(496,0,'Peak Bengaluru','Walking time just overtook us.')
  overhead(g,13.8,3.45,(c,w,h)=>{
    c.fillStyle='#075442';c.fillRect(0,0,w,h)
@@ -113,21 +116,27 @@ function kiosk(g,sign,sub,color){
  lettering(g,sub,.594,1.49,4.168,.598,'#072e31','#fff7d5')
 }
 {
- const g=roadGag(741,-leftWidth(741)-2.31,'Cutting chai','Small cup. Just three litres.')
+ const g=roadGag(741,-leftWidth(741)-2.31,'Cutting chai',fullGags?'Small cup. Just three litres.':'One more for the road.')
  g.rotation.y+=.46
- kiosk(g,'SMALL CHAI ONLY','CUTTING CHAI',enamel)
- const cup=mesh(g,new T.CylinderGeometry(1.21,.823,1.752,32),ivory)
+ kiosk(g,fullGags?'SMALL CHAI ONLY':'MALNAD CHAI',fullGags?'CUTTING CHAI':'HALF TEA  •  FULL GOSSIP',enamel)
+ const roofSign=new T.Group()
+ g.add(roofSign)
+ if(!fullGags){
+   roofSign.scale.setScalar(.49)
+   roofSign.position.y=3.49*(1-.49)
+ }
+ const cup=mesh(roofSign,new T.CylinderGeometry(1.21,.823,1.752,32),ivory)
  cup.position.y=4.357
- mesh(g,new T.CylinderGeometry(1.126,1.126,.04,32),mat(0x853312)).position.y=5.239
- const handle=mesh(g,new T.TorusGeometry(.54,.113,8,24),ivory)
+ mesh(roofSign,new T.CylinderGeometry(1.126,1.126,.04,32),mat(0x853312)).position.y=5.239
+ const handle=mesh(roofSign,new T.TorusGeometry(.54,.113,8,24),ivory)
  handle.position.set(1.19,4.421,0)
- for(let i=0;i<3;i++)piping(g,flat(0xfff9dd,{transparent:true,opacity:.56}),.052,
+ for(let i=0;i<3;i++)piping(roofSign,flat(0xfff9dd,{transparent:true,opacity:.56}),.052,
    Array.from({length:9},(_,j)=>[(i-1)*.45+.134*sin(j*.87),5.38+j*.16,0]))
  for(let i=0;i<7;i++)mesh(g,new T.CylinderGeometry(.095,.075,.232,8),alloy).position.set(i*.25-1.5,1.18,1.493)
  consolidate(g)
 }
 
-{
+if(fullGags){
  const g=roadGag(975,half(975)+1.86,'Moon mission','No need to go to the moon. We have craters at home.')
  g.rotation.y-=.32
  for(const k of [-1,1])box(g,pole,k*1.842,1.813,0,.116,3.63,.123)
@@ -157,7 +166,7 @@ function kiosk(g,sign,sub,color){
  }
 }
 
-{
+if(fullGags){
  const g=roadGag(1224,0,'Nazar protection','Firewall installed by the local tyre shop.')
  overhead(g,12.5,3.32,(c,w,h)=>{
    c.fillStyle='#1f2354';c.fillRect(0,0,w,h)
@@ -182,7 +191,7 @@ const repairAt=1650
 {
  const g=roadGag(repairAt,-leftWidth(repairAt)-2.47,'Jugaad Motors','Authorised service centre for all bad decisions.')
  g.rotation.y+=.46
- kiosk(g,'JUGAAD MOTORS','DENT • PAINT • REGRET',mint)
+ kiosk(g,'JUGAAD MOTORS',fullGags?'DENT • PAINT • REGRET':'DENTING  •  PAINTING',mint)
  const tyre=mesh(g,new T.TorusGeometry(1.18,.342,10,36),rubberTyre)
  tyre.position.set(0,4.919,.623)
  mesh(g,new T.TorusGeometry(.821,.043,7,32),alloy).position.set(0,4.919,.868)
@@ -218,7 +227,7 @@ const repairAt=1650
  }
  lettering(g,'JUST MARRIED',.814,2.115,1.35,.238,'#ad1244','#fff9d8')
  lettering(g,'BARAAT  →',3.679,-2.31,4.73,.936,'#901537','#ffe883').rotation.y=0
- lettering(g,'0 KM/H  •  FULL VOLUME',2.848,-2.311,4.703,.738,'#2e0a31','#ffe8c9').rotation.y=0
+ if(fullGags)lettering(g,'0 KM/H  •  FULL VOLUME',2.848,-2.311,4.703,.738,'#2e0a31','#ffe8c9').rotation.y=0
  for(let i=0;i<19;i++)mesh(g,new T.SphereGeometry(.092,8,5),[gold,pink,led][i%3]).position.set((i-9)*.259,4.265,-2.2)
  consolidate(g)
 }
@@ -226,7 +235,9 @@ const repairAt=1650
 {
  const g=roadGag(2724,-leftWidth(2724)-1.83,'VVIP parking','The only VIP nobody honks at.')
  g.rotation.y+=.55
- g.position.y+=.84
+ const size=fullGags?1:.84
+ g.position.y+=.84*size
+ g.scale.setScalar(size)
  box(g,graphite,0,-.17,0,3.62,1.457,2.55)
  lettering(g,'VVIP PARKING',.306,1.307,3.529,.516,'#8e191a','#ffe292')
  const spot=mat(0x3b2b23),hide=mat(0xfff0ce),nose=mat(0xe59879)
@@ -256,7 +267,7 @@ const repairAt=1650
  consolidate(g)
 }
 
-{
+if(fullGags){
  const g=roadGag(2922,0,'Last toll','Only my FASTag lives within its means.')
  overhead(g,12.5,3.23,(c,w,h)=>{
    c.fillStyle='#171923';c.fillRect(0,0,w,h)

@@ -1,5 +1,5 @@
 // Only capture completed WebGL frames. All pictures live in memory for one run.
-let albumOpen=false,fromRace=false,pictureIndex=0,withCaption=true,photoAngle=0
+let albumOpen=false,fromRace=false,pictureIndex=0,withCaption=!ghat,photoAngle=0
 const moments=[],seenSpots=new Set()
 function clearAlbum(){
  moments.length=0;seenSpots.clear()
