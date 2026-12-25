@@ -97,3 +97,29 @@ function rickshaw(g){
    typeLine(c,'ETA    2 HRS  45 MIN',512,196,76,'#ffaf28',930,'bold')
  })
 }
+
+function kiosk(g,sign,sub,color){
+ box(g,graphite,0,1.24,0,4.65,2.53,2.4)
+ box(g,seal,0,1.66,1.224,4.4,1.412,.095)
+ box(g,color,0,.488,1.285,4.556,.979,.36)
+ box(g,alloy,0,1.026,1.443,4.81,.117,.59)
+ box(g,color,0,2.738,.32,5.22,.153,3.5)
+ for(let i=0;i<12;i++)box(g,i%2?ivory:color,(i-5.5)*.43,2.525,2.023,.43,.346,.09)
+ for(const k of [-1,1])box(g,ivory,k*2.26,1.337,1.632,.104,2.68,.104)
+ lettering(g,sign,3.143,1.757,5.139,.872,'#8e2513','#fff1ab')
+ lettering(g,sub,.594,1.49,4.168,.598,'#072e31','#fff7d5')
+}
+{
+ const g=roadGag(741,-leftWidth(741)-2.31,'Cutting chai','Small cup. Just three litres.')
+ g.rotation.y+=.46
+ kiosk(g,'CUTTING CHAI','SMALL SIZE ONLY',enamel)
+ const cup=mesh(g,new T.CylinderGeometry(1.21,.823,1.752,32),ivory)
+ cup.position.y=4.357
+ mesh(g,new T.CylinderGeometry(1.126,1.126,.04,32),mat(0x853312)).position.y=5.239
+ const handle=mesh(g,new T.TorusGeometry(.54,.113,8,24),ivory)
+ handle.position.set(1.19,4.421,0)
+ for(let i=0;i<3;i++)piping(g,flat(0xfff9dd,{transparent:true,opacity:.56}),.052,
+   Array.from({length:9},(_,j)=>[(i-1)*.45+.134*sin(j*.87),5.38+j*.16,0]))
+ for(let i=0;i<7;i++)mesh(g,new T.CylinderGeometry(.095,.075,.232,8),alloy).position.set(i*.25-1.5,1.18,1.493)
+ consolidate(g)
+}

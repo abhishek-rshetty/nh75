@@ -2,7 +2,34 @@
 // bringing two tonnes of moving car to a complete stop.
 const wreck={zones:{},total:0,flash:0,last:'',lost:0}
 const loose=[],bolted=['left mirror','right mirror','left skirt','right skirt','spoiler','valance','front bumper'].map(name=>player.body.getObjectByName(name))
+// The player has unique consolidated geometry. Keep rest coordinates for
+// restart and deform adjacent materials with the same displacement field.
+const panels=player.body.children.filter(o=>o.isMesh&&!o.material.transparent)
+ .map(o=>({geo:o.geometry,rest:o.geometry.attributes.position.array.slice(),norm:o.geometry.attributes.normal.array.slice()}))
+function crumple(zone,side,force){
+ const end=zone==='rear'?1:zone==='front'?-1:0
+ const depth=min(.27,force*.011),cx=side*(end?.48:.94)
+ for(const {geo} of panels){
+   const a=geo.attributes.position
+   for(let i=0;i<a.count;i++){
+     const X=a.getX(i),Y=a.getY(i),Z=a.getZ(i)
+     if(Y>1.36||Y<.13)continue
+     const across=end?(X-cx)*.81:Z*.59
+     const along=end?(2.42-Z*end)*1.19:abs(X-cx)*3
+     const u=1-across*across-along*along-((Y-.68)*1.44)**2
+     if(u<=0)continue
+     const f=depth*ease(u),crease=sin(21*Y+4*Z+7*X)
+     a.setXYZ(i,X-side*f*(end?.16:.88),Y+f*(.19*crease+.12),Z-end*f*(1+.26*crease))
+   }
+   a.needsUpdate=true;geo.computeVertexNormals()
+ }
+}
 function repairCar(){
+ if(wreck.total)for(const {geo,rest,norm} of panels){
+   const a=geo.attributes
+   a.position.array.set(rest);a.normal.array.set(norm)
+   a.position.needsUpdate=a.normal.needsUpdate=true
+ }
  for(const part of bolted)part.visible=true
  for(const b of loose)scene.remove(b.mesh)
  loose.length=0
@@ -14,6 +41,7 @@ function hurt(zone,side,delta){
  const loss=min(44,(delta-1)**1.42*.53)
  wreck.zones[zone]=min(100,wreck.zones[zone]+loss)
  wreck.total=min(100,wreck.total+loss)
+ if(delta>=3)crumple(zone,side,delta)
  const wear=wreck.zones[zone],flank=side<0?'left':'right'
  if(zone==='left'||zone==='right'){
    if(wear>4)breakOff(flank+' mirror',side,delta)
