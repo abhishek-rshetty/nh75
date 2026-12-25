@@ -34,10 +34,24 @@ $('kit').hidden=tourWon.size<1
 $('weather').textContent=rain?'MONSOON':city?'NIGHT':'SUNSET'
 $('quality').textContent=['PERFORMANCE','BALANCED','QUALITY'][detail]
 $('routes').hidden=$('events').hidden=mode!=='home'
+$('lengths').hidden=mode!=='home'||!adjustable(eventId)
 $('throttle').innerText=auto?'AUTO THROTTLE':'MANUAL GAS'
 $('gas').hidden=auto
 $('sound').innerText='SOUND '+(sound?'ON':'OFF')
 $('haptics').innerText='HAPTICS '+(haptic?'ON':'OFF')
+}
+const courseLabel=(finish/1000).toFixed(2)+' KM'
+const adjustable=id=>ghat&&id!=='short'&&id!=='tour'
+function selectLength(m,id=eventId){
+ if(m===finish)return
+ location.replace('#ghat/'+id+'/'+m)
+ location.reload()
+}
+for(const n of [1000,3000,6000,10000]){
+ const b=document.createElement('button')
+ b.textContent=(n/1000)+' KM';b.setAttribute('aria-pressed',n===finish)
+ b.onclick=()=>selectLength(n)
+ $('lengths').append(b)
 }
 const events={
  tour:{name:'TOUR',distance:'3.00 KM',goal:tourStages[district]},
@@ -63,6 +77,7 @@ for(const [id,place] of Object.entries(districts)){
 }
 function choose(id){
  eventId=id
+ $('lengths').hidden=mode!=='home'||!adjustable(id)
  setRoute(id)
  for(const button of $('events').children)button.setAttribute('aria-pressed',button.value===id)
  loadTrap()
@@ -72,12 +87,12 @@ function choose(id){
    $('info').innerHTML='TOUR　 /　 '+tourWon.size+' OF 3 WON　 •　 '+(tourWon.size?'AERO UNLOCKED':'WIN TO UNLOCK AERO')+'<br>'+e.goal
    return
  }
- $('info').innerHTML=e.distance+'　 /　 '+e.name+(id==='radar'?'　 •　 BEST '+trapBest+' KM/H':best?'　 •　 BEST '+fmt(best):'')+'<br>'+e.goal
+ $('info').innerHTML=(adjustable(id)?courseLabel:e.distance)+'　 /　 '+e.name+(id==='radar'?'　 •　 BEST '+trapBest+' KM/H':best?'　 •　 BEST '+fmt(best):'')+'<br>'+e.goal
 }
 for(const [id,e] of Object.entries(events)){
  const button=document.createElement('button')
  button.value=id;button.textContent=e.name
- button.onclick=()=>choose(id)
+ button.onclick=()=>ghat&&finish!==3000&&!adjustable(id)?selectLength(3000,id):choose(id)
  $('events').append(button)
 }
 function state(next){

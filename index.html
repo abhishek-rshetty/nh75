@@ -154,11 +154,20 @@ button{border:0;border-radius:0;background:#18191bd9;min-height:8vh;font-size:2.
 #album #download{background:#ff642e;color:#120f10}
 #print{max-height:75vh;max-width:96vw}
 #album #older,#album #newer{font-size:3vh}
+#lengths{display:flex;align-items:center;gap:.62vh}
+#lengths span{font:800 1.66vh Arial;letter-spacing:.18vh;margin-right:.56vh;color:#e5daca}
+#lengths button{font:800 1.93vh Arial;min-height:4.95vh;padding:0 1.63vh;background:#171d21b5;border:1px solid #fff3}
+#lengths [aria-pressed=true]{background:#ff702c;color:#131415;border-color:#ff702c}
+#menu:has(#lengths:not([hidden])){gap:1.15vh}
+#menu:has(#lengths:not([hidden])) h1{font-size:15.5vh}
+#menu:has(#lengths:not([hidden])) #info{min-height:5vh}
+#menu:has(#lengths:not([hidden])) #title{margin:0}
+@media(pointer:coarse){#lengths button{min-height:6.2vh;font-size:2.15vh}}
 </style></head><body>
 <div id=stage></div><div id=shade></div>
 <section id=menu><span id=edition>EV6 AWD　 /　 IMPACT EDITION</span><div id=tag>BENGALURU　/　MANGALURU</div>
 <h1 id=logo>NH<b>75</b></h1><h2 id=title>GHAT RUN</h2>
-<nav id=routes aria-label="Map"></nav><nav id=events aria-label="Event"></nav><div id=info></div>
+<nav id=routes aria-label="Map"></nav><nav id=events aria-label="Event"></nav><nav id=lengths aria-label="Track length"><span>LENGTH</span></nav><div id=info></div>
 <div id=actions><button id=go>RACE　→</button><button id=garageBtn>GARAGE　↗</button><button id=review hidden>PHOTOS</button><button id=restart hidden>RESTART</button><button id=home hidden>MENU</button></div>
 <div id=settings><button id=kit hidden></button><button id=paint aria-label="Change paint"></button><button id=weather></button><button id=quality></button><button id=throttle></button><button id=sound></button><button id=haptics></button></div></section>
 <section id=garage hidden>
@@ -3383,10 +3392,24 @@ $('kit').hidden=tourWon.size<1
 $('weather').textContent=rain?'MONSOON':city?'NIGHT':'SUNSET'
 $('quality').textContent=['PERFORMANCE','BALANCED','QUALITY'][detail]
 $('routes').hidden=$('events').hidden=mode!=='home'
+$('lengths').hidden=mode!=='home'||!adjustable(eventId)
 $('throttle').innerText=auto?'AUTO THROTTLE':'MANUAL GAS'
 $('gas').hidden=auto
 $('sound').innerText='SOUND '+(sound?'ON':'OFF')
 $('haptics').innerText='HAPTICS '+(haptic?'ON':'OFF')
+}
+const courseLabel=(finish/1000).toFixed(2)+' KM'
+const adjustable=id=>ghat&&id!=='short'&&id!=='tour'
+function selectLength(m,id=eventId){
+ if(m===finish)return
+ location.replace('#ghat/'+id+'/'+m)
+ location.reload()
+}
+for(const n of [1000,3000,6000,10000]){
+ const b=document.createElement('button')
+ b.textContent=(n/1000)+' KM';b.setAttribute('aria-pressed',n===finish)
+ b.onclick=()=>selectLength(n)
+ $('lengths').append(b)
 }
 const events={
  tour:{name:'TOUR',distance:'3.00 KM',goal:tourStages[district]},
@@ -3412,6 +3435,7 @@ for(const [id,place] of Object.entries(districts)){
 }
 function choose(id){
  eventId=id
+ $('lengths').hidden=mode!=='home'||!adjustable(id)
  setRoute(id)
  for(const button of $('events').children)button.setAttribute('aria-pressed',button.value===id)
  loadTrap()
@@ -3421,12 +3445,12 @@ function choose(id){
    $('info').innerHTML='TOUR　 /　 '+tourWon.size+' OF 3 WON　 •　 '+(tourWon.size?'AERO UNLOCKED':'WIN TO UNLOCK AERO')+'<br>'+e.goal
    return
  }
- $('info').innerHTML=e.distance+'　 /　 '+e.name+(id==='radar'?'　 •　 BEST '+trapBest+' KM/H':best?'　 •　 BEST '+fmt(best):'')+'<br>'+e.goal
+ $('info').innerHTML=(adjustable(id)?courseLabel:e.distance)+'　 /　 '+e.name+(id==='radar'?'　 •　 BEST '+trapBest+' KM/H':best?'　 •　 BEST '+fmt(best):'')+'<br>'+e.goal
 }
 for(const [id,e] of Object.entries(events)){
  const button=document.createElement('button')
  button.value=id;button.textContent=e.name
- button.onclick=()=>choose(id)
+ button.onclick=()=>ghat&&finish!==3000&&!adjustable(id)?selectLength(3000,id):choose(id)
  $('events').append(button)
 }
 function state(next){
