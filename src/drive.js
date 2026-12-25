@@ -181,7 +181,7 @@ if(o.dir===1&&user>0&&user<42&&abs(x-o.x)<2.35&&!o.change)desired=min(desired,ma
 if(!o.change&&lead)desired=min(desired,max(0,lead.v+(gap-(spec.len+types[lead.id].len)*.5-5-o.v*.45)*.72))
 }
 const previousX=o.x,previousV=o.v
-o.v+=clamp(desired-o.v,-7*dt,2.8*dt);o.s+=o.v*o.dir*dt;o.x+=clamp(lane-o.x,-3*dt,3*dt)
+o.v+=clamp(desired-o.v,-(o.urgent?10:7)*dt,2.8*dt);o.s+=o.v*o.dir*dt;o.x+=clamp(lane-o.x,-3*dt,3*dt)
 if(o.kick){
  o.x=clamp(o.x+o.kick*dt,-leftWidth(o.s)+spec.w*.5,half(o.s)-spec.w*.5)
  o.kick*=Math.exp(-dt*2.8)

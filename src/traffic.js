@@ -68,7 +68,8 @@ function passingSpace(o,lane,seconds,crossing,returning=false){
    const now=(d-o.s)*o.dir,later=now+(speed*o.dir-o.v)*seconds
    return min(now,later)>margin||max(now,later)<-margin
  }
- if(!clearOf(s,x,v,16))return false
+ // Account for a player already steering into the gap.
+ if(!clearOf(s,x,v,16)||!clearOf(s,x+clamp(vy*.53,-2.9,2.9),v,14))return false
  if(rival&&!rival.finished&&!clearOf(rival.s,rival.x,rival.v,14))return false
  for(const b of traffic){
    if(b===o)continue
@@ -77,6 +78,53 @@ function passingSpace(o,lane,seconds,crossing,returning=false){
    if(!clearOf(b.s,b.x,b.dir*b.v,10+types[b.id].len/2))return false
  }
  return true
+}
+// A threat is based on relative motion. An approaching driver reacts only
+// when our paths are closing, and never tries to dodge through other traffic.
+function driverResponse(o,aim,desired,dt){
+ const spec=types[o.id],ahead=o.s-s,delta=x-o.x
+ const closing=v-o.dir*o.v,span=spec.w*.5+1.15
+ const horizon=clamp(ahead/max(1,closing),0,.62)
+ const projected=delta+clamp(vy*horizon,-2.8,2.8)
+ const overlap=min(abs(delta),abs(projected))<span+.38
+ o.urgent=false
+ if(o.dir<0&&ahead>0&&ahead<max(38,closing*1.68)&&overlap&&median(o.s)===0){
+   o.avoid=.75
+   o.urgent=true
+   desired=min(desired,max(3,(ahead-spec.len*.5-4)*.19))
+   if(!o.horn){o.horn=true;beep('horn',.138,.42)}
+ }
+ if(o.dir>0&&ahead<0&&ahead> -76&&overlap){
+   const gap=-ahead-spec.len*.5-2.35
+   const relative=max(0,o.v-v)
+   // Anticipate a cut-in and the brake lights of the player in front.
+   const reserve=3+o.v*(rain?1.14:.82)+relative*relative/15
+   o.urgent=gap<reserve&&(keys.brake||relative>3.5)
+   desired=min(desired,max(0,v+(gap-reserve)*.67-(keys.brake?3.4:0)))
+ }
+ if(o.dir>0&&ahead>0&&ahead<max(28,closing*2.12)&&!o.change&&overlap&&closing>5){
+   if(o.fast&&wide(o.s)>.9&&passingSpace(o,laneX(o.s,1,false),1.8,false)){
+     o.giveWay??=.42
+   }else if(!o.fast&&delta>-.23)o.avoid=.66
+ }
+ if(o.giveWay!==undefined){
+   const slow=laneX(o.s,1,false)
+   if(!passingSpace(o,slow,1.5,false)||o.change||wide(o.s)<.9)delete o.giveWay
+   else{
+     o.blink=-1;o.giveWay-=dt
+     if(o.giveWay<=0){o.fast=false;aim=slow;o.retry=3;delete o.giveWay}
+   }
+ }
+ if(o.avoid>0&&!o.change){
+   o.avoid-=dt
+   const edge=half(o.s)-spec.w*.5-.31
+   const shift=o.dir<0?1.38:isBike(o.id)?1.01:.69
+   const away=-o.dir*min(edge,abs(aim)+shift)
+   const room=traffic.every(b=>b===o||abs(b.s-o.s)>(spec.len+types[b.id].len)*.5+6||
+     abs(b.x-away)>(spec.w+types[b.id].w)*.5+.27)
+   if(room&&abs(away-x)>abs(aim-x))aim=away
+ }
+ return {aim,desired}
 }
 function chooseLane(o,desired,dt){
  const spec=types[o.id],dual=wide(o.s)>.87
@@ -93,20 +141,25 @@ function chooseLane(o,desired,dt){
  }
  const user=(s-o.s)*o.dir
  const behind=o.dir===1&&user>0&&user<62&&abs(x-o.x)<spec.w*.5+1.28
+ // A slow player is a potential pass target too. Track their current position
+ // throughout the manoeuvre, even if they accelerate during the signal.
+ const followPlayer=behind&&user<gap
+ const targetGap=followPlayer?user:gap,leaderSpeed=followPlayer?v:lead?.v
  o.retry=(o.retry||0)-dt
- if(!o.change&&o.retry<=0&&lead&&gap>13&&gap<47&&desired>lead.v+3&&
-    abs(user)>17&&(!dual||!o.fast)&&(spec.style||o.id===2||isBike(o.id))){
+ if(!o.change&&o.retry<=0&&targetGap>13&&targetGap<47&&desired>leaderSpeed+3&&
+    (followPlayer||abs(user)>17)&&(!dual||!o.fast)&&(spec.style||o.id===2||isBike(o.id))){
    o.retry=.56
-   const seconds=dual?2.5:2.2+(gap+11)/(desired-lead.v)
+   const seconds=dual?2.5:2.2+(targetGap+11)/(desired-leaderSpeed)
    if(seconds<7.2&&passingSpace(o,inner,seconds,!dual)){
-     o.change=true;o.target=lead;o.crossing=!dual;o.signal=.52;o.timeOut=seconds+3
+     o.change=true;o.target=followPlayer?null:lead;o.crossing=!dual;o.signal=.52;o.timeOut=seconds+3
    }
  }
  if(o.change){
    o.timeOut-=dt;o.signal-=dt
-   const passed=(o.s-o.target.s)*o.dir>11+types[o.target.id].len*.5
+   const passed=(o.s-(o.target?.s??s))*o.dir>11+(o.target?types[o.target.id].len*.5:2.35)
+   const blocked=o.signal>0&&!passingSpace(o,inner,1.8,o.crossing)
    const abort=o.crossing&&(dual||median(o.s+28)>0||traffic.some(b=>b.dir!==o.dir&&b.s>o.s&&b.s-o.s<(o.v+b.v)*2.7))
-   if((passed||abort||o.timeOut<0||!dual&&!o.crossing)&&passingSpace(o,home,1,false,true)){
+   if(blocked||(passed||abort||o.timeOut<0||!dual&&!o.crossing)&&passingSpace(o,home,1,false,true)){
      o.change=false;o.target=null;o.retry=2
    }
  }
@@ -116,8 +169,7 @@ function chooseLane(o,desired,dt){
    const space=gap-(spec.len+types[lead.id].len)*.5
    desired=min(desired,max(0,lead.v+(space-3.4-o.v*.68)*.77))
  }
- if(behind)desired=min(desired,max(0,v+(user-spec.len*.5-6-o.v*.57)*.8))
- return {aim,desired,lead}
+ return {...driverResponse(o,aim,desired,dt),lead}
 }
 
 // Lamps belong to the pooled instance, not the shared vehicle materials.
