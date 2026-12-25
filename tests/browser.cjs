@@ -25,6 +25,34 @@ async function run(browser,touch){
    if(process.env.NH75_SHOTS)await page.screenshot({path:path.join(process.env.NH75_SHOTS,'nh-'+name+'.jpg'),quality:90})
  }
  await snap(touch?'phone':'keyboard')
+ // Exercise the actual menu, orbit controls, wheel placement and return to play.
+ await page.locator('#garageBtn').dispatchEvent('click')
+ assert(await page.isVisible('#garage'))
+ assert.equal(await page.locator('#fleet button').count(),6)
+ if(!touch){
+   for(let i=0;i<6;i++){
+     await page.locator('#fleet button').nth(i).dispatchEvent('click')
+     assert.equal(await ev('studioIndex'),i)
+     assert.equal(await ev("displayCar.children.filter(o=>o.name==='wheel'&&Math.abs(o.position.y-o.userData.radius)<1e-5).length"),i===5?10:4)
+     await snap('vehicle-'+i)
+     assert.equal(await ev('renderer.getContext().getError()'),0)
+   }
+   await page.keyboard.press('ArrowRight')
+   assert.equal(await ev('studioIndex'),0)
+   const before=await ev('orbitAngle')
+   await page.mouse.move(560,350);await page.mouse.down()
+   await page.mouse.move(680,325);await page.mouse.up()
+   assert.notEqual(await ev('orbitAngle'),before)
+   await page.locator('#zoomIn').dispatchEvent('click')
+   assert(await ev('zoom>1'))
+   await page.keyboard.press('Escape')
+ }else{
+   await page.locator('#fleet button').last().tap({force:true})
+   assert.equal(await ev('studioIndex'),5)
+   await snap('touch-garage')
+   await page.locator('#exitGarage').dispatchEvent('click')
+ }
+ assert(await ev("!studioOpen&&mode==='home'&&[1,2,3,5,6].every(id=>traffic.some(o=>o.id===id))"))
  await page.locator('#go').dispatchEvent('click')
  if(touch){
    assert(await page.isVisible('#gas'))

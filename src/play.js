@@ -137,7 +137,7 @@ let pin=ghat&&s>A-200&&s<B
 const bay=laybys.find(([a,b])=>s>=a-75&&s<b)
 let hint=''
 if(bay)hint=s<bay[0]?'P  LAY-BY  ↙  '+Math.ceil(bay[0]-s)+' m':x< -half(s)+.3&&s>bay[1]-105?'MERGE RIGHT  ›':s<bay[1]-105?'P  LAY-BY  ↙':''
-$('call').textContent=countdown?'':chase?.bust>0?'ACCELERATE TO ESCAPE':roadWarning()?roadWarning():noticeTime>0?notice:hint?hint:pin?s<A?'HAIRPIN  RIGHT   '+Math.ceil(A-s)+' m':'HAIRPIN  RIGHT   70 KM/H':!auto&&v<1?'HOLD GAS':!ghat?districtHint():s>=540&&s<760?(x< -4?'MERGE RIGHT  ›':'LANES MERGE'):s>=760&&s<840?'ROADWORKS':s>2580&&s<2710?'TWO LANES':sliding?'SLIDE':draft>.7?'DRAFT　+ BOOST':boost?'BOOST':''
+$('call').textContent=countdown?'':chase?.bust>0?'ACCELERATE TO ESCAPE':roadWarning()?roadWarning():noticeTime>0?notice:hint?hint:pin?s<A?'HAIRPIN  RIGHT   '+Math.ceil(A-s)+' m':'HAIRPIN  RIGHT   70 KM/H':!auto&&v<1?'HOLD GAS':!ghat?districtHint():s>=540&&s<760?(x< -4?'MERGE RIGHT  ›':'LANES MERGE'):s>=760&&s<840?'ROADWORKS':s>2580&&s<2710?'TWO LANES':sliding?'DRIFT':draft>.7?'DRAFT　+ BOOST':boost?'BOOST':''
 $('driftHelp').textContent=keys.slide?(v<=9?'DRIFT　 /　 REACH 33 KM/H':!sliding?'DRIFT　 /　 STEER LEFT OR RIGHT':!driftClean?'CONTACT　 /　 RELEASE DRIFT':'DRIFT　'+Math.floor(driftMeters)+' M　 /　 '+(driftMeters>=6?'RELEASE FOR BOOST':'HOLD FOR 6 M')):''
 $('raceLabel').textContent=events[eventId].name
 drawRadar()
@@ -168,9 +168,15 @@ cam.position.copy(posCam);let target=pos(d+12,l*.94+yaw*2.6,1.07)
 target.y-=grade(d)*3.8;cam.lookAt(target);cam.rotateZ(-roll*.58+shake*.29*sin(elapsed*72));cam.fov=mix(cam.fov<49?52:cam.fov,50+v*.19+(boost?5.4:0)-(focusing?5:0),.18)
 }
 cam.updateProjectionMatrix()
-let counts=types.map(()=>0)
+let counts=pool.map(()=>0)
 let active=home?[{s:d+34,id:2,dir:-1,x:2}]:traffic.filter(o=>o.s>d-(rear?88:2)-types[o.id].len*.5&&o.s<d+(rear?3:quality?305:196))
-for(let o of active){let n=counts[o.id]++,b=pool[o.id];if(!b[n])b.push(trafficModel(o.id));let m=b[n];m.visible=true;align(m,o.s,o.x,o.dir<0);rollWheels(m,o.s*o.dir)}
+for(let o of active){
+ const far=abs(o.s-d)>(quality?83:53)+(types[o.id].len>8?29:0)
+ const slot=o.id+(far?types.length:0),n=counts[slot]++,b=pool[slot]
+ if(!b[n])b.push(far?distantModel(o.id):trafficModel(o.id))
+ const m=b[n];m.visible=true;align(m,o.s,o.x,o.dir<0)
+ if(!far)rollWheels(m,o.s*o.dir)
+}
 pool.forEach((b,i)=>{for(let j=counts[i];j<b.length;j++)b[j].visible=false})
 drawEvent(home)
 renderWet(d,l,home)

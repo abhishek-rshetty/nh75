@@ -111,5 +111,65 @@ box(p,led,s*w*.394,2.335,-d-.055,.155,.063,.084)}
 box(p,amber,0,.524,d+.067,.49,.144,.06)
 p.traverse(o=>{if(o.isMesh&&o.material!==shadow)o.castShadow=true})
 return p}
-const pool=types.map(()=>[])
+// Beyond a few dozen screen pixels, keep the profile, colour breaks and
+// lighting. Avoid drawing hundreds of wheel spokes and small trim pieces.
+const distantTemplates=[]
+function distantModel(id){
+ if(!distantTemplates[id]){
+   const p=new T.Group(),spec=types[id],{w,len,col,style}=spec,d=len/2
+   const finish=mat(col),bus=id===2,rig=id===5
+   if(style){
+     const {cabin,front,belt,rear,sill,base,r}=spec
+     const outline=[[-d,front,.84],[-d+.31,front+.056,.984],[-1.1,belt,.994],[.27,belt,.98],[base/2,rear,1],[d,rear-.046,.88]]
+     const rows=outline.map(([z,y,f])=>{
+       const u=w*f/2
+       return [[-u*.96,sill,z],[-u,y-.04,z],[-u*.92,y,z],[0,y+.041,z],[u*.92,y,z],[u,y-.04,z],[u*.96,sill,z]]
+     })
+     skin(p,finish,rows)
+     for(const end of [-1,1]){
+       const h=end<0?front:rear-.046
+       box(p,finish,0,(h+sill)/2,end*(d-.03),w*.853,h-sill,.062)
+     }
+     const canopy=cabin.map(([z,y])=>[[-w*.47,belt-.095,z],[-w*.362,y-.034,z],[0,y,z],[w*.362,y-.034,z],[w*.47,belt-.095,z]])
+     skin(p,glass,canopy)
+     if(style!=='y')skin(p,style==='cross'?black:finish,canopy.slice(2,-1).map(row=>row.slice(1,4).map(([x,y,z])=>[x,y+.016,z])))
+     for(const z of [-base/2-.034,base/2-.034])discX(p,tire,0,r,z,r,w+.014,12)
+     box(p,black,0,.413,-d-.02,w*.62,style==='y'?.159:.296,.053)
+   }else if(bus){
+     box(p,finish,0,1.106,0,w,1.049,len)
+     box(p,ivory,0,2.514,0,w,1.79,len)
+     box(p,fleetGlass,0,2.225,0,w+.038,1.039,len+.07)
+     box(p,finish,0,3.044,0,w+.052,.077,len-.11)
+     for(let i=0;i<9;i++)box(p,ivory,0,2.231,i*1.042-4.17,w+.063,1.09,.064)
+     for(const z of [-3.27,3.08])discX(p,tire,0,.487,z,.487,w+.01,12)
+   }else if(rig){
+     box(p,finish,0,1.87,-5.864,2.472,2.724,2.692)
+     box(p,ivory,0,3.28,-5.864,2.49,.209,2.709)
+     box(p,fleetGlass,0,2.42,-6.015,2.518,1.028,2.44)
+     box(p,black,0,.815,0,2.29,.464,len)
+     const tank=mesh(p,new T.CylinderGeometry(1.202,1.202,11.076,18),tankSteel)
+     tank.rotation.x=pi/2;tank.position.set(0,2.29,1.418)
+     box(p,safety,0,2.296,1.418,2.408,.21,10.63)
+     box(p,safety,0,.501,7.088,2.45,.24,.2)
+     for(const z of [-6.01,-3.42,3.37,4.787,6.203])discX(p,tire,0,.49,z,.49,w+.014,12)
+   }else{
+     box(p,finish,0,1.34,0,w,1.81,len)
+     box(p,finish,0,2.674,.77,w,1.037,len-1.54)
+     box(p,glass,0,2.025,-d,w*.92,.81,.06)
+     for(const z of [-d*.65,d*.65])discX(p,tire,0,.375,z,.371,w+.01,10)
+   }
+   for(const k of [-1,1]){
+     box(p,red,k*w*.357,style?spec.rear-.121:.774,d+.038,w*.189,.106,.075)
+     box(p,led,k*w*.358,style?spec.front-.088:.859,-d-.061,w*.175,.097,.072)
+   }
+   consolidate(p)
+   for(const part of p.children)part.castShadow=false
+   const patch=mesh(p,new T.PlaneGeometry(w*1.48,len*1.37),shadow)
+   patch.rotation.x=-pi/2;patch.position.y=.032
+   distantTemplates[id]=p
+ }
+ const copy=distantTemplates[id].clone()
+ scene.add(copy);return copy
+}
+const pool=Array.from({length:types.length*2},()=>[])
 function align(p,s,x,flip=false){p.position.copy(pos(s,x,.03));p.rotation.set(Math.atan(grade(s)),-heading(s),bank(s),'YXZ');if(flip)p.rotateY(pi)}

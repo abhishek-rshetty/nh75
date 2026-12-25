@@ -2,6 +2,12 @@
 
 A single-file, offline WebGL racer inspired by the Bengaluru–Mangaluru highway. Open `index.html` in a modern browser and select an event. The game needs no server, install or network connection. To share a copy, send just the HTML file. On iOS use Safari with a hosted copy if Files preview blocks scripts. Use landscape orientation.
 
+## Vehicle garage
+
+Select **Garage** from the main menu. Drag to orbit, use the mouse wheel or + and − to zoom, or choose a fixed view. The arrow keys switch vehicles. Escape or Back returns to the menu. The EV6-inspired fastback is the player car. The compact sedan, crossover, electric SUV, KSRTC-style intercity coach and fuel tanker appear in traffic. The garage scales each vehicle to fit the view. The road uses metre-based dimensions.
+
+All six are original procedural exterior models with tinted glass. Published dimensions helped set the proportions of the [Kia EV6](https://www.kia.com/content/dam/kia2/in/en/content/ev6-manual/topics/chapter9_1.html), [Maruti Suzuki Dzire](https://www.marutisuzuki.com/content/dam/msil/arena/in/en/assets/cars/dzire/brochures/Dzire_brochure_Vertical.pdf), [Fronx](https://www.nexaexperience.com/content/dam/msil/nexa/in/en/assets/cars/fronx/documents/FRONX-Brochure.pdf) and [Tesla Model Y](https://www.tesla.com/ownersmanual/modely/en_us/GUID-1E76B638-7B12-4D9A-8767-94B7F1E92A0E.html). The coach and five-axle tanker use approximate dimensions. The game generates the signs, plates, lights, wheels and bodywork locally. Distant traffic uses simpler meshes.
+
 ## Maps
 
 Choose Ghats, Port or City before starting. Map changes reload the same local HTML file. Each fictional 3 km route has different bends, grades, landmarks, rivals and records.
