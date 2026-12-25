@@ -5,3 +5,7 @@ Reference: [Most Wanted (2005) game manual](https://www.videogamemanual.com/xbox
 ### 1. Stage events and reward a timed launch
 
 The original trial started immediately. For a more deliberate race start, the event selector now leads into a three-count grid with a timed accelerator bonus. Verified the short grid stays at 2,000 m with the clock stopped and a late press earns the launch.
+
+### 2. Race a live rival through highway traffic
+
+The new start still led into a solo run. Duel adds a visible opposing car, traffic-aware lane selection, contact, a live gap and a win condition like a head-to-head sprint. Tara completed the moving-traffic simulation in 97.74 s with the player stationary. A frozen traffic test exposed a limitation of the lane planner in a permanent jam.

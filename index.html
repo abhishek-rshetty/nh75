@@ -482,7 +482,7 @@ function align(p,s,x,flip=false){p.position.copy(pos(s,x,.03));p.rotation.set(Ma
 
 cam.layers.enable(1)
 let sprint=false,recordKey='ghat7',prevQuality,frameIndex=0
-function setRoute(short){sprint=short;recordKey=short?'ghat7short':'ghat7';try{best=+localStorage[recordKey]||0}catch{best=0}}
+function setRoute(id){sprint=id==='short';recordKey='nh75.v8.'+id;try{best=+localStorage[recordKey]||0}catch{best=0}}
 const focusStart=2000,focusEnd=2500
 const mountains=new T.Group;scene.add(mountains)
 const ridgeTex=texture(1024,512,(g,w,h)=>{
@@ -709,7 +709,7 @@ const updateForest=(()=>{
 
 let countdown=0,launchTime=0,launchHeld=false,perfect=false
 let mode='home',s,x,v,vy,elapsed,steer,acc,roll,slip,bump,hits,passed,energy,boost,hitTime,notice,noticeTime,traffic,keys={},pointers={},best=0,auto=false,sound=true,haptic=true,ac,master,fx={},yaw=0
-try{best=+localStorage.ghat7||0}catch{}
+
 function audioStart(){
 if(!sound)return
 if(ac){ac.resume();return}
@@ -871,11 +871,69 @@ slip=sat((abs(need)-grip)/18)*sat(v/15)
 vy=clamp(vy+(lateral-force)*dt,-13,13)*min(1,v*.56)
 x+=vy*dt;s=min(sprint?focusEnd:finish,s+v*dt)
 moveTraffic(dt)
+stepEvent(dt)
 resolveEdge(dt)
 acc+=((v-old)/dt-acc)*min(1,dt*7);roll+=(-lateral*.005-roll)*min(1,dt*8)
 yaw+=(clamp(atan2(vy,max(10,v)),-.235,.235)-yaw)*min(1,dt*9)
 for(let o of sparks)if(o.visible){o.position.addScaledVector(o.userData.speed,dt);o.userData.speed.y-=15*dt;if(hitTime<.32)o.visible=false}
-if(s>=(sprint?focusEnd:finish)){if(!best||elapsed<best){best=elapsed;try{localStorage[recordKey]=best}catch{}}state('end')}}
+if(s>=(sprint?focusEnd:finish)){finishEvent();if(!best||elapsed<best){best=elapsed;try{localStorage[recordKey]=best}catch{}}state('end')}}
+
+// Special vehicles share the road coordinates and contact solver with traffic.
+let rival=null,verdict=''
+function raceCar(col){
+ const car=trafficModel(3)
+ const body=car.children.find(o=>o.material?.color.getHex()===types[3].col).material
+ body.color.setHex(col)
+ for(const side of [-1,1])box(car,black,side*.68,1.24,1.99,.06,.38,.14)
+ box(car,black,0,1.46,1.99,2.04,.08,.4)
+ box(car,flat(0xffeeaf),0,1.43,2.201,1.94,.046,.03)
+ return {car,body}
+}
+const challenger=raceCar(0x00acc2)
+function startEvent(){
+ verdict=''
+ rival=eventId==='duel'?{s:3,x:laneX(0,1,true),v:0,dir:1,id:3,cool:0,finished:0}:null
+}
+function moveRival(dt){
+ const r=rival
+ if(r.finished)return
+ const width=half(r.s)
+ const lanes=[laneX(r.s,1,true),-width+1.27,-leftWidth(r.s)+1.35,.5,width-1.3]
+ let speed=35,score=-Infinity,target=r.x
+ // Predict traffic at each potential overtake. Prefer the left carriageway.
+ for(const lane of lanes){
+   let safe=35
+   for(const o of traffic){
+     const gap=o.s-r.s
+     if(gap< -10||gap>115||abs(o.x-lane)>types[o.id].w/2+1.16)continue
+     const room=gap-4-types[o.id].len/2
+     if(o.dir<0&&room>r.v*1.6+o.v*1.6)continue
+     safe=min(safe,max(0,o.dir*o.v+room*.52))
+   }
+   if(abs(s-r.s)<8&&abs(x-lane)<2.25)safe=min(safe,max(0,v-1))
+   const rank=safe-abs(lane-r.x)*.65-(lane>0?4:0)
+   if(rank>score){score=rank;target=lane;speed=safe}
+ }
+ if(r.s>A-65&&r.s<B)speed=min(speed,18+max(0,A-r.s)*.22)
+ r.x=clamp(r.x+clamp(target-r.x,-dt*5,dt*5),-leftWidth(r.s)+1.05,width-1.05)
+ r.v+=clamp(speed-r.v,-dt*13,dt*(5.9-r.v*.072))
+ r.s+=dt*r.v;r.cool-=dt
+ if(abs(r.s-s)<4.64&&abs(r.x-x)<1.97)resolveContact(r,r.x-x,r.s-s,1.97,4.64,dt)
+ if(r.s>=finish)r.finished=elapsed
+}
+function stepEvent(dt){if(rival)moveRival(dt)}
+function finishEvent(){
+ if(rival)verdict=rival.finished?'RIVAL WINS':'VICTORY'
+}
+function drawEvent(home){
+ const car=challenger.car
+ car.visible=!!rival&&!home&&rival.s>s-5&&rival.s<s+230
+ if(car.visible)align(car,rival.s,rival.x)
+}
+function eventHud(){
+ if(!rival)return ''
+ return (rival.s>s?'2 / 2　 −':'1 / 2　 +')+Math.round(abs(s-rival.s))+' M　 /　 TARA'
+}
 
 $('sky').hidden=true
 function resize(){
@@ -895,13 +953,14 @@ $('sound').innerText='SOUND '+(sound?'ON':'OFF')
 $('haptics').innerText='HAPTICS '+(haptic?'ON':'OFF')
 }
 const events={
+ duel:{name:'DUEL',distance:'3.00 KM',goal:'Beat Tara to the valley exit.'},
  trial:{name:'TIME TRIAL',distance:'3.00 KM',goal:'Beat your best time to Mangaluru.'},
  short:{name:'SHIRADI',distance:'500 M',goal:'Brake for the downhill hairpin.'}
 }
-let eventId='trial'
+let eventId='duel'
 function choose(id){
  eventId=id
- setRoute(id==='short')
+ setRoute(id)
  for(const button of $('events').children)button.setAttribute('aria-pressed',button.value===id)
  const e=events[id]
  $('info').innerHTML=e.distance+'　 /　 '+e.name+(best?'　 •　 BEST '+fmt(best):'')+'<br>'+e.goal
@@ -916,8 +975,8 @@ function state(next){
 mode=next;keys={};pointers={};for(let e of document.querySelectorAll('[data-key]'))e.classList.remove('active')
 $('menu').hidden=mode==='race';$('hud').hidden=mode!=='race'
 $('logo').hidden=mode!=='home';$('home').hidden=mode==='home';$('restart').hidden=mode!=='pause'
-$('title').innerText=mode==='pause'?'PAUSED':mode==='end'?fmt(elapsed):'GHAT RUN'
-$('tag').innerText=mode==='end'?(sprint?'SHIRADI  /  500 M':'FINISH　 /　 MANGALURU'):'BENGALURU　 /　 MANGALURU'
+$('title').innerText=mode==='pause'?'PAUSED':mode==='end'?(verdict||fmt(elapsed)):'GHAT RUN'
+$('tag').innerText=mode==='end'?(verdict?fmt(elapsed):sprint?'SHIRADI  /  500 M':'FINISH　 /　 MANGALURU'):'BENGALURU　 /　 MANGALURU'
 $('info').innerHTML=mode==='end'?passed+' clean passes　 /　 '+hits+' contacts<br>Best time　'+fmt(best):mode==='pause'?'Keep left. Brake before the hairpin.<br>Braking recharges boost.':'EV6 AWD　 /　 3.00 KM　 /　 TIME TRIAL<br>'+(best?'Best time　'+fmt(best):(auto?'Auto throttle':'Hold GAS')+'　 •　 Look for blue P signs')
 $('go').innerText=mode==='pause'?'RESUME　→':mode==='end'?'RACE AGAIN　→':'RACE　→'
 if(mode==='home')choose(eventId)
@@ -927,7 +986,7 @@ let dirty=true
 function halt(){if(mode==='race')state('pause')}
 onblur=halt;document.onvisibilitychange=()=>{if(document.hidden)halt()}
 $('pause').onclick=halt
-function begin(resume){audioStart();if(!resume){reset();if(sprint){s=focusStart;x=-half(s)*.48;traffic=traffic.filter(o=>o.s>s+70);}}state('race')}
+function begin(resume){audioStart();if(!resume){reset();startEvent();if(sprint){s=focusStart;x=-half(s)*.48;traffic=traffic.filter(o=>o.s>s+70);}}state('race')}
 $('go').onclick=()=>begin(mode==='pause')
 $('restart').onclick=()=>begin(false)
 $('home').onclick=()=>{reset();state('home')}
@@ -949,7 +1008,7 @@ $('speed').textContent=Math.round(v*3.6)
 $('progress').style.width=(sprint?(s-focusStart)/5:s/30)+'%';$('charge').style.width=energy+'%'
 $('clock').textContent=fmt(elapsed)
 $('zone').textContent=s<800?'KUNIGAL':s<1500?'HASSAN  /  ROADWORKS':s<2000?'SAKLESHPUR':s<2600?'SHIRADI GHAT':'VALLEY EXIT'
-$('distance').textContent=sprint?Math.round(s-focusStart)+' / 500 M':(s/1000).toFixed(2)+' / 3.00 KM'
+$('distance').textContent=eventHud()||(sprint?Math.round(s-focusStart)+' / 500 M':(s/1000).toFixed(2)+' / 3.00 KM')
 let pct=Math.round(grade(s)*100)
 $('grade').textContent=(pct>0?'+':'')+pct+'%  '+(pct>2?'CLIMB':pct< -2?'DESCENT':'GRADE')
 let pin=s>A-200&&s<B
@@ -987,6 +1046,7 @@ let counts=types.map(()=>0)
 let active=home?[{s:d+34,id:2,dir:-1,x:2}]:traffic.filter(o=>o.s>d-2-types[o.id].len*.5&&o.s<d+(quality?305:196))
 for(let o of active){let n=counts[o.id]++,b=pool[o.id];if(!b[n])b.push(trafficModel(o.id));let m=b[n];m.visible=true;align(m,o.s,o.x,o.dir<0)}
 pool.forEach((b,i)=>{for(let j=counts[i];j<b.length;j++)b[j].visible=false})
+drawEvent(home)
 renderWet(d,l,home)
 if(mode==='race')hud()
 }
