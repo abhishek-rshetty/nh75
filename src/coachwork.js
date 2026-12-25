@@ -363,14 +363,16 @@ function fascias(p,style,spec,color,brake,plateText){
  piping(p,graphite,.009,[[-u*.81,h-.06,-d-.02],[-.33,h-.018,-d-.025],[0,h-.032,-d-.025],[.33,h-.018,-d-.025],[u*.81,h-.06,-d-.02]])
  if(ev)separatePart(p,frontStart,'front bumper')
  const rearH=sedan?.58:.568
+ const plateStart=p.children.length
  box(p,graphite,0,rearH,d+.021,.66,.201,.058)
  box(p,seal,0,rearH,d+.043,.617,.165,.024)
+ lettering(p,plateText,rearH,d+.058,.555,.134,ev||y?'#006441':'#eeeade',ev||y?'#f6fff2':'#171820')
+ if(ev)separatePart(p,plateStart,'plate')
  for(const side of [-1,1]){
    const q=side*(u-.2)
    piping(p,seal,.006,[[q*.66,.462,d+.061],[q*.99,.523,d+.027],[q,.701,d+.025],[q*1.11,t-.038,d+.026]])
  }
  piping(p,graphite,.011,[[-.464,.474,d+.051],[0,.464,d+.065],[.464,.474,d+.051]])
- lettering(p,plateText,rearH,d+.058,.555,.134,ev||y?'#006441':'#eeeade',ev||y?'#f6fff2':'#171820')
  lettering(p,plateText,.404,-d-.127,.51,.12,ev||y?'#006441':'#eeeade',ev||y?'#ffffff':'#171820')
  if(!sedan){
    box(p,seal,0,.269,d+.067,1.042,.107,.052)

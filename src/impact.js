@@ -1,7 +1,7 @@
 // Damage is local to one race. A corner scrape should not cost as much as
 // bringing two tonnes of moving car to a complete stop.
 const wreck={zones:{},total:0,flash:0,last:'',lost:0}
-const loose=[],bolted=['left mirror','right mirror','left skirt','right skirt','spoiler','valance','front bumper'].map(name=>player.body.getObjectByName(name))
+const loose=[],bolted=['left mirror','right mirror','left skirt','right skirt','spoiler','valance','front bumper','plate'].map(name=>player.body.getObjectByName(name))
 // The player has unique consolidated geometry. Keep rest coordinates for
 // restart and deform adjacent materials with the same displacement field.
 const panels=player.body.children.filter(o=>o.isMesh&&!o.material.transparent)
@@ -24,7 +24,46 @@ function crumple(zone,side,force){
    a.needsUpdate=true;geo.computeVertexNormals()
  }
 }
+// Shatter lines follow the curved glass profile rather than the screen.
+const fractures=[],lampMesh=player.body.children.find(o=>o.material===player.brake)
+const lampPos=lampMesh.geometry.attributes.position
+const lampColors=new T.BufferAttribute(new Float32Array(lampPos.count*3).fill(1),3)
+lampMesh.geometry.setAttribute('color',lampColors);player.brake.vertexColors=true
+for(const end of [-1,1])for(const side of [-1,1]){
+ const profile=new T.CatmullRomCurve3(carSpec.ev.cabin.map(([z,h])=>new V(0,h,z))).getPoints(180)
+ const lines=[],zc=end>0?1.78:-.89
+ function glassAt(X,z){
+   const i=profile.findIndex(a=>a.z>=z),a=profile[i-1],b=profile[i]
+   return [X,mix(a.y,b.y,(z-a.z)/(b.z-a.z))-.046*(X/.673)**2+.009,z]
+ }
+ for(let i=0;i<13;i++){
+   const angle=i*2.4,extent=.09+.235*rnd(i+2)
+   let prev=glassAt(side*.379,zc)
+   for(let j=1;j<=5;j++){
+     const x=side*.379+cos(angle)*extent*j/5+.022*rnd(i*11+j)
+     const z=zc+sin(angle)*extent*j/6+.015*rnd(i*17+j)
+     if(abs(x)>.613||z>1.954||z< -1.139)break
+     const next=glassAt(x,z);lines.push(...prev,...next)
+     if(j===2)lines.push(...next,...glassAt(x+.037*side,z+.049))
+     prev=next
+   }
+ }
+ const geo=new T.BufferGeometry()
+ geo.setAttribute('position',new T.Float32BufferAttribute(lines,3))
+ const cracks=new T.LineSegments(geo,new T.LineBasicMaterial({color:0xdbedfa,transparent:true,opacity:.66}))
+ player.body.add(cracks);fractures.push({end,side,cracks})
+}
+function damageGlass(end,k){
+ fractures.find(f=>f.end===end&&f.side===k).cracks.visible=true
+ if(end<0)return
+ for(let i=0;i<lampPos.count;i++)if(lampPos.getX(i)*k>.41)lampColors.setXYZ(i,.034,.016,.013)
+ lampColors.needsUpdate=true
+ for(const o of player.body.children)if(o.material===player.halo&&o.position.x*k>.1)o.visible=false
+}
 function repairCar(){
+ for(const f of fractures)f.cracks.visible=false
+ lampColors.array.fill(1);lampColors.needsUpdate=true
+ for(const o of player.body.children)if(o.material===player.halo)o.visible=true
  if(wreck.total)for(const {geo,rest,norm} of panels){
    const a=geo.attributes
    a.position.array.set(rest);a.normal.array.set(norm)
@@ -49,6 +88,8 @@ function hurt(zone,side,delta){
    if(wear>14)breakOff(flank+' skirt',side,delta)
  }else if(zone==='front'&&wear>11)breakOff('front bumper',side,delta)
  else if(zone==='rear'&&wear>7)breakOff('valance',side,delta)
+ if(zone==='rear'&&wear>6)breakOff('plate',side,delta)
+ if(wear>=14&&(zone==='rear'||zone==='front'))damageGlass(zone==='rear'?1:-1,side)
  if(delta>21||wreck.zones.rear>18)breakOff('spoiler',side,delta)
  wreck.flash=.62;wreck.last=zone.toUpperCase()
 }

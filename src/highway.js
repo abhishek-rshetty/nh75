@@ -8,7 +8,10 @@ function roadGag(d,offset,title,caption){
  return g
 }
 function showHighway(d){
- for(const item of sightings)item.g.visible=item.d>d-60&&item.d<d+210
+ for(const item of sightings){
+   item.g.visible=item.d>d-60&&item.d<d+210
+   if(item.g.visible&&item.g.userData.swing)item.g.userData.swing.rotation.z=.19*sin(elapsed*2.7)
+ }
 }
 function printPanel(p,x,y,z,w,h,draw){
  const map=texture(1024,Math.round(1024*h/w),(g,W,H)=>{
@@ -112,7 +115,7 @@ function kiosk(g,sign,sub,color){
 {
  const g=roadGag(741,-leftWidth(741)-2.31,'Cutting chai','Small cup. Just three litres.')
  g.rotation.y+=.46
- kiosk(g,'CUTTING CHAI','SMALL SIZE ONLY',enamel)
+ kiosk(g,'SMALL CHAI ONLY','CUTTING CHAI',enamel)
  const cup=mesh(g,new T.CylinderGeometry(1.21,.823,1.752,32),ivory)
  cup.position.y=4.357
  mesh(g,new T.CylinderGeometry(1.126,1.126,.04,32),mat(0x853312)).position.y=5.239
@@ -152,4 +155,25 @@ function kiosk(g,sign,sub,color){
    patch.position.copy(g.worldToLocal(pos(d,half(d)-1.3-rnd(i)*2.45,.047)))
    patch.rotation.x=-pi/2;patch.scale.set(.62,.372,1)
  }
+}
+
+{
+ const g=roadGag(1224,0,'Nazar protection','Firewall installed by the local tyre shop.')
+ overhead(g,12.5,3.32,(c,w,h)=>{
+   c.fillStyle='#1f2354';c.fillRect(0,0,w,h)
+   c.strokeStyle='#fecc43';c.lineWidth=6;c.strokeRect(10,10,w-20,h-20)
+   typeLine(c,'ANTI-NAZAR',607,91,108,'#ffde69',744)
+   typeLine(c,'FIREWALL   ₹10',607,197,81,'#fff6e5',743)
+ })
+ const charm=new T.Group();g.add(charm);charm.position.set(-4.57,7.98,.642)
+ const lime=mat(0xffdf19),chilli=mat(0x6cb928)
+ box(charm,ivory,0,-1.37,0,.033,3,.033)
+ for(let j=0;j<7;j++){
+   const k=j%2?1:-1,y=-.127-j*.275
+   const pepper=mesh(charm,new T.ConeGeometry(.18,1.099,12),chilli)
+   pepper.rotation.z=k*1.33;pepper.position.set(k*.21,y,0)
+ }
+ mesh(charm,new T.SphereGeometry(.487,20,12),lime).position.y=-2.51
+ consolidate(charm)
+ g.userData.swing=charm
 }
