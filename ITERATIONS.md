@@ -33,3 +33,7 @@ Approaching a barrier in traffic left little time to steer. Focus offers a recha
 ### 8. Reflect the scene in metallic paint and glass
 
 Compared the menu and 110 m chase view to the glossy car presentation in Most Wanted. The EV looked uniformly grey and had little surface definition. Added live local reflections on Quality, five saved finishes, fitted panel gaps, a rear diffuser, rim and brake details, plus brighter light housings. Re-rendered after correcting seam clipping and checked the paint switch and shaders in Chrome.
+
+### 9. Rebuild verges and road lighting for sunset and monsoon
+
+Compared matching Kunigal, Hassan and Shiradi frames. Empty verges and uniformly dry surfaces lacked the depth and highlights of a cinematic highway race. Added layered cover, road studs, tyre wear, dimensional cones and piers, longer shadows, plus optional rain, mist, spray and wet reflections. Verified wet and dry Quality renders and removed flat grey roadwork strips. Weather is visual and audible so the time trials stay comparable.

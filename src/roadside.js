@@ -39,3 +39,61 @@ function roadside(start,p){
  }
 }
 for(const {start,p} of chunks)roadside(start,p)
+
+// Build low-cost roadside detail per chunk so the existing distance culling applies.
+const markerCone=new T.CylinderGeometry(.037,.278,.86,10)
+const collar=new T.CylinderGeometry(.12,.165,.15,10)
+const orangeCone=mat(0xf65710)
+for(const {start,p} of chunks){
+ const verge=batch(p,vertMat),thicket=trees.slice(0,4).map(m=>batch(p,m))
+ for(let d=start;d<start+60;d+=2){
+   const work=d>=800&&d<1500
+   for(const side of [-1,1]){
+     const w=side<0?leftWidth(d):half(d)
+     if(d%8===0){
+       for(const x of [side*.15,side*(w-.55)]){
+         const a=pos(d,x-.079,.026),b=pos(d,x+.079,.026)
+         verge.q(a,b,pos(d+.145,x+.079,.062),pos(d+.145,x-.079,.062),x<0?0xffce72:0xfff2c1)
+       }
+     }
+     if(work&&d%12===0){
+       const cone=new T.Group()
+       p.add(cone);align(cone,d,side*(w+1.06))
+       box(cone,black,0,.044,0,.64,.09,.64)
+       mesh(cone,markerCone,orangeCone).position.y=.502
+       mesh(cone,collar,led).position.y=.66
+       cone.traverse(o=>{if(o.isMesh)o.castShadow=true})
+     }
+     if(d>1850&&d<2620&&side<0)continue
+     // Irregular overlapping understory and taller silhouettes beyond the first row.
+     const seed=rnd(d*side+13),h=4+seed*8
+     if(d%4===0){
+       const x=side*(w+15+seed*9)
+       thicket[Math.floor(rnd(d+5)*4)].q(pos(d,x-7,-1),pos(d,x+7,-1),pos(d+2,x+7,h),pos(d+2,x-7,h),0x938f71)
+     }
+     if(work||d>=1980&&d<=2520)continue
+     const x=side*(w+1.7+seed*2.9)
+     const height=1.1+2.4*rnd(d+8)
+     thicket[Math.floor(seed*4)].q(pos(d,x-1.45,-.5),pos(d+.7,x+1.45,-.5),pos(d+.7,x+1.45,height),pos(d,x-1.45,height),seed>.5?0xb9a963:0x888658)
+     for(let i=0;i<12;i++){
+       const z=d+i/6,u=side*(w+.48+1.65*rnd(z*side)),k=rnd(z+2)
+       const top=pos(z+.072,u+k*.21,.12+k*.29)
+       verge.q(pos(z,u-.016,-.04),pos(z,u+.016,-.04),top,top, k>.58?0x9b8d4d:0x5a612f)
+     }
+   }
+   if(work&&d%32===0){
+     // Bearing pads, unfinished rebar and a pier reference plate.
+     for(const x of [7.5,9.2,10.9,12.6]){
+       const pad=box(p,black,0,0,0,1.17,.29,1.82)
+       align(pad,d,x);pad.position.y+=6.98
+       for(const side of [-1,1]){
+         const rod=box(p,steel,0,0,0,.051,1.32,.051)
+         align(rod,d,x+side*.36);rod.position.y+=7.47
+       }
+     }
+     const plate=box(p,amber,0,0,0,1.4,.4,.09)
+     align(plate,d-1.06,10);plate.position.y+=3.58
+   }
+ }
+ verge.end();thicket.forEach(b=>b.end())
+}

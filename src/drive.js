@@ -10,7 +10,7 @@ try{
 ac=new AudioContext();master=ac.createGain();master.connect(ac.destination);master.gain.value=.46
 let buf=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate),a=buf.getChannelData(0)
 for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1
-for(let [id,f,type] of [['siren',620,'sine'],['ev',160,'sine'],['motor',90,'triangle'],['wind',580],['gravel',2900],['skid',890],['impact',155],['pass',240],['horn',357,'sawtooth']]){
+for(let [id,f,type] of [['siren',620,'sine'],['ev',160,'sine'],['motor',90,'triangle'],['rain',4300],['wind',580],['gravel',2900],['skid',890],['impact',155],['pass',240],['horn',357,'sawtooth']]){
 let src=type?ac.createOscillator():ac.createBufferSource(),gain=ac.createGain(),filter=ac.createBiquadFilter()
 if(type){src.type=type;src.frequency.value=f}else{src.buffer=buf;src.loop=true}
 filter.type=id==='skid'?'bandpass':'lowpass';filter.frequency.value=type?1350:f;filter.Q.value=id==='skid'?9:1
@@ -25,7 +25,7 @@ for(let id of ['ev','motor'])fx[id].src.frequency.setTargetAtTime((id==='ev'?1:.
 fx.siren.src.frequency.setTargetAtTime(715+205*sin(elapsed*5.6),n,.04)
 fx.siren.gain.setTargetAtTime(chase&&!chase.escaped&&!countdown?.106*sat(1-chaseGap()/85):0,n,.08)
 let near=traffic.reduce((a,o)=>min(a,abs(s-o.s)),100)
-for(let [id,f] of Object.entries({ev:k*.065,motor:k*.056,wind:k*k*.36,skid:slip*.53,gravel:k*(gravel()?.16:.009),pass:.42*sat(1-near/23)}))fx[id].gain.setTargetAtTime(f,n,.038)
+for(let [id,f] of Object.entries({rain:rain?.086:0,ev:k*.065,motor:k*.056,wind:k*k*.36,skid:slip*.53,gravel:k*(gravel()?.16:.009),pass:.42*sat(1-near/23)}))fx[id].gain.setTargetAtTime(f,n,.038)
 }
 function beep(id,level,time){if(sound&&fx[id]){let n=ac.currentTime,g=fx[id].gain;g.cancelScheduledValues(n);g.setValueAtTime(level,n);g.exponentialRampToValueAtTime(.0001,n+time)}}
 const sparks=[]

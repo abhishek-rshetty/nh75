@@ -24,7 +24,7 @@ let rough=sin(angle*23+j)*3+sin(angle*48+f*6)*1.3+sin(a*130)*.9+rnd(n%N+f*21)*1.
 let rad=326-62*j-f*45+rough*.8+sin(9*angle)*7
 let r0=[59,33,16,5][j],r1=[90,59,33,16][j],summit=0
 for(let r=r0;r<r1;r++)summit=max(summit,height(angle,r))
-let peak=16-12*j+.042*(summit-440)+rough*.53
+let peak=16-12*j+.04*(summit-440)+rough*.53
 let y=peak-f*84-f*f*68
 pts.push(cos(a)*rad,y,sin(a)*rad);uv.push(n/N*8+.15*f,f*1.75)
 let lit=sat(.5+.27*cos(6*angle+j*1.9)+.19*sin(angle*19+2*f)+.13*cos(angle*53+f*8)+.15*(rnd(n%N)-.5))
@@ -122,15 +122,47 @@ function updateProbe(d,l,home){
  renderer.shadowMap.autoUpdate=shadows
  probeReady=true;probeHome=home
 }
+// Short world-space streaks move past the car. The camera and streaks share
+// the same road basis, including when the route doubles back on itself.
+const drops=new Float32Array(6*820),rainGeometry=new T.BufferGeometry()
+rainGeometry.setAttribute('position',new T.BufferAttribute(drops,3))
+const showers=new T.LineSegments(rainGeometry,new T.LineBasicMaterial({
+ color:0xcfe5fc,transparent:true,opacity:.22,depthWrite:false
+}))
+showers.frustumCulled=false;showers.layers.set(1);scene.add(showers)
+const seeds=Array.from({length:820},(_,i)=>[rnd(i+51),rnd(i+21),rnd(i+147)])
+function weather(d,l,home){
+ wetUniforms.uRain.value=rain?1:0
+ sun.intensity=rain?.88:2.9;sun.color.setHex(rain?0xe3efff:0xffd1a3)
+ skylight.color.setHex(rain?0xc9daf4:0xffecd8)
+ scene.fog.color.setHex(rain?0x8796a2:0xe3cbb8)
+ scene.backgroundIntensity=rain?.41:1
+ showers.visible=rain
+ if(!rain)return
+ scene.fog.density+=.009
+ showers.position.copy(pos(d,l));showers.rotation.y=-heading(d)
+ const count=detail===0?320:820
+ rainGeometry.setDrawRange(0,count*2)
+ for(let i=0;i<count;i++){
+   const [a,b,c]=seeds[i],j=i*6
+   const height=12*((b+10000-elapsed*1.52)%1)
+   const z=8-39*((c+10000-d/39)%1)
+   drops[j]=(a-.5)*32+height*.17
+   drops[j+1]=height;drops[j+2]=z
+   drops[j+3]=drops[j]-.056;drops[j+4]=height-.32;drops[j+5]=z+(home?0:v*.012)
+ }
+ rainGeometry.attributes.position.needsUpdate=true
+}
 function renderWet(d,l,home){
 let center=pos(d,l),up=new V(-bank(d)*cos(heading(d))+grade(d)*-sin(heading(d)),1,grade(d)*cos(heading(d))-bank(d)*sin(heading(d))).normalize()
 let amount=ease((d-1500)/500)*(1-ease((d-2500)/300))
 mountains.position.copy(cam.position);mountains.position.y-=12+amount*5
 for(let q of grove)q.p.visible=q.base>d-94&&q.base<d+(quality?185:85)
-scene.fog.density=.0044+amount*.0055
-let wet=max(surfaceWet(d-1.45,l-.94),surfaceWet(d-1.45,l+.94))
-player.tails.opacity=wet*(keys.brake?.55:.12);player.halo.opacity=keys.brake?1:.72
-sun.target.position.copy(pos(d+9));sun.position.copy(sun.target.position).add(new V(-25,36,-43))
+scene.fog.density=.0056+amount*.0051
+weather(d,l,home)
+let wet=rain?.89:max(surfaceWet(d-1.45,l-.94),surfaceWet(d-1.45,l+.94))
+player.tails.opacity=wet*(keys.brake?.79:.29);player.halo.opacity=keys.brake?1:.72
+sun.target.position.copy(pos(d+9));sun.position.copy(sun.target.position).add(new V(-31,22,-47))
 sun.target.updateMatrixWorld()
 if(prevQuality!==quality){
 renderer.shadowMap.enabled=quality;sun.castShadow=quality
@@ -138,12 +170,12 @@ prevQuality=quality;scene.traverse(o=>{if(o.material)o.material.needsUpdate=true
 }
 spray.visible=!home&&quality&&v>7&&wet>.18
 if(spray.visible){
-spray.material.opacity=wet*min(.24,v*.006)
+spray.material.opacity=wet*min(.41,v*.013)
 for(let i=0;i<132;i++){let u=(elapsed*2.55+rnd(i+6))%1
 sprayData[i*3]=(i%2?1:-1)*(.94+u*(rnd(i+41)-.2)*1.2);sprayData[i*3+1]=.08+u*rnd(i)*.51;sprayData[i*3+2]=1.89+u*2.54}
 sprayGeo.attributes.position.needsUpdate=true}
 updateProbe(d,l,home)
-let puddles=detail===2&&d>1380&&d<2860
+let puddles=detail===2&&(rain||d>1380&&d<2860)
 wetUniforms.uQuality.value=puddles?1:0
 if(puddles){
 mirrorCam.copy(cam);mirrorCam.layers.set(0)

@@ -21,6 +21,22 @@ const updateForest=(()=>{
    return {geo,material}
  })
  const patches=[]
+ // Extend the ghat ground cover onto the sunlit highway verges.
+ for(let base=0;base<3000;base+=60){
+   if(base>=1980&&base<2520||base>=780&&base<1500)continue
+   const list=[]
+   for(let i=0;i<80;i++){
+     const d=base+i*.75,side=i%2?1:-1
+     if(side<0&&d>1850&&d<2620)continue
+     const x=side*((side<0?leftWidth(d):half(d))+.63+rnd(d)*.98)
+     list.push(new T.Matrix4().compose(pos(d,x,-.08),new T.Quaternion().setFromAxisAngle(new V(0,1,0),d),
+       new V(3.6,1.35+rnd(d+19),3.6)))
+   }
+   const mesh=new T.InstancedMesh(models[4].geo,models[4].material,list.length)
+   list.forEach((m,i)=>mesh.setMatrixAt(i,m))
+   mesh.receiveShadow=true;mesh.layers.set(1);scene.add(mesh)
+   patches.push({mesh,base,id:4})
+ }
  for(let base=1980;base<2520;base+=30){
    const matrices=models.map(()=>[])
    function plant(id,d,x,y,width,height,angle=d){
@@ -58,7 +74,7 @@ const updateForest=(()=>{
  return d=>{
    for(const {mesh,base,id} of patches){
      const distance=base-d
-     mesh.visible=distance>-55&&distance<(id===3||id===4?65:135)*(quality?1:.6)
+     mesh.visible=distance>-80&&distance<(id===3||id===4?65:135)*(quality?1:.6)
      mesh.castShadow=quality&&distance<42&&id!==4
    }
  }

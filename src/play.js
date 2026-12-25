@@ -7,7 +7,13 @@ if(mode!=='race')draw()
 }
 function fmt(t){let cs=Math.round(t*100);return Math.floor(cs/6000)+':'+String(Math.floor(cs/100)%60).padStart(2,0)+'.'+String(cs%100).padStart(2,0)}
 $('quality').onclick=()=>{detail=(detail+2)%3;quality=detail>0;try{localStorage.nh75detail=detail}catch{}settings();resize();dirty=true}
+$('weather').onclick=()=>{
+ rain=!rain
+ try{localStorage.nh75Rain=rain?'1':'0'}catch{}
+ probeReady=false;settings();dirty=true
+}
 function settings(){
+$('weather').textContent=rain?'MONSOON':'SUNSET'
 $('quality').textContent=['PERFORMANCE','BALANCED','QUALITY'][detail]
 $('events').hidden=mode!=='home'
 $('throttle').innerText=auto?'AUTO THROTTLE':'MANUAL GAS'
