@@ -63,6 +63,7 @@ button,#short{border:0;border-radius:0;background:#18191bd9;min-height:8vh;font-
 #launch small{display:block;font-size:2.45vh;letter-spacing:.24vh;background:#140f12cc;padding:1vh 2vh;color:#ffab6e;white-space:nowrap}
 #menu{padding-bottom:12vh}
 #go:hover{background:#ff8a43}
+#slide{position:absolute;bottom:26vh;right:4vw;width:20vh;min-height:8vh;font-size:2.4vh;border-bottom:.4vh solid #ff9154}
 </style></head><body>
 <img id=sky><div id=stage></div><div id=shade></div>
 <section id=menu><span id=edition>EV6 AWD　 /　 RIVALS EDITION</span><div id=tag class=lime>BENGALURU　/　MANGALURU</div>
@@ -75,7 +76,7 @@ button,#short{border:0;border-radius:0;background:#18191bd9;min-height:8vh;font-
 <div id=center><div id=zone></div><div id=track><div id=progress></div></div><div id=distance></div></div>
 <div id=clock></div><button id=pause aria-label="Pause"><svg viewBox="0 0 24 24" width="48%" fill="currentColor"><path d="M5 3H10V21H5ZM14 3H19V21H14Z"/></svg></button><canvas id=map width=200 height=200></canvas><div id=call></div>
 <div id=left><button data-key=left>‹</button><button data-key=right>›</button></div>
-<div id=right><button data-key=brake>BRAKE</button><button data-key=gas id=gas>GAS</button><button data-key=boost id=boost>BOOST<i><span id=charge></span></i></button></div>
+<button id=slide data-key=slide>SLIDE</button><div id=right><button data-key=brake>BRAKE</button><button data-key=gas id=gas>GAS</button><button data-key=boost id=boost>BOOST<i><span id=charge></span></i></button></div>
 </section><div id=turn><div><b>NH75</b><br>Rotate your phone to race</div></div><div id=loading>NH75　 /　 LOADING THE GHATS<noscript>Open the downloaded HTML in a browser with JavaScript enabled.</noscript></div>
 
 <script>/*The MIT License
@@ -707,6 +708,7 @@ const updateForest=(()=>{
  }
 })()
 
+let draft=0,closeCalls=0,sliding=false
 let countdown=0,launchTime=0,launchHeld=false,perfect=false
 let mode='home',s,x,v,vy,elapsed,steer,acc,roll,slip,bump,hits,passed,energy,boost,hitTime,notice,noticeTime,traffic,keys={},pointers={},best=0,auto=false,sound=true,haptic=true,ac,master,fx={},yaw=0
 
@@ -743,7 +745,7 @@ if(haptic)try{let ms=Math.round(severity*75+18);navigator.vibrate?.(ms)}catch{}
 for(let i=0;i<sparks.length;i++){let o=sparks[i];o.position.copy(pos(s+1,x+side,.47));o.userData.speed=new V((Math.random()-.5)*8,Math.random()*5,Math.random()*6-3);o.visible=true}
 }
 function reset(){
-countdown=2.4;launchTime=0;launchHeld=perfect=false
+draft=closeCalls=0;sliding=false;countdown=2.4;launchTime=0;launchHeld=perfect=false
 s=v=vy=elapsed=steer=acc=roll=bump=hits=passed=slip=hitTime=noticeTime=yaw=0;x=laneX(0,1,false);energy=50;boost=false;notice='';traffic=[];keys={};pointers={}
 for(let i=0;i<65;i++){
 let dir=i<19?1:-1,j=i<19?i:i-19,z=dir===1?154+j*165:130+j*167+45*sin(j*13),id=dir===1?[5,3,2,1,5,3,0,5,1,2,3,5,0,1,4,3,2,1,0][j]:[1,2,3,0,5,1,3][j%7]
@@ -840,6 +842,10 @@ o.cool-=dt
 let dz=o.s-s,dx=o.x-x,limit=spec.len*.5+2.34,span=1+spec.w/2
 if(o.dir<0&&dz<40&&dz>30&&abs(dx)<span+.4&&!o.horn){beep('horn',.12,.4);o.horn=true}
 if(abs(dz)<limit&&abs(dx)<span)resolveContact(o,dx,dz,span,limit,dt)
+if(abs(dz)<limit&&!o.passed&&v>18&&abs(dx)>span&&abs(dx)<span+.82)o.close=true
+if(dz< -limit&&o.close&&!o.passed){
+ o.close=false;closeCalls++;energy=min(100,energy+13);alertRoad('CLOSE CALL　+13 BOOST')
+}
 if(dz< -limit&&!o.passed&&o.dir===1){o.passed=true;passed++;energy=min(100,energy+5)}
 }}
 function tick(dt){
@@ -859,22 +865,26 @@ launchTime-=dt
 elapsed+=dt;noticeTime-=dt;hitTime-=dt;bump*=Math.exp(-6*dt)
 let rough=gravel(),brake=keys.brake,throttle=(auto||keys.gas)&&!brake,old=v
 boost=!!keys.boost&&energy>.1&&!brake
+const tow=o=>o.dir>0&&o.s-s>types[o.id].len*.5+3&&o.s-s<28&&abs(x-o.x)<1.6
+draft=clamp(draft+dt*(v>12&&(traffic.some(tow)||rival&&tow(rival))?1.8:-3),0,1)
+sliding=!!keys.slide&&v>9&&(keys.left||keys.right)
 let power=brake?-14:boost?8.7:throttle?6.60-.049*v-.00121*v*v:-2.6
+if(sliding)power-=7
 v=clamp(v+(power-9.81*grade(s)-(rough?.87:0))*dt,0,boost?57:max(51.39,v-dt*4))
-energy=clamp(energy+dt*(boost?-31:brake&&v>3?22:!throttle&&v>3?7:.42),0,100)
+energy=clamp(energy+dt*(boost?-31:draft>.7&&!brake?11:brake&&v>3?22:!throttle&&v>3?7:.42),0,100)
 let input=Number(!!keys.right)-Number(!!keys.left)
-steer+=(input-steer)*min(1,dt*(input?8:12))
-let curve=curv(s),force=curve*v*v,grip=(rough?7:11.6)*(brake?.92:1),assist=clamp(force,-7,7)
-let target=steer*min(6.8,v*.7)/(1+v*.009),need=(target-vy)*4.5+assist
+steer+=(input-steer)*min(1,dt*(sliding?15:input?9:13))
+let curve=curv(s),force=curve*v*v,grip=(rough?7.6:12.2)*(sliding?1.38:1)*(brake?.92:1),assist=clamp(force,sliding?-13:-8,sliding?13:8)
+let target=steer*min(sliding?10:7.6,v*.7)/(1+v*.009),need=(target-vy)*4.5+assist
 let lateral=clamp(need,-grip,grip)
-slip=sat((abs(need)-grip)/18)*sat(v/15)
+slip=sliding?.86:sat((abs(need)-grip)/18)*sat(v/15)
 vy=clamp(vy+(lateral-force)*dt,-13,13)*min(1,v*.56)
 x+=vy*dt;s=min(sprint?focusEnd:finish,s+v*dt)
 moveTraffic(dt)
 stepEvent(dt)
 resolveEdge(dt)
 acc+=((v-old)/dt-acc)*min(1,dt*7);roll+=(-lateral*.005-roll)*min(1,dt*8)
-yaw+=(clamp(atan2(vy,max(10,v)),-.235,.235)-yaw)*min(1,dt*9)
+yaw+=((sliding?steer*.21:0)+clamp(atan2(vy,max(10,v)),-.235,.235)-yaw)*min(1,dt*9)
 for(let o of sparks)if(o.visible){o.position.addScaledVector(o.userData.speed,dt);o.userData.speed.y-=15*dt;if(hitTime<.32)o.visible=false}
 if(s>=(sprint?focusEnd:finish)){finishEvent();if(!best||elapsed<best){best=elapsed;try{localStorage[recordKey]=best}catch{}}state('end')}}
 
@@ -977,7 +987,7 @@ $('menu').hidden=mode==='race';$('hud').hidden=mode!=='race'
 $('logo').hidden=mode!=='home';$('home').hidden=mode==='home';$('restart').hidden=mode!=='pause'
 $('title').innerText=mode==='pause'?'PAUSED':mode==='end'?(verdict||fmt(elapsed)):'GHAT RUN'
 $('tag').innerText=mode==='end'?(verdict?fmt(elapsed):sprint?'SHIRADI  /  500 M':'FINISH　 /　 MANGALURU'):'BENGALURU　 /　 MANGALURU'
-$('info').innerHTML=mode==='end'?passed+' clean passes　 /　 '+hits+' contacts<br>Best time　'+fmt(best):mode==='pause'?'Keep left. Brake before the hairpin.<br>Braking recharges boost.':'EV6 AWD　 /　 3.00 KM　 /　 TIME TRIAL<br>'+(best?'Best time　'+fmt(best):(auto?'Auto throttle':'Hold GAS')+'　 •　 Look for blue P signs')
+$('info').innerHTML=mode==='end'?passed+' clean passes　 /　 '+hits+' contacts<br>Best time　'+fmt(best):mode==='pause'?'Shift + steer to slide. Space to boost.<br>Draft behind traffic to recharge.':'EV6 AWD　 /　 3.00 KM　 /　 TIME TRIAL<br>'+(best?'Best time　'+fmt(best):(auto?'Auto throttle':'Hold GAS')+'　 •　 Look for blue P signs')
 $('go').innerText=mode==='pause'?'RESUME　→':mode==='end'?'RACE AGAIN　→':'RACE　→'
 if(mode==='home')choose(eventId)
 settings();updateAudio();dirty=true
@@ -998,7 +1008,7 @@ let name=el.dataset.key
 el.onpointerdown=e=>{e.preventDefault();el.setPointerCapture(e.pointerId);pointers[e.pointerId]=name;keys[name]=true;el.classList.add('active')}
 el.onpointerup=el.onpointercancel=el.onlostpointercapture=e=>{delete pointers[e.pointerId];keys[name]=Object.values(pointers).includes(name);el.classList.toggle('active',keys[name])}
 }
-const keymap={ArrowLeft:'left',ArrowRight:'right',ArrowDown:'brake',ArrowUp:'gas',KeyA:'left',KeyD:'right',KeyW:'gas',KeyS:'brake',Space:'boost'}
+const keymap={ArrowLeft:'left',ArrowRight:'right',ArrowDown:'brake',ArrowUp:'gas',KeyA:'left',KeyD:'right',KeyW:'gas',KeyS:'brake',Space:'boost',ShiftLeft:'slide',ShiftRight:'slide'}
 onkeydown=e=>{if(e.repeat)return;if(e.code==='Enter'&&e.target.tagName==='BUTTON'&&mode!=='race')return;if(keymap[e.code]){e.preventDefault();keys[keymap[e.code]]=true}if(e.code==='Escape')halt();if(e.code==='Enter'&&mode!=='race'){e.preventDefault();begin(mode==='pause')}}
 onkeyup=e=>keys[keymap[e.code]]=false
 function hud(){
@@ -1015,7 +1025,7 @@ let pin=s>A-200&&s<B
 const bay=laybys.find(([a,b])=>s>=a-75&&s<b)
 let hint=''
 if(bay)hint=s<bay[0]?'P  LAY-BY  ↙  '+Math.ceil(bay[0]-s)+' m':x< -half(s)+.3&&s>bay[1]-105?'MERGE RIGHT  ›':s<bay[1]-105?'P  LAY-BY  ↙':''
-$('call').textContent=countdown?'':noticeTime>0?notice:hint?hint:pin?s<A?'HAIRPIN  RIGHT   '+Math.ceil(A-s)+' m':'HAIRPIN  RIGHT   70 KM/H':!auto&&v<1?'HOLD GAS':s>=540&&s<760?(x< -4?'MERGE RIGHT  ›':'LANES MERGE'):s>=760&&s<840?'ROADWORKS':s>2580&&s<2710?'TWO LANES':boost?'BOOST':''
+$('call').textContent=countdown?'':noticeTime>0?notice:hint?hint:pin?s<A?'HAIRPIN  RIGHT   '+Math.ceil(A-s)+' m':'HAIRPIN  RIGHT   70 KM/H':!auto&&v<1?'HOLD GAS':s>=540&&s<760?(x< -4?'MERGE RIGHT  ›':'LANES MERGE'):s>=760&&s<840?'ROADWORKS':s>2580&&s<2710?'TWO LANES':sliding?'SLIDE':draft>.7?'DRAFT　+ BOOST':boost?'BOOST':''
 let g=$('map').getContext('2d');g.clearRect(0,0,200,200)
 let center=pos(s),a=heading(s),points=[],r=pin?.81:.82
 for(let d=-36;d<160;d+=2){let p=pos(s+d).sub(center);points.push([90+(p.x*cos(a)+p.z*sin(a))*r,135+(p.z*cos(a)-p.x*sin(a))*r])}

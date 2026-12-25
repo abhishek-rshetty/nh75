@@ -9,3 +9,7 @@ The original trial started immediately. For a more deliberate race start, the ev
 ### 2. Race a live rival through highway traffic
 
 The new start still led into a solo run. Duel adds a visible opposing car, traffic-aware lane selection, contact, a live gap and a win condition like a head-to-head sprint. Tara completed the moving-traffic simulation in 97.74 s with the player stationary. A frozen traffic test exposed a limitation of the lane planner in a permanent jam.
+
+### 3. Add slides, drafting and close-call boost
+
+Duel rewarded straight acceleration more than precise driving. Added a steering-assisted handbrake slide and two ways to recover boost through risk. Verified a slipstream charge, one contact-free oncoming pass and sustained yaw under Shift plus steering.

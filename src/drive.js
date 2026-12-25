@@ -1,3 +1,4 @@
+let draft=0,closeCalls=0,sliding=false
 let countdown=0,launchTime=0,launchHeld=false,perfect=false
 let mode='home',s,x,v,vy,elapsed,steer,acc,roll,slip,bump,hits,passed,energy,boost,hitTime,notice,noticeTime,traffic,keys={},pointers={},best=0,auto=false,sound=true,haptic=true,ac,master,fx={},yaw=0
 
@@ -34,7 +35,7 @@ if(haptic)try{let ms=Math.round(severity*75+18);navigator.vibrate?.(ms)}catch{}
 for(let i=0;i<sparks.length;i++){let o=sparks[i];o.position.copy(pos(s+1,x+side,.47));o.userData.speed=new V((Math.random()-.5)*8,Math.random()*5,Math.random()*6-3);o.visible=true}
 }
 function reset(){
-countdown=2.4;launchTime=0;launchHeld=perfect=false
+draft=closeCalls=0;sliding=false;countdown=2.4;launchTime=0;launchHeld=perfect=false
 s=v=vy=elapsed=steer=acc=roll=bump=hits=passed=slip=hitTime=noticeTime=yaw=0;x=laneX(0,1,false);energy=50;boost=false;notice='';traffic=[];keys={};pointers={}
 for(let i=0;i<65;i++){
 let dir=i<19?1:-1,j=i<19?i:i-19,z=dir===1?154+j*165:130+j*167+45*sin(j*13),id=dir===1?[5,3,2,1,5,3,0,5,1,2,3,5,0,1,4,3,2,1,0][j]:[1,2,3,0,5,1,3][j%7]
@@ -131,6 +132,10 @@ o.cool-=dt
 let dz=o.s-s,dx=o.x-x,limit=spec.len*.5+2.34,span=1+spec.w/2
 if(o.dir<0&&dz<40&&dz>30&&abs(dx)<span+.4&&!o.horn){beep('horn',.12,.4);o.horn=true}
 if(abs(dz)<limit&&abs(dx)<span)resolveContact(o,dx,dz,span,limit,dt)
+if(abs(dz)<limit&&!o.passed&&v>18&&abs(dx)>span&&abs(dx)<span+.82)o.close=true
+if(dz< -limit&&o.close&&!o.passed){
+ o.close=false;closeCalls++;energy=min(100,energy+13);alertRoad('CLOSE CALL　+13 BOOST')
+}
 if(dz< -limit&&!o.passed&&o.dir===1){o.passed=true;passed++;energy=min(100,energy+5)}
 }}
 function tick(dt){
@@ -150,21 +155,25 @@ launchTime-=dt
 elapsed+=dt;noticeTime-=dt;hitTime-=dt;bump*=Math.exp(-6*dt)
 let rough=gravel(),brake=keys.brake,throttle=(auto||keys.gas)&&!brake,old=v
 boost=!!keys.boost&&energy>.1&&!brake
+const tow=o=>o.dir>0&&o.s-s>types[o.id].len*.5+3&&o.s-s<28&&abs(x-o.x)<1.6
+draft=clamp(draft+dt*(v>12&&(traffic.some(tow)||rival&&tow(rival))?1.8:-3),0,1)
+sliding=!!keys.slide&&v>9&&(keys.left||keys.right)
 let power=brake?-14:boost?8.7:throttle?6.60-.049*v-.00121*v*v:-2.6
+if(sliding)power-=7
 v=clamp(v+(power-9.81*grade(s)-(rough?.87:0))*dt,0,boost?57:max(51.39,v-dt*4))
-energy=clamp(energy+dt*(boost?-31:brake&&v>3?22:!throttle&&v>3?7:.42),0,100)
+energy=clamp(energy+dt*(boost?-31:draft>.7&&!brake?11:brake&&v>3?22:!throttle&&v>3?7:.42),0,100)
 let input=Number(!!keys.right)-Number(!!keys.left)
-steer+=(input-steer)*min(1,dt*(input?8:12))
-let curve=curv(s),force=curve*v*v,grip=(rough?7:11.6)*(brake?.92:1),assist=clamp(force,-7,7)
-let target=steer*min(6.8,v*.7)/(1+v*.009),need=(target-vy)*4.5+assist
+steer+=(input-steer)*min(1,dt*(sliding?15:input?9:13))
+let curve=curv(s),force=curve*v*v,grip=(rough?7.6:12.2)*(sliding?1.38:1)*(brake?.92:1),assist=clamp(force,sliding?-13:-8,sliding?13:8)
+let target=steer*min(sliding?10:7.6,v*.7)/(1+v*.009),need=(target-vy)*4.5+assist
 let lateral=clamp(need,-grip,grip)
-slip=sat((abs(need)-grip)/18)*sat(v/15)
+slip=sliding?.86:sat((abs(need)-grip)/18)*sat(v/15)
 vy=clamp(vy+(lateral-force)*dt,-13,13)*min(1,v*.56)
 x+=vy*dt;s=min(sprint?focusEnd:finish,s+v*dt)
 moveTraffic(dt)
 stepEvent(dt)
 resolveEdge(dt)
 acc+=((v-old)/dt-acc)*min(1,dt*7);roll+=(-lateral*.005-roll)*min(1,dt*8)
-yaw+=(clamp(atan2(vy,max(10,v)),-.235,.235)-yaw)*min(1,dt*9)
+yaw+=((sliding?steer*.21:0)+clamp(atan2(vy,max(10,v)),-.235,.235)-yaw)*min(1,dt*9)
 for(let o of sparks)if(o.visible){o.position.addScaledVector(o.userData.speed,dt);o.userData.speed.y-=15*dt;if(hitTime<.32)o.visible=false}
 if(s>=(sprint?focusEnd:finish)){finishEvent();if(!best||elapsed<best){best=elapsed;try{localStorage[recordKey]=best}catch{}}state('end')}}
