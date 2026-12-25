@@ -73,7 +73,7 @@ function repairCar(){
  for(const b of loose)scene.remove(b.mesh)
  loose.length=0
  wreck.zones={front:0,rear:0,left:0,right:0}
- wreck.rub=wreck.rubTime=0
+ wreck.rub=wreck.rubTime=0;wreck.repaired=false
  wreck.turn=wreck.spin=wreck.total=wreck.flash=wreck.lost=0;wreck.last=''
 }
 function hurt(zone,side,delta){
@@ -99,7 +99,7 @@ function showDamage(){
  $('damage').style.setProperty('--warn',value<35?'#ffb139':value<70?'#ff762f':'#ff4636')
  $('damage').classList.toggle('hit',wreck.flash>0)
  $('damagePC').textContent=value+'%'
- $('damageArea').textContent=wreck.flash>0?wreck.last:'DAMAGE'
+ $('damageArea').textContent=wreck.flash>0?wreck.last:value>=90?'LIMP':value>=60?'POWER ↓':'DAMAGE'
 }
 
 function breakOff(name,k,impulse){
@@ -128,4 +128,34 @@ function stepDebris(dt){
    a.mesh.rotation.x+=a.spin.x*dt;a.mesh.rotation.y+=a.spin.y*dt;a.mesh.rotation.z+=a.spin.z*dt
    if((a.life-=dt)<0||a.d<s-80){scene.remove(a.mesh);loose.splice(i,1)}
  }
+}
+
+function serviceHint(){
+ const remaining=repairAt-s
+ return wreck.total>0&&!wreck.repaired&&remaining<165&&remaining>=-9?
+   'REPAIR  ↙  LEFT  ·  UNDER 72 KM/H  ·  '+Math.ceil(max(0,remaining))+' M':''
+}
+function pitStop(){
+ if(!wreck.repaired&&abs(s-repairAt)<9&&x< -1&&v<20&&wreck.total>0){
+   repairCar();wreck.repaired=true;alertRoad('JUGAAD MOTORS　 /　 GOOD AS NEW',2)
+ }
+}
+const steamCloud=new T.Group()
+scene.add(steamCloud)
+const mist=texture(64,64,c=>{
+ const ramp=c.createRadialGradient(32,32,0,32,32,32)
+ ramp.addColorStop(0,'#f3f4f7');ramp.addColorStop(1,'#f3f4f700')
+ c.fillStyle=ramp;c.fillRect(0,0,64,64)
+})
+for(let i=0;i<12;i++)steamCloud.add(new T.Sprite(new T.SpriteMaterial({map:mist,transparent:true,depthWrite:false})))
+function steam(home){
+ steamCloud.visible=!home&&wreck.total>=60
+ if(!steamCloud.visible)return
+ align(steamCloud,s,x)
+ steamCloud.children.forEach((q,i)=>{
+   const a=(elapsed*1.19+i/12)%1
+   q.position.set((i%2?1:-1)*(.6+.42*a),.92+1.42*a,-1.72+min(6,v*.27)*a)
+   q.scale.setScalar(.44+a*.92)
+   q.material.opacity=(1-a)*(.25+.32*sat((wreck.total-60)/40))
+ })
 }

@@ -211,11 +211,14 @@ stepDebris(dt)
 wreck.flash=max(0,wreck.flash-dt)
 elapsed+=dt;noticeTime-=dt;hitTime-=dt;bump*=Math.exp(-6*dt)
 let rough=gravel(),brake=keys.brake,throttle=(auto||keys.gas)&&!brake,old=v
-boost=!!keys.boost&&energy>.1&&!brake
+boost=wreck.total<90&&!!keys.boost&&energy>.1&&!brake
 const tow=o=>o.dir>0&&o.s-s>types[o.id].len*.5+3&&o.s-s<28&&abs(x-o.x)<1.6
 draft=clamp(draft+dt*(v>12&&(traffic.some(tow)||rival&&tow(rival))?1.8:-3),0,1)
 sliding=!!keys.slide&&v>9&&!!(keys.left||keys.right)
 let power=brake?-14:boost?8.7:throttle?6.60-.049*v-.00121*v*v:-2.6
+// A damaged driveline still gets you to the next service point.
+if(power>0)power*=1-.46*ease((wreck.total-30)/70)
+if(wreck.total>=90&&v>24)power=min(power,-3.8)
 if(sliding){
  power-=9.5
  driftMeters+=v*dt
@@ -233,6 +236,7 @@ energy=clamp(energy+dt*(boost?-31:draft>.7&&!brake?11:brake&&v>3?22:!throttle&&v
 let input=Number(!!keys.right)-Number(!!keys.left)
 steer+=(input-steer)*min(1,dt*(sliding?15:input?9:13))
 let curve=curv(s),force=curve*v*v,grip=(rough?7.6:12.2)*(sliding?1.38:1)*(brake?.92:1),assist=clamp(force,sliding?-13:-8,sliding?13:8)
+grip*=1-.24*sat((wreck.zones.left+wreck.zones.right)/62)
 let target=wreck.turn*v*.64+steer*min(sliding?10:7.6,v*.7)/(1+v*.009),need=(target-vy)*4.5+assist
 let lateral=clamp(need,-grip,grip)
 slip=sliding?.86:sat((abs(need)-grip)/18)*sat(v/15)
@@ -241,6 +245,7 @@ x+=vy*dt;s=min(sprint?focusEnd:finish,s+v*dt)
 moveTraffic(dt)
 stepEvent(dt)
 resolveEdge(dt)
+pitStop()
 acc+=((v-old)/dt-acc)*min(1,dt*7);roll+=(-lateral*.005-roll)*min(1,dt*8)
 yaw+=((sliding?steer*.34:0)+clamp(atan2(vy,max(10,v)),-.235,.235)-yaw)*min(1,dt*9)
 for(const o of sparks)if(o.visible){

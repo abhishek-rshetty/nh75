@@ -177,3 +177,27 @@ function kiosk(g,sign,sub,color){
  consolidate(charm)
  g.userData.swing=charm
 }
+
+const repairAt=1650
+{
+ const g=roadGag(repairAt,-leftWidth(repairAt)-2.47,'Jugaad Motors','Authorised service centre for all bad decisions.')
+ g.rotation.y+=.46
+ kiosk(g,'JUGAAD MOTORS','DENT • PAINT • REGRET',mint)
+ const tyre=mesh(g,new T.TorusGeometry(1.18,.342,10,36),rubberTyre)
+ tyre.position.set(0,4.919,.623)
+ mesh(g,new T.TorusGeometry(.821,.043,7,32),alloy).position.set(0,4.919,.868)
+ box(g,mint,0,4.919,.66,1.19,1.19,.145)
+ for(const j of [0,1])box(g,led,0,4.919,.89,j?.22:.942,j?.942:.22,.066)
+ for(let i=0;i<4;i++){
+   const ring=mesh(g,new T.TorusGeometry(.438,.153,7,20),rubberTyre)
+   ring.rotation.x=pi/2;ring.position.set(1.56,.172+i*.307,2.145)
+ }
+ consolidate(g)
+ const strip=new T.Group();scene.add(strip);align(strip,repairAt,-half(repairAt)*.56)
+ const arrow=printPanel(strip,0,.06,0,3.38,5.5,(c,w,h)=>{
+   c.fillStyle='#00765f';c.fillRect(0,0,w,h)
+   c.fillStyle='#ffffff';c.fillRect(420,260,184,636);c.fillRect(194,478,636,184)
+   typeLine(c,'REPAIR',512,1222,203,'#ffffff',965)
+ })
+ arrow.rotation.x=-pi/2
+}
