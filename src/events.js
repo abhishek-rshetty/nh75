@@ -63,7 +63,7 @@ const blocks=[570,1450,2610].map((d,i)=>{
    }
    box(g,m,center,.88,0,width*.49,.59,.16)
  }
- return {d,side,g,cleared:false}
+ return {d,side,g,cleared:false,broken:false}
 })
 let sector=0,escapes=0,breaches=0
 function blockade(){
@@ -71,8 +71,19 @@ function blockade(){
  if(!b||b.cleared||s<b.d-2.35)return
  b.cleared=true
  if(x*b.side>-.98){
-   v*=.42;chase.s=max(chase.s,s-12);chase.cool=0
-   crash('BARRICADE',.68,b.side)
+   const approach=v
+   const loss=min(approach,2.3+.41*approach)
+   b.broken=true
+   for(const part of b.g.children){
+     const shard=part.clone(),q=part.position
+     const dir=q.x<x?-1:1
+     eject(shard,b.d,q.x,q.y,dir,approach*.46)
+     const a=loose.at(-1)
+     a.forward=approach*(.5+.33*rnd(part.id));a.up*=.5+rnd(part.id+23)
+   }
+   v-=loss;chase.s=max(chase.s,s-12);chase.cool=0
+   wreck.spin-=b.side*loss*.08
+   crash('BARRICADE',sat(loss/17),b.side,loss)
  }else{
    breaches++;chase.s-=32;energy=min(100,energy+18)
    alertRoad('GAP FOUND　+18 BOOST',1.25)
@@ -167,7 +178,7 @@ function startEvent(){
  tourClear=false
  verdict='';readings=[];chase=null
  sector=escapes=breaches=0
- for(const b of blocks)b.cleared=false
+ for(const b of blocks)b.cleared=b.broken=false
  if(eventId==='escape'||eventId==='tour'&&city)dispatch()
  rival=eventId==='duel'||eventId==='tour'&&city?{s:3,x:laneX(0,1,true),v:0,dir:1,id:3,cool:0,finished:0}:null
 }
@@ -223,7 +234,7 @@ function finishEvent(){
  if(rival)verdict=rival.finished?'RIVAL WINS':'VICTORY'
 }
 function drawEvent(home){
- for(const b of blocks)b.g.visible=!home&&!!chase&&!b.cleared&&abs(b.d-s)<240
+ for(const b of blocks)b.g.visible=!home&&!!chase&&!b.broken&&abs(b.d-s)<240
  traps.forEach((g,i)=>g.visible=!home&&hasRadar()&&abs(cameras[i]-s)<260)
  arches.forEach((g,i)=>g.visible=!home&&i===Number(sprint)&&(sprint?focusEnd:finish)-s<260)
  patrol.car.visible=!!chase&&!home&&!chase.escaped&&chaseGap()<(keys.rear?110:12)

@@ -124,6 +124,12 @@ function stepDebris(dt){
      const drag=Math.exp(-dt*5)
      a.forward*=drag;a.side*=drag;a.spin.multiplyScalar(drag)
    }
+   if(a.h<.111&&a.up<.2){
+     // Let long panels come to rest on the asphalt.
+     const f=1-Math.exp(-dt*10)
+     a.mesh.rotation.x=mix(a.mesh.rotation.x,Math.round((a.mesh.rotation.x-pi/2)/pi)*pi+pi/2,f)
+     a.mesh.rotation.z=mix(a.mesh.rotation.z,Math.round(a.mesh.rotation.z/pi)*pi,f)
+   }
    a.mesh.position.copy(pos(a.d,a.l,a.h))
    a.mesh.rotation.x+=a.spin.x*dt;a.mesh.rotation.y+=a.spin.y*dt;a.mesh.rotation.z+=a.spin.z*dt
    if((a.life-=dt)<0||a.d<s-80){scene.remove(a.mesh);loose.splice(i,1)}

@@ -201,3 +201,24 @@ const repairAt=1650
  })
  arrow.rotation.x=-pi/2
 }
+
+{
+ const g=roadGag(1803,half(1803)+1.42,'Wedding convoy','The baraat has right of way. Apparently.')
+ g.rotation.y-=.38
+ const wedding=compactVehicle(1,0xfff3d9,'DULHA').car
+ g.add(wedding)
+ const pink=flat(0xff4c86),gold=flat(0xffac19)
+ for(const side of [-1,1]){
+   for(let i=0;i<18;i++){
+     const f=i/17
+     const marigold=mesh(g,new T.SphereGeometry(.071,7,6),i%3?gold:pink)
+     marigold.position.set(side*(.11+.672*f),1.524-.578*f-.155*sin(pi*f),.39+1.652*f)
+   }
+   box(g,alloy,side*.842,2.134,-2.36,.067,4.304,.067)
+ }
+ lettering(g,'JUST MARRIED',.814,2.115,1.35,.238,'#ad1244','#fff9d8')
+ lettering(g,'BARAAT  →',3.679,-2.31,4.73,.936,'#901537','#ffe883').rotation.y=0
+ lettering(g,'0 KM/H  •  FULL VOLUME',2.848,-2.311,4.703,.738,'#2e0a31','#ffe8c9').rotation.y=0
+ for(let i=0;i<19;i++)mesh(g,new T.SphereGeometry(.092,8,5),[gold,pink,led][i%3]).position.set((i-9)*.259,4.265,-2.2)
+ consolidate(g)
+}
