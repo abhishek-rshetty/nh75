@@ -43,7 +43,7 @@ $('menu').hidden=mode==='race';$('hud').hidden=mode!=='race'
 $('logo').hidden=mode!=='home';$('home').hidden=mode==='home';$('restart').hidden=mode!=='pause'
 $('title').innerText=mode==='pause'?'PAUSED':mode==='end'?(verdict||fmt(elapsed)):'GHAT RUN'
 $('tag').innerText=mode==='end'?(verdict?fmt(elapsed):sprint?'SHIRADI  /  500 M':'FINISH　 /　 MANGALURU'):'BENGALURU　 /　 MANGALURU'
-$('info').innerHTML=mode==='end'?passed+' clean passes　 /　 '+hits+' contacts<br>Best time　'+fmt(best):mode==='pause'?'Shift + steer to slide. Space to boost.<br>Draft behind traffic to recharge.':'EV6 AWD　 /　 3.00 KM　 /　 TIME TRIAL<br>'+(best?'Best time　'+fmt(best):(auto?'Auto throttle':'Hold GAS')+'　 •　 Look for blue P signs')
+$('info').innerHTML=mode==='end'?passed+' clean passes　 /　 '+hits+' contacts<br>Best time　'+fmt(best):mode==='pause'?'Shift + steer to slide. Space to boost.<br>Hold F for slow motion. Recharge at speed.':'EV6 AWD　 /　 3.00 KM　 /　 TIME TRIAL<br>'+(best?'Best time　'+fmt(best):(auto?'Auto throttle':'Hold GAS')+'　 •　 Look for blue P signs')
 $('go').innerText=mode==='pause'?'RESUME　→':mode==='end'?'RACE AGAIN　→':'RACE　→'
 if(mode==='end'&&chase)$('info').innerHTML=escapes+' escapes　 /　 '+breaches+' clean gaps<br>'+(chase.escaped?'Patrol lost. Exit reached.':'Pull 55 m clear and hold for 3 seconds.')
 if(mode==='end'&&eventId==='radar')$('info').innerHTML=readings.join('　 +　 ')+'<br>Best total　'+trapBest+' km/h'
@@ -66,10 +66,12 @@ let name=el.dataset.key
 el.onpointerdown=e=>{e.preventDefault();el.setPointerCapture(e.pointerId);pointers[e.pointerId]=name;keys[name]=true;el.classList.add('active')}
 el.onpointerup=el.onpointercancel=el.onlostpointercapture=e=>{delete pointers[e.pointerId];keys[name]=Object.values(pointers).includes(name);el.classList.toggle('active',keys[name])}
 }
-const keymap={ArrowLeft:'left',ArrowRight:'right',ArrowDown:'brake',ArrowUp:'gas',KeyA:'left',KeyD:'right',KeyW:'gas',KeyS:'brake',Space:'boost',ShiftLeft:'slide',ShiftRight:'slide'}
+const keymap={ArrowLeft:'left',ArrowRight:'right',ArrowDown:'brake',ArrowUp:'gas',KeyA:'left',KeyD:'right',KeyW:'gas',KeyS:'brake',KeyF:'focus',Space:'boost',ShiftLeft:'slide',ShiftRight:'slide'}
 onkeydown=e=>{if(e.repeat)return;if(e.code==='Enter'&&e.target.tagName==='BUTTON'&&mode!=='race')return;if(keymap[e.code]){e.preventDefault();keys[keymap[e.code]]=true}if(e.code==='Escape')halt();if(e.code==='Enter'&&mode!=='race'){e.preventDefault();begin(mode==='pause')}}
 onkeyup=e=>keys[keymap[e.code]]=false
 function hud(){
+$('hud').classList.toggle('focused',focusing)
+$('reserve').style.width=focusCharge+'%'
 $('launch').innerHTML=countdown>0?Math.ceil(countdown/.8)+'<small>'+(auto?'AUTO LAUNCH':countdown>.48?'TAP GAS ON ORANGE':'GAS NOW')+'</small>':launchTime>0?(perfect?'PERFECT':'GO'):''
 $('launch').style.color=countdown>0&&countdown<=.48?'#ff652b':'#fff6df'
 $('speed').textContent=Math.round(v*3.6)
@@ -106,7 +108,7 @@ posCam=pos(d-6.85,l+3.9,2.15);cam.position.copy(posCam);cam.lookAt(pos(d,l-3.15,
 let dist=7.35+v*.013
 posCam=pos(d-dist,l*.94,2.77+shake*(Math.random()-.5))
 cam.position.copy(posCam);let target=pos(d+10,l*.92+yaw*2,1.12)
-target.y-=grade(d)*3.8;cam.lookAt(target);cam.rotateZ(-roll*.41+shake*.29*sin(elapsed*72));cam.fov=mix(cam.fov<49?52:cam.fov,51+v*.148+(boost?3.4:0),.18)
+target.y-=grade(d)*3.8;cam.lookAt(target);cam.rotateZ(-roll*.41+shake*.29*sin(elapsed*72));cam.fov=mix(cam.fov<49?52:cam.fov,51+v*.148+(boost?3.4:0)-(focusing?5:0),.18)
 }
 cam.updateProjectionMatrix()
 $('sky').style.objectPosition=clamp(44+a*14,0,100)+'% '+(42-grade(d)*22)+'%'
@@ -127,7 +129,7 @@ let ratio=renderer.getPixelRatio();if(innerWidth*ratio>1050)renderer.setPixelRat
 lastTime=now
 if(mode==='race'){
 if(innerWidth<innerHeight)halt()
-while(dt>0&&mode==='race'){tick(min(dt,1/100));dt-=1/100}
+while(dt>0&&mode==='race'){advance(min(dt,1/100));dt-=1/100}
 dirty=true;updateAudio()}
 if(dirty){draw();dirty=false}
 requestAnimationFrame(frame)}

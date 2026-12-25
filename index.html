@@ -64,6 +64,11 @@ button,#short{border:0;border-radius:0;background:#18191bd9;min-height:8vh;font-
 #menu{padding-bottom:12vh}
 #go:hover{background:#ff8a43}
 #slide{position:absolute;bottom:26vh;right:4vw;width:20vh;min-height:8vh;font-size:2.4vh;border-bottom:.4vh solid #ff9154}
+#focus{position:absolute;left:4vw;bottom:26vh;width:20vh;min-height:8vh;font-size:2.4vh;color:#a5faff}
+#focus.active{background:#12262e}
+#reserve{display:block;height:.45vh;background:#62e6ef;position:absolute;bottom:0;left:0}
+#hud.focused{box-shadow:inset 0 0 14vh #16c5e888}
+#hud.focused #speed{color:#b9fcff}
 </style></head><body>
 <img id=sky><div id=stage></div><div id=shade></div>
 <section id=menu><span id=edition>EV6 AWD　 /　 RIVALS EDITION</span><div id=tag class=lime>BENGALURU　/　MANGALURU</div>
@@ -76,7 +81,7 @@ button,#short{border:0;border-radius:0;background:#18191bd9;min-height:8vh;font-
 <div id=center><div id=zone></div><div id=track><div id=progress></div></div><div id=distance></div></div>
 <div id=clock></div><button id=pause aria-label="Pause"><svg viewBox="0 0 24 24" width="48%" fill="currentColor"><path d="M5 3H10V21H5ZM14 3H19V21H14Z"/></svg></button><canvas id=map width=200 height=200></canvas><div id=call></div>
 <div id=left><button data-key=left>‹</button><button data-key=right>›</button></div>
-<button id=slide data-key=slide>SLIDE</button><div id=right><button data-key=brake>BRAKE</button><button data-key=gas id=gas>GAS</button><button data-key=boost id=boost>BOOST<i><span id=charge></span></i></button></div>
+<button id=focus data-key=focus>FOCUS<i id=reserve></i></button><button id=slide data-key=slide>SLIDE</button><div id=right><button data-key=brake>BRAKE</button><button data-key=gas id=gas>GAS</button><button data-key=boost id=boost>BOOST<i><span id=charge></span></i></button></div>
 </section><div id=turn><div><b>NH75</b><br>Rotate your phone to race</div></div><div id=loading>NH75　 /　 LOADING THE GHATS<noscript>Open the downloaded HTML in a browser with JavaScript enabled.</noscript></div>
 
 <script>/*The MIT License
@@ -708,6 +713,7 @@ const updateForest=(()=>{
  }
 })()
 
+let focusCharge=100,focusing=false,focusLock=false
 let draft=0,closeCalls=0,sliding=false
 let countdown=0,launchTime=0,launchHeld=false,perfect=false
 let mode='home',s,x,v,vy,elapsed,steer,acc,roll,slip,bump,hits,passed,energy,boost,hitTime,notice,noticeTime,traffic,keys={},pointers={},best=0,auto=false,sound=true,haptic=true,ac,master,fx={},yaw=0
@@ -728,7 +734,7 @@ gain.gain.value=0;src.connect(filter);filter.connect(gain);gain.connect(master);
 function updateAudio(){
 if(!master)return
 let n=ac.currentTime,k=v/51
-master.gain.setTargetAtTime(sound&&mode==='race'?.49:0,n,.035)
+master.gain.setTargetAtTime(sound&&mode==='race'?(focusing?.31:.49):0,n,.035)
 if(mode!=='race'||!sound)return
 for(let id of ['ev','motor'])fx[id].src.frequency.setTargetAtTime((id==='ev'?1:.48)*(100+k*624+acc*3),n,.045)
 fx.siren.src.frequency.setTargetAtTime(715+205*sin(elapsed*5.6),n,.04)
@@ -747,7 +753,7 @@ if(haptic)try{let ms=Math.round(severity*75+18);navigator.vibrate?.(ms)}catch{}
 for(let i=0;i<sparks.length;i++){let o=sparks[i];o.position.copy(pos(s+1,x+side,.47));o.userData.speed=new V((Math.random()-.5)*8,Math.random()*5,Math.random()*6-3);o.visible=true}
 }
 function reset(){
-draft=closeCalls=0;sliding=false;countdown=2.4;launchTime=0;launchHeld=perfect=false
+focusCharge=100;focusing=focusLock=false;draft=closeCalls=0;sliding=false;countdown=2.4;launchTime=0;launchHeld=perfect=false
 s=v=vy=elapsed=steer=acc=roll=bump=hits=passed=slip=hitTime=noticeTime=yaw=0;x=laneX(0,1,false);energy=50;boost=false;notice='';traffic=[];keys={};pointers={}
 for(let i=0;i<65;i++){
 let dir=i<19?1:-1,j=i<19?i:i-19,z=dir===1?154+j*165:130+j*167+45*sin(j*13),id=dir===1?[5,3,2,1,5,3,0,5,1,2,3,5,0,1,4,3,2,1,0][j]:[1,2,3,0,5,1,3][j%7]
@@ -850,6 +856,14 @@ if(dz< -limit&&o.close&&!o.passed){
 }
 if(dz< -limit&&!o.passed&&o.dir===1){o.passed=true;passed++;energy=min(100,energy+5)}
 }}
+// Drain on wall time. Movement, traffic, rivals and event clocks slow together.
+function advance(dt){
+ if(!keys.focus)focusLock=false
+ focusing=!!keys.focus&&!focusLock&&!countdown&&v>8&&focusCharge>0
+ focusCharge=clamp(focusCharge+dt*(focusing?-32:v>21?3.8:0),0,100)
+ if(!focusCharge)focusLock=true
+ tick(dt*(focusing?.43:1))
+}
 function tick(dt){
 if(countdown>0){
  const prev=countdown
@@ -1135,7 +1149,7 @@ $('menu').hidden=mode==='race';$('hud').hidden=mode!=='race'
 $('logo').hidden=mode!=='home';$('home').hidden=mode==='home';$('restart').hidden=mode!=='pause'
 $('title').innerText=mode==='pause'?'PAUSED':mode==='end'?(verdict||fmt(elapsed)):'GHAT RUN'
 $('tag').innerText=mode==='end'?(verdict?fmt(elapsed):sprint?'SHIRADI  /  500 M':'FINISH　 /　 MANGALURU'):'BENGALURU　 /　 MANGALURU'
-$('info').innerHTML=mode==='end'?passed+' clean passes　 /　 '+hits+' contacts<br>Best time　'+fmt(best):mode==='pause'?'Shift + steer to slide. Space to boost.<br>Draft behind traffic to recharge.':'EV6 AWD　 /　 3.00 KM　 /　 TIME TRIAL<br>'+(best?'Best time　'+fmt(best):(auto?'Auto throttle':'Hold GAS')+'　 •　 Look for blue P signs')
+$('info').innerHTML=mode==='end'?passed+' clean passes　 /　 '+hits+' contacts<br>Best time　'+fmt(best):mode==='pause'?'Shift + steer to slide. Space to boost.<br>Hold F for slow motion. Recharge at speed.':'EV6 AWD　 /　 3.00 KM　 /　 TIME TRIAL<br>'+(best?'Best time　'+fmt(best):(auto?'Auto throttle':'Hold GAS')+'　 •　 Look for blue P signs')
 $('go').innerText=mode==='pause'?'RESUME　→':mode==='end'?'RACE AGAIN　→':'RACE　→'
 if(mode==='end'&&chase)$('info').innerHTML=escapes+' escapes　 /　 '+breaches+' clean gaps<br>'+(chase.escaped?'Patrol lost. Exit reached.':'Pull 55 m clear and hold for 3 seconds.')
 if(mode==='end'&&eventId==='radar')$('info').innerHTML=readings.join('　 +　 ')+'<br>Best total　'+trapBest+' km/h'
@@ -1158,10 +1172,12 @@ let name=el.dataset.key
 el.onpointerdown=e=>{e.preventDefault();el.setPointerCapture(e.pointerId);pointers[e.pointerId]=name;keys[name]=true;el.classList.add('active')}
 el.onpointerup=el.onpointercancel=el.onlostpointercapture=e=>{delete pointers[e.pointerId];keys[name]=Object.values(pointers).includes(name);el.classList.toggle('active',keys[name])}
 }
-const keymap={ArrowLeft:'left',ArrowRight:'right',ArrowDown:'brake',ArrowUp:'gas',KeyA:'left',KeyD:'right',KeyW:'gas',KeyS:'brake',Space:'boost',ShiftLeft:'slide',ShiftRight:'slide'}
+const keymap={ArrowLeft:'left',ArrowRight:'right',ArrowDown:'brake',ArrowUp:'gas',KeyA:'left',KeyD:'right',KeyW:'gas',KeyS:'brake',KeyF:'focus',Space:'boost',ShiftLeft:'slide',ShiftRight:'slide'}
 onkeydown=e=>{if(e.repeat)return;if(e.code==='Enter'&&e.target.tagName==='BUTTON'&&mode!=='race')return;if(keymap[e.code]){e.preventDefault();keys[keymap[e.code]]=true}if(e.code==='Escape')halt();if(e.code==='Enter'&&mode!=='race'){e.preventDefault();begin(mode==='pause')}}
 onkeyup=e=>keys[keymap[e.code]]=false
 function hud(){
+$('hud').classList.toggle('focused',focusing)
+$('reserve').style.width=focusCharge+'%'
 $('launch').innerHTML=countdown>0?Math.ceil(countdown/.8)+'<small>'+(auto?'AUTO LAUNCH':countdown>.48?'TAP GAS ON ORANGE':'GAS NOW')+'</small>':launchTime>0?(perfect?'PERFECT':'GO'):''
 $('launch').style.color=countdown>0&&countdown<=.48?'#ff652b':'#fff6df'
 $('speed').textContent=Math.round(v*3.6)
@@ -1198,7 +1214,7 @@ posCam=pos(d-6.85,l+3.9,2.15);cam.position.copy(posCam);cam.lookAt(pos(d,l-3.15,
 let dist=7.35+v*.013
 posCam=pos(d-dist,l*.94,2.77+shake*(Math.random()-.5))
 cam.position.copy(posCam);let target=pos(d+10,l*.92+yaw*2,1.12)
-target.y-=grade(d)*3.8;cam.lookAt(target);cam.rotateZ(-roll*.41+shake*.29*sin(elapsed*72));cam.fov=mix(cam.fov<49?52:cam.fov,51+v*.148+(boost?3.4:0),.18)
+target.y-=grade(d)*3.8;cam.lookAt(target);cam.rotateZ(-roll*.41+shake*.29*sin(elapsed*72));cam.fov=mix(cam.fov<49?52:cam.fov,51+v*.148+(boost?3.4:0)-(focusing?5:0),.18)
 }
 cam.updateProjectionMatrix()
 $('sky').style.objectPosition=clamp(44+a*14,0,100)+'% '+(42-grade(d)*22)+'%'
@@ -1219,7 +1235,7 @@ let ratio=renderer.getPixelRatio();if(innerWidth*ratio>1050)renderer.setPixelRat
 lastTime=now
 if(mode==='race'){
 if(innerWidth<innerHeight)halt()
-while(dt>0&&mode==='race'){tick(min(dt,1/100));dt-=1/100}
+while(dt>0&&mode==='race'){advance(min(dt,1/100));dt-=1/100}
 dirty=true;updateAudio()}
 if(dirty){draw();dirty=false}
 requestAnimationFrame(frame)}

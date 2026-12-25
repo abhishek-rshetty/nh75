@@ -1,3 +1,4 @@
+let focusCharge=100,focusing=false,focusLock=false
 let draft=0,closeCalls=0,sliding=false
 let countdown=0,launchTime=0,launchHeld=false,perfect=false
 let mode='home',s,x,v,vy,elapsed,steer,acc,roll,slip,bump,hits,passed,energy,boost,hitTime,notice,noticeTime,traffic,keys={},pointers={},best=0,auto=false,sound=true,haptic=true,ac,master,fx={},yaw=0
@@ -18,7 +19,7 @@ gain.gain.value=0;src.connect(filter);filter.connect(gain);gain.connect(master);
 function updateAudio(){
 if(!master)return
 let n=ac.currentTime,k=v/51
-master.gain.setTargetAtTime(sound&&mode==='race'?.49:0,n,.035)
+master.gain.setTargetAtTime(sound&&mode==='race'?(focusing?.31:.49):0,n,.035)
 if(mode!=='race'||!sound)return
 for(let id of ['ev','motor'])fx[id].src.frequency.setTargetAtTime((id==='ev'?1:.48)*(100+k*624+acc*3),n,.045)
 fx.siren.src.frequency.setTargetAtTime(715+205*sin(elapsed*5.6),n,.04)
@@ -37,7 +38,7 @@ if(haptic)try{let ms=Math.round(severity*75+18);navigator.vibrate?.(ms)}catch{}
 for(let i=0;i<sparks.length;i++){let o=sparks[i];o.position.copy(pos(s+1,x+side,.47));o.userData.speed=new V((Math.random()-.5)*8,Math.random()*5,Math.random()*6-3);o.visible=true}
 }
 function reset(){
-draft=closeCalls=0;sliding=false;countdown=2.4;launchTime=0;launchHeld=perfect=false
+focusCharge=100;focusing=focusLock=false;draft=closeCalls=0;sliding=false;countdown=2.4;launchTime=0;launchHeld=perfect=false
 s=v=vy=elapsed=steer=acc=roll=bump=hits=passed=slip=hitTime=noticeTime=yaw=0;x=laneX(0,1,false);energy=50;boost=false;notice='';traffic=[];keys={};pointers={}
 for(let i=0;i<65;i++){
 let dir=i<19?1:-1,j=i<19?i:i-19,z=dir===1?154+j*165:130+j*167+45*sin(j*13),id=dir===1?[5,3,2,1,5,3,0,5,1,2,3,5,0,1,4,3,2,1,0][j]:[1,2,3,0,5,1,3][j%7]
@@ -140,6 +141,14 @@ if(dz< -limit&&o.close&&!o.passed){
 }
 if(dz< -limit&&!o.passed&&o.dir===1){o.passed=true;passed++;energy=min(100,energy+5)}
 }}
+// Drain on wall time. Movement, traffic, rivals and event clocks slow together.
+function advance(dt){
+ if(!keys.focus)focusLock=false
+ focusing=!!keys.focus&&!focusLock&&!countdown&&v>8&&focusCharge>0
+ focusCharge=clamp(focusCharge+dt*(focusing?-32:v>21?3.8:0),0,100)
+ if(!focusCharge)focusLock=true
+ tick(dt*(focusing?.43:1))
+}
 function tick(dt){
 if(countdown>0){
  const prev=countdown

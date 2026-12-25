@@ -64,6 +64,11 @@ button,#short{border:0;border-radius:0;background:#18191bd9;min-height:8vh;font-
 #menu{padding-bottom:12vh}
 #go:hover{background:#ff8a43}
 #slide{position:absolute;bottom:26vh;right:4vw;width:20vh;min-height:8vh;font-size:2.4vh;border-bottom:.4vh solid #ff9154}
+#focus{position:absolute;left:4vw;bottom:26vh;width:20vh;min-height:8vh;font-size:2.4vh;color:#a5faff}
+#focus.active{background:#12262e}
+#reserve{display:block;height:.45vh;background:#62e6ef;position:absolute;bottom:0;left:0}
+#hud.focused{box-shadow:inset 0 0 14vh #16c5e888}
+#hud.focused #speed{color:#b9fcff}
 </style></head><body>
 <img id=sky><div id=stage></div><div id=shade></div>
 <section id=menu><span id=edition>EV6 AWD　 /　 RIVALS EDITION</span><div id=tag class=lime>BENGALURU　/　MANGALURU</div>
@@ -76,5 +81,5 @@ button,#short{border:0;border-radius:0;background:#18191bd9;min-height:8vh;font-
 <div id=center><div id=zone></div><div id=track><div id=progress></div></div><div id=distance></div></div>
 <div id=clock></div><button id=pause aria-label="Pause"><svg viewBox="0 0 24 24" width="48%" fill="currentColor"><path d="M5 3H10V21H5ZM14 3H19V21H14Z"/></svg></button><canvas id=map width=200 height=200></canvas><div id=call></div>
 <div id=left><button data-key=left>‹</button><button data-key=right>›</button></div>
-<button id=slide data-key=slide>SLIDE</button><div id=right><button data-key=brake>BRAKE</button><button data-key=gas id=gas>GAS</button><button data-key=boost id=boost>BOOST<i><span id=charge></span></i></button></div>
+<button id=focus data-key=focus>FOCUS<i id=reserve></i></button><button id=slide data-key=slide>SLIDE</button><div id=right><button data-key=brake>BRAKE</button><button data-key=gas id=gas>GAS</button><button data-key=boost id=boost>BOOST<i><span id=charge></span></i></button></div>
 </section><div id=turn><div><b>NH75</b><br>Rotate your phone to race</div></div><div id=loading>NH75　 /　 LOADING THE GHATS<noscript>Open the downloaded HTML in a browser with JavaScript enabled.</noscript></div>

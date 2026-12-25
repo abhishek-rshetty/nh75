@@ -25,3 +25,7 @@ Radar had no consequence for slowing down. Escape introduces a pursuing cruiser,
 ### 6. Bring patrols back and break through roadblocks
 
 The first pursuit could end on the opening straight. A new patrol can now enter at each kilometre, with escalating heat and three signposted roadblocks. Verified the first clean gap scored just once, the second patrol entered at heat two, and a panel strike reduced speed and counted as contact.
+
+### 7. Slow down tight manoeuvres with Focus
+
+Approaching a barrier in traffic left little time to steer. Focus offers a rechargeable slow-motion window like the reference’s precision-driving aid. Verified one second consumed 32 charge and advanced both race and pursuit by 0.43 s. Exhaustion locks the effect until release.
