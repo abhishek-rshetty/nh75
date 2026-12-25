@@ -68,3 +68,7 @@ The single rural alignment lacked the urban runs of Most Wanted. Built a separat
 ### 13. Cross the Mangaluru harbour on Port Rush
 
 The towers of Neon Mile create a closed corridor. For the open waterfront contrast of an arcade city racer, built a second new alignment with a rising deck, cable stays, container stacks, dock cranes and animated water. Inspected the sunset bridge at 920 m and moved cable ends onto the rail.
+
+### 14. Link the three maps with a Tour and an aero reward
+
+Standalone events gave no reason to master multiple districts. Added three persistent Tour stages, district rivals, a combined police duel in Bengaluru, a drift goal in the Ghats and a camera challenge at the port. Verified a stage win, the cosmetic wing unlock, next-map navigation and saved progress after reload.

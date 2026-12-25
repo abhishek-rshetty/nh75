@@ -115,6 +115,17 @@ for(const sign of [-1,1]){
 p.traverse(o=>{if(o.isMesh&&o.material!==shadow&&!o.material.transparent){o.castShadow=true;o.receiveShadow=true}})
 return {p,body,wheels,brake,halo,tails,tint}}
 const player=buildCar()
+const aero=new T.Group()
+player.body.add(aero)
+for(const side of [-1,1]){
+ box(aero,black,side*.62,1.34,2.045,.046,.5,.13).rotation.x=-.2
+ box(aero,paint,side*1.011,1.61,2.03,.044,.19,.46)
+}
+box(aero,black,0,1.6,2.04,2,.065,.43).rotation.x=.14
+box(aero,silver,0,1.65,2.25,1.98,.023,.022)
+let wingOn=false
+try{wingOn=localStorage.nh75Wing==='1'}catch{}
+aero.visible=false
 const finishes=[
  ['EMBER',0xce3817],['PEARL',0xe4ecef],['LAGOON',0x087b8b],
  ['GRAPHITE',0x353c49],['SAFFRON',0xf0a222]

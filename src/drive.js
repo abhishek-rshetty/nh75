@@ -202,7 +202,7 @@ yaw+=((sliding?steer*.34:0)+clamp(atan2(vy,max(10,v)),-.235,.235)-yaw)*min(1,dt*
 for(let o of sparks)if(o.visible){o.position.addScaledVector(o.userData.speed,dt);o.userData.speed.y-=15*dt;if(hitTime<.32)o.visible=false}
 if(mode==='race'&&s>=(sprint?focusEnd:finish)){
  finishEvent()
- if((!chase||chase.escaped)&&(!best||elapsed<best)){
+ if((eventId==='tour'?tourClear:!chase||chase.escaped)&&(!best||elapsed<best)){
    best=elapsed
    try{localStorage[recordKey]=best}catch{}
  }

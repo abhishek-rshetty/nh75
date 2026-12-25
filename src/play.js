@@ -6,12 +6,20 @@ if(mode!=='race')draw()
 }
 function fmt(t){let cs=Math.round(t*100);return Math.floor(cs/6000)+':'+String(Math.floor(cs/100)%60).padStart(2,0)+'.'+String(cs%100).padStart(2,0)}
 $('quality').onclick=()=>{detail=(detail+2)%3;quality=detail>0;try{localStorage.nh75detail=detail}catch{}settings();resize();dirty=true}
+$('kit').onclick=()=>{
+ wingOn=!wingOn
+ try{localStorage.nh75Wing=wingOn?'1':'0'}catch{}
+ settings();dirty=true
+}
 $('weather').onclick=()=>{
  rain=!rain
  try{localStorage.nh75Rain=rain?'1':'0'}catch{}
  probeReady=false;settings();dirty=true
 }
 function settings(){
+$('kit').hidden=tourWon.size<1
+ $('kit').textContent=wingOn?'AERO WING':'STOCK'
+ aero.visible=wingOn&&tourWon.size>0
 $('weather').textContent=rain?'MONSOON':city?'NIGHT':'SUNSET'
 $('quality').textContent=['PERFORMANCE','BALANCED','QUALITY'][detail]
 $('routes').hidden=$('events').hidden=mode!=='home'
@@ -21,7 +29,8 @@ $('sound').innerText='SOUND '+(sound?'ON':'OFF')
 $('haptics').innerText='HAPTICS '+(haptic?'ON':'OFF')
 }
 const events={
- duel:{name:'DUEL',distance:'3.00 KM',goal:'Beat Tara to the finish.'},
+ tour:{name:'TOUR',distance:'3.00 KM',goal:tourStages[district]},
+ duel:{name:'DUEL',distance:'3.00 KM',goal:'Beat '+rivalName+' to the finish.'},
  escape:{name:'ESCAPE',distance:'3.00 KM',goal:'Three sectors. Lose the last patrol by 55 m for 3 s.'},
  radar:{name:'RADAR',distance:'3.00 KM',goal:'Maximise your combined speed at five cameras.'},
  trial:{name:'TIME TRIAL',distance:'3.00 KM',goal:'Set a new course record.'},
@@ -36,7 +45,7 @@ function travel(id,event){
 }
 for(const [id,place] of Object.entries(districts)){
  const button=document.createElement('button')
- button.textContent=place.label
+ button.value=id;button.textContent=place.label
  button.setAttribute('aria-pressed',id===district)
  button.onclick=()=>travel(id,eventId)
  $('routes').append(button)
@@ -46,7 +55,12 @@ function choose(id){
  setRoute(id)
  for(const button of $('events').children)button.setAttribute('aria-pressed',button.value===id)
  loadTrap()
+ for(const b of $('routes').children)b.textContent=districts[b.value].label+(tourWon.has(b.value)?' ✓':'')
  const e=events[id]
+ if(id==='tour'){
+   $('info').innerHTML='TOUR　 /　 '+tourWon.size+' OF 3 WON　 •　 '+(tourWon.size?'AERO UNLOCKED':'WIN TO UNLOCK AERO')+'<br>'+e.goal
+   return
+ }
  $('info').innerHTML=e.distance+'　 /　 '+e.name+(id==='radar'?'　 •　 BEST '+trapBest+' KM/H':best?'　 •　 BEST '+fmt(best):'')+'<br>'+e.goal
 }
 for(const [id,e] of Object.entries(events)){
@@ -66,6 +80,10 @@ if(mode==='pause')$('info').innerHTML=desktopControls.matches?'Shift + steer abo
 $('go').innerText=mode==='pause'?'RESUME　→':mode==='end'?'RACE AGAIN　→':'RACE　→'
 if(mode==='end'&&chase)$('info').innerHTML=escapes+' escapes　 /　 '+breaches+' clean gaps<br>'+(chase.escaped?'Patrol lost. Exit reached.':'Pull 55 m clear and hold for 3 seconds.')
 if(mode==='end'&&eventId==='radar')$('info').innerHTML=readings.join('　 +　 ')+'<br>Best total　'+trapBest+' km/h'
+if(mode==='end'&&eventId==='tour'){
+ $('info').innerHTML=tourProgress()+'　 /　 '+tourWon.size+' OF 3 WON<br>'+(tourClear?'Aero wing unlocked in the garage.':tourStages[district])
+ if(tourClear&&tourWon.size<3)$('go').textContent='NEXT MAP　→'
+}
 if(mode==='home')choose(eventId)
 settings();updateAudio();dirty=true
 }
@@ -74,7 +92,11 @@ function halt(){if(mode==='race')state('pause')}
 onblur=halt;document.onvisibilitychange=()=>{if(document.hidden)halt()}
 $('pause').onclick=halt
 function begin(resume){audioStart();if(!resume){reset();startEvent();if(sprint){s=focusStart;x=-half(s)*.48;traffic=traffic.filter(o=>o.s>s+70);}}state('race')}
-$('go').onclick=()=>begin(mode==='pause')
+$('go').onclick=()=>{
+ if(mode==='end'&&tourClear&&tourWon.size<3){
+   travel(Object.keys(districts).find(id=>!tourWon.has(id)),'tour')
+ }else begin(mode==='pause')
+}
 $('restart').onclick=()=>begin(false)
 $('home').onclick=()=>{reset();state('home')}
 $('throttle').onclick=()=>{auto=!auto;settings()}
@@ -86,7 +108,7 @@ el.onpointerdown=e=>{e.preventDefault();el.setPointerCapture(e.pointerId);pointe
 el.onpointerup=el.onpointercancel=el.onlostpointercapture=e=>{delete pointers[e.pointerId];keys[name]=Object.values(pointers).includes(name);el.classList.toggle('active',keys[name])}
 }
 const keymap={ArrowLeft:'left',ArrowRight:'right',ArrowDown:'brake',ArrowUp:'gas',KeyA:'left',KeyD:'right',KeyW:'gas',KeyS:'brake',KeyR:'rear',KeyF:'focus',Space:'boost',ShiftLeft:'slide',ShiftRight:'slide'}
-onkeydown=e=>{if(e.repeat)return;if(e.code==='Enter'&&e.target.tagName==='BUTTON'&&mode!=='race'&&e.target.matches(':focus-visible'))return;if(keymap[e.code]&&mode==='race'){e.preventDefault();keys[keymap[e.code]]=true}if(e.code==='Escape')halt();if(e.code==='Enter'&&mode!=='race'){e.preventDefault();begin(mode==='pause')}}
+onkeydown=e=>{if(e.repeat)return;if(e.code==='Enter'&&e.target.tagName==='BUTTON'&&mode!=='race'&&e.target.matches(':focus-visible'))return;if(keymap[e.code]&&mode==='race'){e.preventDefault();keys[keymap[e.code]]=true}if(e.code==='Escape')halt();if(e.code==='Enter'&&mode!=='race'){e.preventDefault();$('go').click()}}
 onkeyup=e=>{if(keymap[e.code])keys[keymap[e.code]]=false}
 function hud(){
 $('hud').classList.toggle('focused',focusing)

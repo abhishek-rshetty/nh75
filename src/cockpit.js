@@ -44,7 +44,7 @@ function drawRadar(){
  if(rival)dot(rival.s,rival.x,7.5,'#48f4fe')
  if(chase&&!chase.escaped)dot(chase.s,chase.x,8,elapsed%1<.5?'#ff485c':'#479bff')
  if(chase)for(const b of blocks)if(!b.cleared)dot(b.d,b.side*3,6,'#ff572c')
- if(eventId==='radar')for(const d of cameras)dot(d,0,6,'#ffce33')
+ if(hasRadar())for(const d of cameras)dot(d,0,6,'#ffce33')
  g.save()
  g.translate(...point(s,x*1.6));g.rotate(yaw)
  g.beginPath();g.moveTo(0,-15);g.lineTo(-9,10);g.lineTo(0,6);g.lineTo(9,10);g.closePath()

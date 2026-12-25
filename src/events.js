@@ -37,7 +37,7 @@ function raceCar(col){
  const tag=texture(256,64,c=>{
    c.fillStyle='#15181c';c.fillRect(0,0,256,64)
    c.fillStyle='#fff3d9';c.font='bold italic 45px Arial';c.textAlign='center'
-   c.fillText(col===0x00acc2?'TARA':'PATROL',128,48)
+   c.fillText(col===0x00acc2?(ghat?'TARA':city?'DEV':'RIA'):'PATROL',128,48)
  })
  mesh(car,new T.PlaneGeometry(.62,.158),flat(0xffffff,{map:tag})).position.set(0,.525,2.42)
  box(car,black,0,.32,2.32,1.72,.18,.12)
@@ -55,6 +55,7 @@ function raceCar(col){
  return {car,body}
 }
 const challenger=raceCar(0x00acc2)
+challenger.body.color.setHex(city?0xffad11:ghat?0x00acc2:0x6c48ef)
 // Each sector has a breakaway barricade. The striped panel marks the closed lane.
 const blocks=[570,1450,2610].map((d,i)=>{
  const g=new T.Group(),side=i===1?1:-1
@@ -152,22 +153,49 @@ function policeHud(){
  if(chase.cool>0)return 'ESCAPING　'+Math.ceil(3-chase.cool)+' S'
  return 'HEAT '+chase.heat+'　 /　 PATROL '+Math.round(chaseGap())+' M'
 }
+const tourStages={
+ ghat:'Finish with 20 m of clean drifts.',
+ port:'Score 500 km/h across five speed cameras.',
+ city:'Beat Dev and avoid arrest on the night run.'
+}
+const rivalName=ghat?'TARA':city?'DEV':'RIA'
+const hasRadar=()=>eventId==='radar'||eventId==='tour'&&district==='port'
+const tourWon=new Set()
+for(const id of Object.keys(districts)){
+ try{if(localStorage['nh75.win.'+id]==='1')tourWon.add(id)}catch{}
+}
+let tourClear=false
+function tourFinish(){
+ tourClear=ghat?driftTotal>=20:city?!rival.finished:trapTotal()>=500
+ if(tourClear){
+   tourWon.add(district)
+   try{localStorage['nh75.win.'+district]='1'}catch{}
+ }
+ verdict=tourClear?(tourWon.size===3?'TOUR CHAMPION':'STAGE WON'):'TRY AGAIN'
+}
+function tourProgress(){
+ if(ghat)return 'DRIFT　'+Math.floor(driftTotal)+' / 20 M'
+ if(city)return (rival.s>s?'2 / 2':'1 / 2')+'　 /　 '+(chase.bust>0?'ARREST '+Math.floor(chase.bust/3*100)+'%':chase.escaped?'CLEAR':'HEAT '+chase.heat)
+ return trapTotal()+' / 500 KM/H　 •　 '+readings.length+' / 5'
+}
 function startEvent(){
+ tourClear=false
  verdict='';readings=[];chase=null
  sector=escapes=breaches=0
  for(const b of blocks)b.cleared=false
- if(eventId==='escape')dispatch()
- rival=eventId==='duel'?{s:3,x:laneX(0,1,true),v:0,dir:1,id:3,cool:0,finished:0}:null
+ if(eventId==='escape'||eventId==='tour'&&city)dispatch()
+ rival=eventId==='duel'||eventId==='tour'&&city?{s:3,x:laneX(0,1,true),v:0,dir:1,id:3,cool:0,finished:0}:null
 }
 function moveRival(dt){
  const r=rival
  if(r.finished)return
  const width=half(r.s)
  const lanes=[laneX(r.s,1,true),-width+1.27,-leftWidth(r.s)+1.35,.5,width-1.3]
- let speed=35,score=-Infinity,target=r.x
+ const pace=city?34:ghat?35:37
+ let speed=pace,score=-Infinity,target=r.x
  // Predict traffic at each potential overtake. Prefer the left carriageway.
  for(const lane of lanes){
-   let safe=35
+   let safe=pace
    for(const o of traffic){
      const gap=o.s-r.s
      if(gap< -10||gap>115||abs(o.x-lane)>types[o.id].w/2+1.16)continue
@@ -189,13 +217,14 @@ function moveRival(dt){
 function stepEvent(dt){
  if(rival)moveRival(dt)
  if(chase)pursue(dt)
- if(eventId==='radar'&&s>=cameras[readings.length]){
+ if(hasRadar()&&s>=cameras[readings.length]){
    const speed=Math.round(v*3.6)
    readings.push(speed);alertRoad('RADAR  '+speed+' KM/H',1.45);beep('motor',.34,.23)
    $('flash').animate([{opacity:.55},{opacity:0}],260)
  }
 }
 function finishEvent(){
+ if(eventId==='tour'){tourFinish();return}
  if(chase)verdict=chase.escaped?'GETAWAY':'INTERCEPTED'
  if(eventId==='radar'){
    verdict=trapTotal()+' KM/H'
@@ -208,7 +237,7 @@ function finishEvent(){
 }
 function drawEvent(home){
  for(const b of blocks)b.g.visible=!home&&!!chase&&!b.cleared&&abs(b.d-s)<240
- traps.forEach((g,i)=>g.visible=!home&&eventId==='radar'&&abs(cameras[i]-s)<260)
+ traps.forEach((g,i)=>g.visible=!home&&hasRadar()&&abs(cameras[i]-s)<260)
  arches.forEach((g,i)=>g.visible=!home&&i===Number(sprint)&&(sprint?focusEnd:finish)-s<260)
  patrol.car.visible=!!chase&&!home&&!chase.escaped&&chaseGap()<(keys.rear?110:12)
  wash.visible=patrol.car.visible
@@ -226,8 +255,9 @@ function drawEvent(home){
  if(car.visible)align(car,rival.s,rival.x)
 }
 function eventHud(){
+ if(eventId==='tour')return tourProgress()
  if(chase)return policeHud()
  if(eventId==='radar')return trapTotal()+' KM/H　 /　 '+(readings.length===5?'FINISH':Math.ceil(cameras[readings.length]-s)+' M TO RADAR')
  if(!rival)return ''
- return (rival.s>s?'2 / 2　 −':'1 / 2　 +')+Math.round(abs(s-rival.s))+' M　 /　 TARA'
+ return (rival.s>s?'2 / 2　 −':'1 / 2　 +')+Math.round(abs(s-rival.s))+' M　 /　 '+rivalName
 }
