@@ -46,6 +46,20 @@ function clearVerge(d,side){
 function wide(s){if(!ghat)return 1
  if(s>3000)return 1-ease((s-3200)/140)+ease((s-4290)/145)-ease((s-5900)/150)+ease((s-7150)/145)
  return 1-ease((s-670)/130)+ease((s-2580)/125)}
+// Kerala-bound traffic stays on the left of planted dividers. Leave breaks
+// on the approach to patrol barricades so both escape routes remain usable.
+const islands=[[-60,548],[2700,3160],[4510,5800],[7370,10300]]
+function median(d){
+ if(!ghat)return 0
+ let room=0
+ for(const [a,b] of islands)if(d>=a&&d<b){room=min(d-a,b-d);break}
+ if(room<=0)return 0
+ for(const f of [.19,1450/3000,.87]){
+   const gap=d-Math.round(f*finish)
+   room=min(room,max(-gap-108,gap-63))
+ }
+ return .645*ease(room/17)
+}
 function half(s){if(district==='port')return 7.85;if(city)return 8.7;return 4.52+.34*ease((s-1460)/135)+3.97*wide(s)}
 const laybys=!ghat?[]:[[170,400],[1060,1310],[1600,1850],[2710,2950]]
 function bayWidth(d){
@@ -54,7 +68,10 @@ function bayWidth(d){
  return 0
 }
 function leftWidth(d){return half(d)+bayWidth(d)}
-function laneX(s,dir,fast){let a=wide(s);return -dir*half(s)*mix(.48,fast?.244:.714,a)}
+function laneX(s,dir,fast){
+ const a=wide(s),m=median(s)
+ return -dir*(m+(half(s)-m)*mix(.48,fast?.244:.714,a))
+}
 const curv=s=>(heading(s+4)-heading(s-4))/8,bank=s=>-clamp(curv(s)*3.3,-.066,.066)
 const line=[new V()]
 for(let i=-80;i<extent+500;i++){let a=heading(i+.5);line.push(line[line.length-1].clone().add(new V(sin(a),grade(i+.5),-cos(a))))}
@@ -161,7 +178,19 @@ road.q(pos(s,-w),pos(s,w),pos(z,r),pos(z,-r),shadow?0xb4c1cd:work?0xffecd9:0xfff
 if(s%72===0){
 let off=seed*1.25-.63
 ground.q(pos(s,w*off,.023),pos(s,w*off+.42,.023),pos(z,w*off+.68,.023),pos(z,w*off+.32,.023),work?0x6b5d52:0x373940)}
-if(hill||work||wide(s)>.02||s%12<6)strip(-.071/w,.071/w,.019,.019,hill||wide(s)>.02?0xe9b952:0xfff4d3)
+if(median(s)||median(z)){
+ const a=median(s),b=median(z)
+ ground.q(pos(s,-a,.182),pos(s,a,.182),pos(z,b,.182),pos(z,-b,.182),0x776449)
+ for(const k of [-1,1]){
+   for(let j=0;j<2;j++){
+     const D=s+j,U=k*mix(a,b,j*.5),Q=k*mix(a,b,(j+1)*.5)
+     const ink=(D%2===0?0xdcd7c8:0x212328)
+     ground.q(pos(D,U),pos(D+1,Q),pos(D+1,Q,.204),pos(D,U,.204),ink)
+     ground.q(pos(D,U,.204),pos(D+1,Q,.204),pos(D+1,Q*.76,.204),pos(D,U*.76,.204),ink)
+   }
+   ground.q(pos(s,k*(a+.16),.026),pos(z,k*(b+.16),.026),pos(z,k*(b+.279),.026),pos(s,k*(a+.279),.026),0xe6dcb9)
+ }
+}else if(hill||work||wide(s)>.02||s%12<6)strip(-.071/w,.071/w,.019,.019,hill||wide(s)>.02?0xe9b952:0xfff4d3)
 for(const [entry,exit] of laybys){
  if(s===entry-14)board(p,s,-w-2.5,2.45,3.7,1.3,'P   LAY-BY  ↙','#12519b')
  if(s===exit-42)board(p,s,-leftWidth(s)-2,2.25,3,1.12,'MERGE  ↗','#c95510')
@@ -169,7 +198,7 @@ for(const [entry,exit] of laybys){
 for(let side of [-1,1]){
 w=half(s);r=half(z)
 if(wide(s)>.02&&s%12<6){
-let f=side*(1-.52*wide(s)),g=side*(1-.52*wide(z))
+let f=side*(1-.52*wide(s)+median(s)*.51/w),g=side*(1-.52*wide(z)+median(z)*.51/r)
 ground.q(pos(s,w*f-.075,.021),pos(s,w*f+.075,.021),pos(z,r*g+.075,.021),pos(z,r*g-.075,.021),0xdedcd0)}
 if(side<0&&(bayWidth(s)||bayWidth(z))){
  const a=leftWidth(s),b=leftWidth(z)

@@ -121,6 +121,14 @@ function resolveContact(o,dx,dz,span,limit,dt){
  }
 }
 function resolveEdge(dt){
+ const m=median(s)
+ if(m>0&&x> -m-.961){
+   const lateral=max(0,vy)
+   x=-m-.961;vy=-lateral*.21
+   if(lateral>1.62&&v>2)crash('CENTRE KERB',sat(lateral/10),1,lateral*.73)
+   v=max(0,v-lateral*.33-.09*v*dt)
+   return
+ }
  const side=x<0?-1:1
  const width=side<0?leftWidth:half
  const edge=width(s)-.98
@@ -171,7 +179,9 @@ if(o.kick){
  o.x=clamp(o.x+o.kick*dt,-leftWidth(o.s)+spec.w*.5,half(o.s)-spec.w*.5)
  o.kick*=Math.exp(-dt*2.8)
 }
-o.lateral=(o.x-previousX)/dt
+const island=median(o.s)
+if(island>0)o.x=-o.dir*max(-o.dir*o.x,island+spec.w*.5+.08)
+o.lateral=clamp((o.x-previousX)/dt,-6,6)
 // A stopped leader can consume the full braking distance after a crash.
 if(lead&&abs(lead.x-o.x)<(spec.w+types[lead.id].w)*.5+.15){
  const spacing=(spec.len+types[lead.id].len)*.5+.65

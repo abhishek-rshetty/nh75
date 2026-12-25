@@ -134,7 +134,7 @@ function pursue(dt){
  c.v+=clamp(target-c.v,-17*dt,6.4*dt)
  c.s=min(s-2.5,c.s+c.v*dt)
  const offset=x<0?2.45:-2.45
- c.x=clamp(c.x+clamp(x+offset-c.x,-dt*5,dt*5),-leftWidth(c.s)+1,half(c.s)-1)
+ c.x=clamp(c.x+clamp(x+offset-c.x,-dt*5,dt*5),-leftWidth(c.s)+1,median(c.s)>0?-median(c.s)-1:half(c.s)-1)
  if(gap<8&&abs(c.x-x)<2.1)c.s=min(c.s,s-5)
  c.bust=clamp(c.bust+dt*(gap<11&&v<7&&c.age>3?1:-1.65),0,3)
  c.cool=gap>=55?c.cool+dt:0
@@ -186,12 +186,13 @@ function startEvent(){
 function moveRival(dt){
  const r=rival
  if(r.finished)return
- const width=half(r.s)
+ const width=half(r.s),m=median(r.s)
  const lanes=[laneX(r.s,1,true),-width+1.27,-leftWidth(r.s)+1.35,.5,width-1.3]
  const pace=city?34:ghat?35:37
  let speed=pace,score=-Infinity,target=r.x
  // Predict traffic at each potential overtake. Prefer the left carriageway.
  for(const lane of lanes){
+   if(m>0&&lane> -m-1.03)continue
    let safe=pace
    for(const o of traffic){
      const gap=o.s-r.s
@@ -206,7 +207,7 @@ function moveRival(dt){
  }
  if(ghat&&r.s>A-65&&r.s<B)speed=min(speed,18+max(0,A-r.s)*.22)
  const beforeX=r.x
- r.x=clamp(r.x+(r.kick||0)*dt+clamp(target-r.x,-dt*5,dt*5),-leftWidth(r.s)+1.05,width-1.05)
+ r.x=clamp(r.x+(r.kick||0)*dt+clamp(target-r.x,-dt*5,dt*5),-leftWidth(r.s)+1.05,m>0?-m-1.04:width-1.05)
  r.lateral=(r.x-beforeX)/dt;r.kick=(r.kick||0)*Math.exp(-dt*2.8)
  r.v+=clamp(speed-r.v,-dt*13,dt*(5.9-r.v*.072))
  r.s+=dt*r.v;r.cool-=dt
