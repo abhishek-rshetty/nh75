@@ -108,7 +108,7 @@ function updateProbe(d,l,home){
  reflectionAmount.value=detail===2&&texturesReady?1:0
  if(!reflectionAmount.value){probeReady=false;return}
  const refresh=!probeReady||home!==probeHome
- if(!refresh&&frameIndex++%2)return
+ if(!refresh&&(keys.rear||frameIndex++%2))return
  probe.position.copy(pos(d,l,1.16));probe.updateMatrixWorld(true)
  const shadows=renderer.shadowMap.autoUpdate
  renderer.shadowMap.autoUpdate=false
@@ -153,7 +153,38 @@ function weather(d,l,home){
  }
  rainGeometry.attributes.position.needsUpdate=true
 }
+// Reuse one strip buffer for both rear tyres. Sample by distance to keep
+// marks continuous at different frame rates and across the banked hairpin.
+const scuffs=new Float32Array(2*6*3*120),surfaceGeometry=new T.BufferGeometry()
+surfaceGeometry.setAttribute('position',new T.BufferAttribute(scuffs,3))
+const skidMarks=mesh(scene,surfaceGeometry,flat(0x171617,{
+ transparent:true,opacity:.57,depthWrite:false,side:T.DoubleSide
+}))
+skidMarks.frustumCulled=false;skidMarks.layers.set(1)
+let lastAxle=null,markIndex=0
+function tyreMarks(home){
+ if(home||countdown>0){
+   if(markIndex){scuffs.fill(0);surfaceGeometry.attributes.position.needsUpdate=true}
+   markIndex=0;lastAxle=null;skidMarks.visible=false
+   return
+ }
+ skidMarks.visible=markIndex>0
+ if(rain||v<9||!(sliding||slip>.58||keys.brake&&v>32)){lastAxle=null;return}
+ if(lastAxle&&s-lastAxle.d<.32)return
+ const axle={d:s,l:x-yaw*1.45}
+ if(lastAxle&&s-lastAxle.d<6){
+   let index=(markIndex++%120)*36
+   for(const side of [-1,1]){
+     const point=(at,w)=>pos(at.d-1.45,at.l+side*.88+w,.035)
+     const a=point(lastAxle,-.102),b=point(lastAxle,.102),c=point(axle,.102),e=point(axle,-.102)
+     for(const p of [a,b,c,a,c,e]){p.toArray(scuffs,index);index+=3}
+   }
+   surfaceGeometry.attributes.position.needsUpdate=true
+ }
+ lastAxle=axle
+}
 function renderWet(d,l,home){
+tyreMarks(home)
 let center=pos(d,l),up=new V(-bank(d)*cos(heading(d))+grade(d)*-sin(heading(d)),1,grade(d)*cos(heading(d))-bank(d)*sin(heading(d))).normalize()
 let amount=ease((d-1500)/500)*(1-ease((d-2500)/300))
 mountains.position.copy(cam.position);mountains.position.y-=12+amount*5
@@ -168,9 +199,11 @@ if(prevQuality!==quality){
 renderer.shadowMap.enabled=quality;sun.castShadow=quality
 prevQuality=quality;scene.traverse(o=>{if(o.material)o.material.needsUpdate=true})
 }
-spray.visible=!home&&quality&&v>7&&wet>.18
+const smoke=sliding&&!rain&&wet<=.18
+spray.visible=!home&&quality&&v>7&&(wet>.18||smoke)
 if(spray.visible){
-spray.material.opacity=wet*min(.41,v*.013)
+spray.material.opacity=smoke?.23:wet*min(.38,v*.012)
+spray.material.size=smoke?.69:.36
 for(let i=0;i<132;i++){let u=(elapsed*2.55+rnd(i+6))%1
 sprayData[i*3]=(i%2?1:-1)*(.94+u*(rnd(i+41)-.2)*1.2);sprayData[i*3+1]=.08+u*rnd(i)*.51;sprayData[i*3+2]=1.89+u*2.54}
 sprayGeo.attributes.position.needsUpdate=true}
@@ -189,6 +222,70 @@ renderer.shadowMap.autoUpdate=false
 renderer.setRenderTarget(mirror);renderer.render(scene,mirrorCam);renderer.setRenderTarget(null)
 renderer.shadowMap.autoUpdate=true
 }
-renderer.render(scene,cam)
+presentFrame(home)
 }
 // end of environment module
+
+// One full-screen pass. Keep the car and the vanishing point crisp and
+// only stretch the outer scenery. Performance mode stays on the direct path.
+const filmTarget=new T.WebGLRenderTarget(1,1,{
+ samples:renderer.capabilities.isWebGL2?2:0,
+ colorSpace:T.SRGBColorSpace,depthBuffer:true
+})
+const screenScene=new T.Scene(),screenCam=new T.OrthographicCamera(-1,1,1,-1,0,1)
+const film={
+ frame:{value:filmTarget.texture},speedMix:{value:0},storm:{value:0},
+ texel:{value:new T.Vector2()},focusMix:{value:0}
+}
+const filmMaterial=new T.ShaderMaterial({
+ uniforms:film,depthTest:false,depthWrite:false,
+ vertexShader:`
+ varying vec2 coord;
+ void main(){coord=uv;gl_Position=vec4(position.xy,0.,1.);}`,
+ fragmentShader:`
+ varying vec2 coord;
+ uniform sampler2D frame;
+ uniform float speedMix,storm,focusMix;
+ uniform vec2 texel;
+ void main(){
+   vec2 uv=coord,ray=uv-vec2(.5,.55);
+   float edge=smoothstep(.16,.62,length(ray));
+   float mask=smoothstep(.12,.29,abs(ray.x))+.45*smoothstep(.38,.55,abs(ray.y));
+   vec2 delta=ray*edge*mask*speedMix*.009;
+   vec3 col=texture2D(frame,uv).rgb;
+   if(speedMix>.02){
+     for(int i=1;i<=5;i++) col+=texture2D(frame,uv-delta*float(i)).rgb;
+     col/=6.;
+   }
+   vec3 bloom=vec3(0.);
+   for(int i=0;i<8;i++){
+     float t=float(i)*2.39996;
+     vec2 offset=texel*vec2(cos(t),sin(t))*(3.+float(i)*1.5);
+     vec3 src=texture2D(frame,uv+offset).rgb;
+     bloom+=max(vec3(0.),src-.57);
+   }
+   col+=bloom*.059;
+   float luma=dot(col,vec3(.2126,.7152,.0722));
+   vec3 tint=mix(vec3(1.07,1.01,.88),vec3(.8,.99,1.09),storm);
+   col=mix(vec3(luma),col,mix(.90,.74,storm))*tint;
+   col+=vec3(.003,.006,.01)*(1.-smoothstep(.0,.13,luma));
+   col*=1.-.27*edge;
+   col=mix(col,vec3(luma)*vec3(.64,1.11,1.26),.32*focusMix);
+   gl_FragColor=vec4(col,1.);
+   #include <colorspace_fragment>
+ }`
+})
+mesh(screenScene,new T.PlaneGeometry(2,2),filmMaterial).frustumCulled=false
+function presentFrame(home){
+ if(detail!==2){renderer.render(scene,cam);return}
+ const {width,height}=renderer.domElement
+ filmTarget.setSize(width,height)
+ film.texel.value.set(1/width,1/height)
+ film.speedMix.value=home||focusing||keys.rear?0:sat((v-18)/41)+(boost?.52:0)
+ film.focusMix.value=!home&&focusing?1:0
+ film.storm.value=rain?1:0
+ renderer.setRenderTarget(filmTarget)
+ renderer.render(scene,cam)
+ renderer.setRenderTarget(null)
+ renderer.render(screenScene,screenCam)
+}

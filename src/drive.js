@@ -168,7 +168,7 @@ let rough=gravel(),brake=keys.brake,throttle=(auto||keys.gas)&&!brake,old=v
 boost=!!keys.boost&&energy>.1&&!brake
 const tow=o=>o.dir>0&&o.s-s>types[o.id].len*.5+3&&o.s-s<28&&abs(x-o.x)<1.6
 draft=clamp(draft+dt*(v>12&&(traffic.some(tow)||rival&&tow(rival))?1.8:-3),0,1)
-sliding=!!keys.slide&&v>9&&(keys.left||keys.right)
+sliding=!!keys.slide&&v>9&&!!(keys.left||keys.right)
 let power=brake?-14:boost?8.7:throttle?6.60-.049*v-.00121*v*v:-2.6
 if(sliding)power-=7
 v=clamp(v+(power-9.81*grade(s)-(rough?.87:0))*dt,0,boost?57:max(51.39,v-dt*4))
@@ -187,4 +187,12 @@ resolveEdge(dt)
 acc+=((v-old)/dt-acc)*min(1,dt*7);roll+=(-lateral*.005-roll)*min(1,dt*8)
 yaw+=((sliding?steer*.21:0)+clamp(atan2(vy,max(10,v)),-.235,.235)-yaw)*min(1,dt*9)
 for(let o of sparks)if(o.visible){o.position.addScaledVector(o.userData.speed,dt);o.userData.speed.y-=15*dt;if(hitTime<.32)o.visible=false}
-if(mode==='race'&&s>=(sprint?focusEnd:finish)){finishEvent();if((!chase||chase.escaped)&&(!best||elapsed<best)){best=elapsed;try{localStorage[recordKey]=best}catch{}}state('end')}}
+if(mode==='race'&&s>=(sprint?focusEnd:finish)){
+ finishEvent()
+ if((!chase||chase.escaped)&&(!best||elapsed<best)){
+   best=elapsed
+   try{localStorage[recordKey]=best}catch{}
+ }
+ state('end')
+}
+}

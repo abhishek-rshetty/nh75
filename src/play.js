@@ -1,4 +1,3 @@
-$('sky').hidden=true
 function resize(){
 let w=innerWidth,h=innerHeight
 cam.aspect=w/h;cam.updateProjectionMatrix()
@@ -49,7 +48,8 @@ $('menu').hidden=mode==='race';$('hud').hidden=mode!=='race'
 $('logo').hidden=mode!=='home';$('home').hidden=mode==='home';$('restart').hidden=mode!=='pause'
 $('title').innerText=mode==='pause'?'PAUSED':mode==='end'?(verdict||fmt(elapsed)):'GHAT RUN'
 $('tag').innerText=mode==='end'?(verdict?fmt(elapsed):sprint?'SHIRADI  /  500 M':'FINISH　 /　 MANGALURU'):'BENGALURU　 /　 MANGALURU'
-$('info').innerHTML=mode==='end'?passed+' clean passes　 /　 '+hits+' contacts<br>Best time　'+fmt(best):mode==='pause'?'Shift + steer to slide. Space to boost.<br>Hold F for slow motion. Recharge at speed.':'EV6 AWD　 /　 3.00 KM　 /　 TIME TRIAL<br>'+(best?'Best time　'+fmt(best):(auto?'Auto throttle':'Hold GAS')+'　 •　 Look for blue P signs')
+if(mode==='end')$('info').innerHTML=passed+' passes　 /　 '+closeCalls+' close calls　 /　 '+hits+' contacts<br>Best time　'+fmt(best)
+if(mode==='pause')$('info').innerHTML=desktopControls.matches?'Shift + steer to slide. Space to boost.<br>Hold F for slow motion or R to look behind.':'Hold Slide and steer to drift.<br>Use Focus to slow down time.'
 $('go').innerText=mode==='pause'?'RESUME　→':mode==='end'?'RACE AGAIN　→':'RACE　→'
 if(mode==='end'&&chase)$('info').innerHTML=escapes+' escapes　 /　 '+breaches+' clean gaps<br>'+(chase.escaped?'Patrol lost. Exit reached.':'Pull 55 m clear and hold for 3 seconds.')
 if(mode==='end'&&eventId==='radar')$('info').innerHTML=readings.join('　 +　 ')+'<br>Best total　'+trapBest+' km/h'
@@ -72,9 +72,9 @@ let name=el.dataset.key
 el.onpointerdown=e=>{e.preventDefault();el.setPointerCapture(e.pointerId);pointers[e.pointerId]=name;keys[name]=true;el.classList.add('active')}
 el.onpointerup=el.onpointercancel=el.onlostpointercapture=e=>{delete pointers[e.pointerId];keys[name]=Object.values(pointers).includes(name);el.classList.toggle('active',keys[name])}
 }
-const keymap={ArrowLeft:'left',ArrowRight:'right',ArrowDown:'brake',ArrowUp:'gas',KeyA:'left',KeyD:'right',KeyW:'gas',KeyS:'brake',KeyF:'focus',Space:'boost',ShiftLeft:'slide',ShiftRight:'slide'}
-onkeydown=e=>{if(e.repeat)return;if(e.code==='Enter'&&e.target.tagName==='BUTTON'&&mode!=='race')return;if(keymap[e.code]){e.preventDefault();keys[keymap[e.code]]=true}if(e.code==='Escape')halt();if(e.code==='Enter'&&mode!=='race'){e.preventDefault();begin(mode==='pause')}}
-onkeyup=e=>keys[keymap[e.code]]=false
+const keymap={ArrowLeft:'left',ArrowRight:'right',ArrowDown:'brake',ArrowUp:'gas',KeyA:'left',KeyD:'right',KeyW:'gas',KeyS:'brake',KeyR:'rear',KeyF:'focus',Space:'boost',ShiftLeft:'slide',ShiftRight:'slide'}
+onkeydown=e=>{if(e.repeat)return;if(e.code==='Enter'&&e.target.tagName==='BUTTON'&&mode!=='race'&&e.target.matches(':focus-visible'))return;if(keymap[e.code]&&mode==='race'){e.preventDefault();keys[keymap[e.code]]=true}if(e.code==='Escape')halt();if(e.code==='Enter'&&mode!=='race'){e.preventDefault();begin(mode==='pause')}}
+onkeyup=e=>{if(keymap[e.code])keys[keymap[e.code]]=false}
 function hud(){
 $('hud').classList.toggle('focused',focusing)
 $('reserve').style.width=focusCharge+'%'
@@ -92,11 +92,9 @@ const bay=laybys.find(([a,b])=>s>=a-75&&s<b)
 let hint=''
 if(bay)hint=s<bay[0]?'P  LAY-BY  ↙  '+Math.ceil(bay[0]-s)+' m':x< -half(s)+.3&&s>bay[1]-105?'MERGE RIGHT  ›':s<bay[1]-105?'P  LAY-BY  ↙':''
 $('call').textContent=countdown?'':chase?.bust>0?'ACCELERATE TO ESCAPE':roadWarning()?roadWarning():noticeTime>0?notice:hint?hint:pin?s<A?'HAIRPIN  RIGHT   '+Math.ceil(A-s)+' m':'HAIRPIN  RIGHT   70 KM/H':!auto&&v<1?'HOLD GAS':s>=540&&s<760?(x< -4?'MERGE RIGHT  ›':'LANES MERGE'):s>=760&&s<840?'ROADWORKS':s>2580&&s<2710?'TWO LANES':sliding?'SLIDE':draft>.7?'DRAFT　+ BOOST':boost?'BOOST':''
-let g=$('map').getContext('2d');g.clearRect(0,0,200,200)
-let center=pos(s),a=heading(s),points=[],r=pin?.81:.82
-for(let d=-36;d<160;d+=2){let p=pos(s+d).sub(center);points.push([90+(p.x*cos(a)+p.z*sin(a))*r,135+(p.z*cos(a)-p.x*sin(a))*r])}
-for(let [w,c] of [[14,'#8b999c'],[8,'#e9ede9']]){g.beginPath();for(let p of points)g.lineTo(...p);g.strokeStyle=c;g.lineWidth=w;g.stroke()}
-g.fillStyle='#ff6429';g.beginPath();g.moveTo(90,116);g.lineTo(77,148);g.lineTo(103,148);g.fill()
+$('raceLabel').textContent=events[eventId].name
+drawRadar()
+if(desktopControls.matches)drawDial()
 }
 function draw(){
 let home=mode==='home',d=home?2274:s,l=home?-1.74:x
@@ -107,19 +105,23 @@ let shake=home?0:bump*.11+(gravel()?.014:.003)*min(1,v/20)
 player.body.position.y=shake*sin(d*3.3)
 player.brake.color.set(keys.brake?0xffae80:0xff3525)
 for(let wh of player.wheels){wh.rotation.x=-d/.37;wh.rotation.y=wh.position.z<0?-steer*.27:0}
-let a=heading(d),posCam
+let posCam
+const rear=!home&&!!keys.rear
 if(home){
 posCam=pos(d-6.85,l+3.93,1.87);cam.position.copy(posCam);cam.lookAt(pos(d,l-3.15,1.08));cam.fov=40
+}else if(rear){
+ cam.position.copy(pos(d-2.58,l,1.59))
+ cam.lookAt(pos(d-18,l*.7,1.08))
+ cam.fov=68
 }else{
-let dist=7.35+v*.013
-posCam=pos(d-dist,l*.94,2.77+shake*(Math.random()-.5))
-cam.position.copy(posCam);let target=pos(d+10,l*.92+yaw*2,1.12)
-target.y-=grade(d)*3.8;cam.lookAt(target);cam.rotateZ(-roll*.41+shake*.29*sin(elapsed*72));cam.fov=mix(cam.fov<49?52:cam.fov,51+v*.148+(boost?3.4:0)-(focusing?5:0),.18)
+let dist=7.18+v*.012+(boost?.38:0)
+posCam=pos(d-dist,l*.97-yaw*.92,2.42+abs(curv(d))*9+shake*(Math.random()-.5))
+cam.position.copy(posCam);let target=pos(d+12,l*.94+yaw*2.6,1.07)
+target.y-=grade(d)*3.8;cam.lookAt(target);cam.rotateZ(-roll*.58+shake*.29*sin(elapsed*72));cam.fov=mix(cam.fov<49?52:cam.fov,50+v*.19+(boost?5.4:0)-(focusing?5:0),.18)
 }
 cam.updateProjectionMatrix()
-$('sky').style.objectPosition=clamp(44+a*14,0,100)+'% '+(42-grade(d)*22)+'%'
 let counts=types.map(()=>0)
-let active=home?[{s:d+34,id:2,dir:-1,x:2}]:traffic.filter(o=>o.s>d-2-types[o.id].len*.5&&o.s<d+(quality?305:196))
+let active=home?[{s:d+34,id:2,dir:-1,x:2}]:traffic.filter(o=>o.s>d-(rear?88:2)-types[o.id].len*.5&&o.s<d+(rear?3:quality?305:196))
 for(let o of active){let n=counts[o.id]++,b=pool[o.id];if(!b[n])b.push(trafficModel(o.id));let m=b[n];m.visible=true;align(m,o.s,o.x,o.dir<0)}
 pool.forEach((b,i)=>{for(let j=counts[i];j<b.length;j++)b[j].visible=false})
 drawEvent(home)
@@ -134,7 +136,7 @@ if(mode==='race'&&dt>.046&&++slow===55){
 let ratio=renderer.getPixelRatio();if(innerWidth*ratio>1050)renderer.setPixelRatio(1040/innerWidth)}
 lastTime=now
 if(mode==='race'){
-if(innerWidth<innerHeight)halt()
+if(innerWidth/innerHeight<=1.3)halt()
 while(dt>0&&mode==='race'){advance(min(dt,1/100));dt-=1/100}
 dirty=true;updateAudio()}
 if(dirty){draw();dirty=false}

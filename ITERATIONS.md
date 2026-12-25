@@ -1,6 +1,21 @@
 # NH75 · Ten browser iterations
 
-Reference: [Most Wanted (2005) game manual](https://www.videogamemanual.com/xbox360/Need%20for%20Speed-%20Most%20Wanted%20%282005%29.pdf). Comparisons use the documented mechanics and the preceding playable build. Checks use the embedded game in Chrome, including controlled simulation steps. The setting, artwork and code stay specific to NH75.
+The gameplay reference was the [Most Wanted (2005) game manual](https://www.videogamemanual.com/xbox360/Need%20for%20Speed-%20Most%20Wanted%20%282005%29.pdf). Comparisons use the documented mechanics and the preceding playable build. Checks use the embedded game in Chrome, including controlled simulation steps. The visual reference was [a chase from the 2005 game](https://www.waivio.com/%40pravesh0/record-470-million-police-bounty). These are qualitative comparisons. No executable, artwork, audio or scene from the reference game is bundled.
+
+| Pass | Reference point | What the previous build lacked |
+| --- | --- | --- |
+| 1 | Countdown and launch | The stopwatch ran before the driver could prepare. |
+| 2 | Head-to-head sprint | No visible opponent or position feedback. |
+| 3 | Handbrake and boost tactics | Few reasons to follow a slipstream or take a tight line. |
+| 4 | Speed-trap event | Only time or finishing order mattered. |
+| 5 | Police pursuit | No pressure from behind or arrest timer. |
+| 6 | Escalating roadblocks | One early escape removed all subsequent pressure. |
+| 7 | Slow-motion precision steering | No time reserve for a last-second manoeuvre. |
+| 8 | Showroom-style vehicle detail | Flat paint, weak glass reflections and indistinct wheels. |
+| 9 | Highway depth and golden-hour highlights | Repeated vegetation, sparse shoulders and limited weather variation. |
+| 10 | Low chase view, peripheral blur and analogue gauges | Large controls obstructed the scene even on keyboard. |
+
+The route remains a linear 3 km highway with assisted steering. Patrol and rival decisions use distance along this road. They do not simulate a free-roaming city or full rigid-body vehicle physics. The mobile checks emulate touch in Chrome. Device-specific frame rates and Safari performance still need hardware testing.
 
 ### 1. Stage events and reward a timed launch
 
@@ -37,3 +52,7 @@ Compared the menu and 110 m chase view to the glossy car presentation in Most Wa
 ### 9. Rebuild verges and road lighting for sunset and monsoon
 
 Compared matching Kunigal, Hassan and Shiradi frames. Empty verges and uniformly dry surfaces lacked the depth and highlights of a cinematic highway race. Added layered cover, road studs, tyre wear, dimensional cones and piers, longer shadows, plus optional rain, mist, spray and wet reflections. Verified wet and dry Quality renders and removed flat grey roadwork strips. Weather is visual and audible so the time trials stay comparable.
+
+### 10. Frame the chase and clear the road ahead
+
+The old high camera and mobile overlay obscured the road on desktop. Lowered the camera, added rear view, peripheral motion blur, highlight glow, weather-specific colour grading, skid marks, tyre smoke and patrol light spill. Added an analogue speed dial, moving traffic map and separate touch layout. Tested all five finishes using controlled steps, a clear-road Escape run, arrest, pause, restart, Focus, real-time keyboard input, touch press and release, three graphics tiers and offline startup in Chrome.
