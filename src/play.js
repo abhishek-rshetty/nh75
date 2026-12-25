@@ -168,7 +168,7 @@ target.y-=grade(d)*3.8;cam.lookAt(target);cam.rotateZ(-roll*.58+shake*.29*sin(el
 cam.updateProjectionMatrix()
 let counts=types.map(()=>0)
 let active=home?[{s:d+34,id:2,dir:-1,x:2}]:traffic.filter(o=>o.s>d-(rear?88:2)-types[o.id].len*.5&&o.s<d+(rear?3:quality?305:196))
-for(let o of active){let n=counts[o.id]++,b=pool[o.id];if(!b[n])b.push(trafficModel(o.id));let m=b[n];m.visible=true;align(m,o.s,o.x,o.dir<0)}
+for(let o of active){let n=counts[o.id]++,b=pool[o.id];if(!b[n])b.push(trafficModel(o.id));let m=b[n];m.visible=true;align(m,o.s,o.x,o.dir<0);rollWheels(m,o.s*o.dir)}
 pool.forEach((b,i)=>{for(let j=counts[i];j<b.length;j++)b[j].visible=false})
 drawEvent(home)
 renderWet(d,l,home)

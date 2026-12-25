@@ -30,28 +30,13 @@ const traps=cameras.map((d,i)=>gantry(d,'RADAR   /   0'+(i+1),'#ffb740'))
 const arches=[finish,focusEnd].map(d=>gantry(d,'FINISH','#fff1d0'))
 let rival=null,verdict=''
 function raceCar(col){
- const car=trafficModel(3)
- const body=car.children.find(o=>o.material?.color.getHex()===types[3].col).material
- body.color.setHex(col)
- body.roughness=.2;body.metalness=.47
- const tag=texture(256,64,c=>{
-   c.fillStyle='#15181c';c.fillRect(0,0,256,64)
-   c.fillStyle='#fff3d9';c.font='bold italic 45px Arial';c.textAlign='center'
-   c.fillText(col===0x00acc2?(ghat?'TARA':city?'DEV':'RIA'):'PATROL',128,48)
- })
- mesh(car,new T.PlaneGeometry(.62,.158),flat(0xffffff,{map:tag})).position.set(0,.525,2.42)
- box(car,black,0,.32,2.32,1.72,.18,.12)
- box(car,black,0,.38,-2.31,1.82,.09,.2)
- box(car,black,0,.68,-2.34,1.25,.28,.07)
- for(const side of [-1,1]){
-   box(car,black,side*.998,.33,0,.064,.12,2.69)
-   box(car,black,side*.859,1.48,1.975,.044,.2,.5)
-   box(car,red,side*.667,.816,2.412,.44,.037,.022)
-   box(car,led,side*.62,.94,-2.39,.48,.049,.04)
+ const race=col===0x00acc2
+ const {car,body}=compactVehicle(3,col,race?(ghat?'TARA':city?'DEV':'RIA'):'PATROL')
+ scene.add(car)
+ if(race){
+   for(const side of [-1,1])box(car,black,side*.65,1.28,2.12,.048,.32,.101)
+   box(car,graphite,0,1.45,2.12,1.88,.063,.29)
  }
- for(const side of [-1,1])box(car,black,side*.68,1.24,1.99,.06,.38,.14)
- box(car,black,0,1.46,1.99,2.04,.08,.4)
- box(car,flat(0xffeeaf),0,1.43,2.201,1.94,.046,.03)
  return {car,body}
 }
 const challenger=raceCar(0x00acc2)
@@ -106,16 +91,16 @@ const policeSign=texture(256,64,c=>{
  c.fillStyle='#fff';c.textAlign='center';c.font='italic bold 52px Arial';c.fillText('PATROL',128,51)
 })
 const badge=mesh(patrol.car,new T.PlaneGeometry(.99,.25),flat(0xffffff,{map:policeSign}))
-badge.position.set(0,.68,-2.387);badge.rotation.y=pi
+badge.position.set(0,.68,-2.49);badge.rotation.y=pi
 const wash=mesh(scene,new T.PlaneGeometry(7.2,8.4),flat(0x277aff,{
  transparent:true,blending:T.AdditiveBlending,depthWrite:false,map:shadow.map
 }))
 wash.layers.set(1)
 const lights=[flat(0xff1542),flat(0x257fff)]
-box(patrol.car,black,0,1.65,0,1.38,.1,.34)
+box(patrol.car,black,0,1.695,0,1.38,.1,.34)
 for(const [i,side] of [-1,1].entries()){
- box(patrol.car,lights[i],side*.37,1.77,0,.64,.17,.29)
- box(patrol.car,lights[i],side*.56,.73,-2.4,.12,.075,.07)
+ box(patrol.car,lights[i],side*.37,1.805,0,.64,.17,.29)
+ box(patrol.car,lights[i],side*.56,.73,-2.489,.12,.075,.07)
  box(patrol.car,black,side*.964,.77,0,.026,.34,3.35)
 }
 function dispatch(){
@@ -247,12 +232,12 @@ function drawEvent(home){
    wash.material.opacity=.49*sat(1-chaseGap()/16)
    align(wash,chase.s+2.2,chase.x)
    wash.rotateX(-pi/2)
-   align(patrol.car,chase.s,chase.x)
+   align(patrol.car,chase.s,chase.x);rollWheels(patrol.car,chase.s)
    lights.forEach((m,i)=>m.color.setHex(Math.floor(elapsed*6)%2===i?(i?0x39adff:0xff1740):0x191828))
  }
  const car=challenger.car
  car.visible=!!rival&&!home&&rival.s>s-(keys.rear?100:5)&&rival.s<s+230
- if(car.visible)align(car,rival.s,rival.x)
+ if(car.visible){align(car,rival.s,rival.x);rollWheels(car,rival.s)}
 }
 function eventHud(){
  if(eventId==='tour')return tourProgress()

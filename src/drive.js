@@ -43,8 +43,8 @@ function reset(){
 focusCharge=100;focusing=focusLock=false;driftMeters=driftTotal=0;driftClean=true;draft=closeCalls=0;sliding=false;countdown=2.4;launchTime=0;launchHeld=perfect=false
 s=v=vy=elapsed=steer=acc=roll=bump=hits=passed=slip=hitTime=noticeTime=yaw=0;x=laneX(0,1,false);energy=50;boost=false;notice='';traffic=[];keys={};pointers={}
 for(let i=0;i<65;i++){
-let dir=i<19?1:-1,j=i<19?i:i-19,z=dir===1?154+j*165:130+j*167+45*sin(j*13),id=dir===1?[5,3,2,1,5,3,0,5,1,2,3,5,0,1,4,3,2,1,0][j]:[1,2,3,0,5,1,3][j%7]
-traffic.push({s:z,id,dir,v:types[id].speed,x:laneX(z,dir,id===1||id===3),fast:id===1||id===3,change:false,passed:false,cool:0})}
+let dir=i<19?1:-1,j=i<19?i:i-19,z=dir===1?154+j*165:130+j*167+45*sin(j*13),id=dir===1?[5,6,2,1,5,3,0,5,1,2,6,5,0,1,4,3,2,1,0][j]:[1,2,3,0,5,6,3][j%7]
+traffic.push({s:z,id,dir,v:types[id].speed,x:laneX(z,dir,!!types[id].style),fast:!!types[id].style,change:false,passed:false,cool:0})}
 for(let o of sparks)o.visible=false}
 reset()
 function gravel(){return ghat&&s>800&&s<1500&&x> -half(s)||x< -leftWidth(s)+.62||x>half(s)-.62}
