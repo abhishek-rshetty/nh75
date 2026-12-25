@@ -21,3 +21,7 @@ Duel still made finishing first the only objective besides time. Radar borrows t
 ### 5. Run from a patrol with heat and cooldown
 
 Radar had no consequence for slowing down. Escape introduces a pursuing cruiser, proximity siren, escalating speed, a recoverable arrest meter and a three-second cooldown beyond 54 m. Verified that waiting led to arrest and a sustained clear-road run escaped. It was too easy to clear the entire chase early.
+
+### 6. Bring patrols back and break through roadblocks
+
+The first pursuit could end on the opening straight. A new patrol can now enter at each kilometre, with escalating heat and three signposted roadblocks. Verified the first clean gap scored just once, the second patrol entered at heat two, and a panel strike reduced speed and counted as contact.

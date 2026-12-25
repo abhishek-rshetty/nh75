@@ -17,7 +17,7 @@ $('haptics').innerText='HAPTICS '+(haptic?'ON':'OFF')
 }
 const events={
  duel:{name:'DUEL',distance:'3.00 KM',goal:'Beat Tara to the valley exit.'},
- escape:{name:'ESCAPE',distance:'3.00 KM',goal:'Open a 55 m gap for 3 s before the exit.'},
+ escape:{name:'ESCAPE',distance:'3.00 KM',goal:'Three sectors. Lose the last patrol by 55 m for 3 s.'},
  radar:{name:'RADAR',distance:'3.00 KM',goal:'Maximise your combined speed at five cameras.'},
  trial:{name:'TIME TRIAL',distance:'3.00 KM',goal:'Beat your best time to Mangaluru.'},
  short:{name:'SHIRADI',distance:'500 M',goal:'Brake for the downhill hairpin.'}
@@ -45,7 +45,7 @@ $('title').innerText=mode==='pause'?'PAUSED':mode==='end'?(verdict||fmt(elapsed)
 $('tag').innerText=mode==='end'?(verdict?fmt(elapsed):sprint?'SHIRADI  /  500 M':'FINISH　 /　 MANGALURU'):'BENGALURU　 /　 MANGALURU'
 $('info').innerHTML=mode==='end'?passed+' clean passes　 /　 '+hits+' contacts<br>Best time　'+fmt(best):mode==='pause'?'Shift + steer to slide. Space to boost.<br>Draft behind traffic to recharge.':'EV6 AWD　 /　 3.00 KM　 /　 TIME TRIAL<br>'+(best?'Best time　'+fmt(best):(auto?'Auto throttle':'Hold GAS')+'　 •　 Look for blue P signs')
 $('go').innerText=mode==='pause'?'RESUME　→':mode==='end'?'RACE AGAIN　→':'RACE　→'
-if(mode==='end'&&chase)$('info').innerHTML='Heat '+chase.heat+'　 /　 '+Math.round(s)+' m covered<br>'+(chase.escaped?'Patrol lost. Exit reached.':'Pull 55 m clear and hold for 3 seconds.')
+if(mode==='end'&&chase)$('info').innerHTML=escapes+' escapes　 /　 '+breaches+' clean gaps<br>'+(chase.escaped?'Patrol lost. Exit reached.':'Pull 55 m clear and hold for 3 seconds.')
 if(mode==='end'&&eventId==='radar')$('info').innerHTML=readings.join('　 +　 ')+'<br>Best total　'+trapBest+' km/h'
 if(mode==='home')choose(eventId)
 settings();updateAudio();dirty=true
@@ -83,7 +83,7 @@ let pin=s>A-200&&s<B
 const bay=laybys.find(([a,b])=>s>=a-75&&s<b)
 let hint=''
 if(bay)hint=s<bay[0]?'P  LAY-BY  ↙  '+Math.ceil(bay[0]-s)+' m':x< -half(s)+.3&&s>bay[1]-105?'MERGE RIGHT  ›':s<bay[1]-105?'P  LAY-BY  ↙':''
-$('call').textContent=countdown?'':chase?.bust>0?'ACCELERATE TO ESCAPE':noticeTime>0?notice:hint?hint:pin?s<A?'HAIRPIN  RIGHT   '+Math.ceil(A-s)+' m':'HAIRPIN  RIGHT   70 KM/H':!auto&&v<1?'HOLD GAS':s>=540&&s<760?(x< -4?'MERGE RIGHT  ›':'LANES MERGE'):s>=760&&s<840?'ROADWORKS':s>2580&&s<2710?'TWO LANES':sliding?'SLIDE':draft>.7?'DRAFT　+ BOOST':boost?'BOOST':''
+$('call').textContent=countdown?'':chase?.bust>0?'ACCELERATE TO ESCAPE':roadWarning()?roadWarning():noticeTime>0?notice:hint?hint:pin?s<A?'HAIRPIN  RIGHT   '+Math.ceil(A-s)+' m':'HAIRPIN  RIGHT   70 KM/H':!auto&&v<1?'HOLD GAS':s>=540&&s<760?(x< -4?'MERGE RIGHT  ›':'LANES MERGE'):s>=760&&s<840?'ROADWORKS':s>2580&&s<2710?'TWO LANES':sliding?'SLIDE':draft>.7?'DRAFT　+ BOOST':boost?'BOOST':''
 let g=$('map').getContext('2d');g.clearRect(0,0,200,200)
 let center=pos(s),a=heading(s),points=[],r=pin?.81:.82
 for(let d=-36;d<160;d+=2){let p=pos(s+d).sub(center);points.push([90+(p.x*cos(a)+p.z*sin(a))*r,135+(p.z*cos(a)-p.x*sin(a))*r])}

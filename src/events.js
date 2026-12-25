@@ -38,6 +38,49 @@ function raceCar(col){
  return {car,body}
 }
 const challenger=raceCar(0x00acc2)
+// Each sector has a breakaway barricade. The striped panel marks the closed lane.
+const blocks=[570,1450,2610].map((d,i)=>{
+ const g=new T.Group(),side=i===1?1:-1
+ scene.add(g);align(g,d,0)
+ const width=side<0?leftWidth(d):half(d)
+ const panel=texture(512,96,c=>{
+   c.fillStyle='#fff3d2';c.fillRect(0,0,512,96)
+   c.fillStyle='#df3317'
+   for(let x=-64;x<560;x+=96){
+     c.beginPath();c.moveTo(x,0);c.lineTo(x+44,0);c.lineTo(x+104,96);c.lineTo(x+60,96);c.fill()
+   }
+ })
+ const m=flat(0xffffff,{map:panel})
+ for(let j=0;j<2;j++){
+   const center=side*(j+.5)*width/2
+   for(const sign of [-1,1]){
+     const l=center+sign*width*.19
+     box(g,black,l,.62,0,.11,1.24,.22)
+     box(g,amber,l,1.28,0,.19,.19,.19)
+   }
+   box(g,m,center,.88,0,width*.49,.59,.16)
+ }
+ return {d,side,g,cleared:false}
+})
+let sector=0,escapes=0,breaches=0
+function blockade(){
+ const b=blocks[sector]
+ if(!b||b.cleared||s<b.d-2.35)return
+ b.cleared=true
+ if(x*b.side>-.98){
+   v*=.42;chase.s=max(chase.s,s-12);chase.cool=0
+   crash('BARRICADE',.68,b.side)
+ }else{
+   breaches++;chase.s-=32;energy=min(100,energy+18)
+   alertRoad('GAP FOUND　+18 BOOST',1.25)
+ }
+}
+function roadWarning(){
+ if(!chase)return ''
+ const b=blocks[sector]
+ if(!b.cleared&&b.d-s<185)return b.side<0?'BLOCK　 /　 KEEP RIGHT　›':'‹　 BLOCK　 /　 KEEP LEFT'
+ return ''
+}
 let chase=null
 const patrol=raceCar(0xf1eee6)
 const lights=[flat(0xff1542),flat(0x257fff)]
@@ -51,10 +94,15 @@ function dispatch(){
 }
 function chaseGap(){return s-chase.s}
 function pursue(dt){
+ if(sector<2&&s>=(sector+1)*1000){
+   sector++
+   if(chase.escaped){dispatch();alertRoad('NEW PATROL　 /　 SECTOR '+(sector+1),1.6)}
+ }
+ blockade()
  const c=chase
  if(c.escaped)return
  c.age+=dt
- c.heat=min(3,1+Math.floor(c.age/15))
+ c.heat=min(3,1+sector+Math.floor(c.age/15))
  const gap=chaseGap(),limit=29+c.heat*2.4
  const target=clamp(v+(gap-4)*.55,0,limit)
  c.v+=clamp(target-c.v,-17*dt,6.4*dt)
@@ -65,19 +113,21 @@ function pursue(dt){
  c.bust=clamp(c.bust+dt*(gap<11&&v<7&&c.age>3?1:-1.65),0,3)
  c.cool=gap>54?c.cool+dt:0
  if(c.cool>=3){
-   c.escaped=true;alertRoad('ESCAPED　 /　 REACH THE EXIT',2)
+   c.escaped=true;escapes++;alertRoad(sector===2?'ESCAPED　 /　 REACH THE EXIT':'PATROL LOST　 /　 +1 ESCAPE',2)
  }else if(c.bust>=3){
    verdict='BUSTED';state('end')
  }
 }
 function policeHud(){
- if(chase.escaped)return 'CLEAR　 /　 REACH THE EXIT'
+ if(chase.escaped)return sector===2?'CLEAR　 /　 REACH THE EXIT':'CLEAR　 /　 PATROL IN '+Math.ceil((sector+1)*1000-s)+' M'
  if(chase.bust>0)return 'BUSTED　'+Math.floor(chase.bust*100/3)+'%'
  if(chase.cool>0)return 'ESCAPING　'+Math.ceil(3-chase.cool)+' S'
  return 'HEAT '+chase.heat+'　 /　 PATROL '+Math.round(chaseGap())+' M'
 }
 function startEvent(){
  verdict='';readings=[];chase=null
+ sector=escapes=breaches=0
+ for(const b of blocks)b.cleared=false
  if(eventId==='escape')dispatch()
  rival=eventId==='duel'?{s:3,x:laneX(0,1,true),v:0,dir:1,id:3,cool:0,finished:0}:null
 }
@@ -129,6 +179,7 @@ function finishEvent(){
  if(rival)verdict=rival.finished?'RIVAL WINS':'VICTORY'
 }
 function drawEvent(home){
+ for(const b of blocks)b.g.visible=!home&&!!chase&&!b.cleared&&abs(b.d-s)<240
  traps.forEach((g,i)=>g.visible=!home&&eventId==='radar'&&abs(cameras[i]-s)<260)
  arches.forEach((g,i)=>g.visible=!home&&i===Number(sprint)&&(sprint?focusEnd:finish)-s<260)
  patrol.car.visible=!!chase&&!home&&!chase.escaped&&chaseGap()<12

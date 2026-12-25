@@ -930,6 +930,49 @@ function raceCar(col){
  return {car,body}
 }
 const challenger=raceCar(0x00acc2)
+// Each sector has a breakaway barricade. The striped panel marks the closed lane.
+const blocks=[570,1450,2610].map((d,i)=>{
+ const g=new T.Group(),side=i===1?1:-1
+ scene.add(g);align(g,d,0)
+ const width=side<0?leftWidth(d):half(d)
+ const panel=texture(512,96,c=>{
+   c.fillStyle='#fff3d2';c.fillRect(0,0,512,96)
+   c.fillStyle='#df3317'
+   for(let x=-64;x<560;x+=96){
+     c.beginPath();c.moveTo(x,0);c.lineTo(x+44,0);c.lineTo(x+104,96);c.lineTo(x+60,96);c.fill()
+   }
+ })
+ const m=flat(0xffffff,{map:panel})
+ for(let j=0;j<2;j++){
+   const center=side*(j+.5)*width/2
+   for(const sign of [-1,1]){
+     const l=center+sign*width*.19
+     box(g,black,l,.62,0,.11,1.24,.22)
+     box(g,amber,l,1.28,0,.19,.19,.19)
+   }
+   box(g,m,center,.88,0,width*.49,.59,.16)
+ }
+ return {d,side,g,cleared:false}
+})
+let sector=0,escapes=0,breaches=0
+function blockade(){
+ const b=blocks[sector]
+ if(!b||b.cleared||s<b.d-2.35)return
+ b.cleared=true
+ if(x*b.side>-.98){
+   v*=.42;chase.s=max(chase.s,s-12);chase.cool=0
+   crash('BARRICADE',.68,b.side)
+ }else{
+   breaches++;chase.s-=32;energy=min(100,energy+18)
+   alertRoad('GAP FOUND　+18 BOOST',1.25)
+ }
+}
+function roadWarning(){
+ if(!chase)return ''
+ const b=blocks[sector]
+ if(!b.cleared&&b.d-s<185)return b.side<0?'BLOCK　 /　 KEEP RIGHT　›':'‹　 BLOCK　 /　 KEEP LEFT'
+ return ''
+}
 let chase=null
 const patrol=raceCar(0xf1eee6)
 const lights=[flat(0xff1542),flat(0x257fff)]
@@ -943,10 +986,15 @@ function dispatch(){
 }
 function chaseGap(){return s-chase.s}
 function pursue(dt){
+ if(sector<2&&s>=(sector+1)*1000){
+   sector++
+   if(chase.escaped){dispatch();alertRoad('NEW PATROL　 /　 SECTOR '+(sector+1),1.6)}
+ }
+ blockade()
  const c=chase
  if(c.escaped)return
  c.age+=dt
- c.heat=min(3,1+Math.floor(c.age/15))
+ c.heat=min(3,1+sector+Math.floor(c.age/15))
  const gap=chaseGap(),limit=29+c.heat*2.4
  const target=clamp(v+(gap-4)*.55,0,limit)
  c.v+=clamp(target-c.v,-17*dt,6.4*dt)
@@ -957,19 +1005,21 @@ function pursue(dt){
  c.bust=clamp(c.bust+dt*(gap<11&&v<7&&c.age>3?1:-1.65),0,3)
  c.cool=gap>54?c.cool+dt:0
  if(c.cool>=3){
-   c.escaped=true;alertRoad('ESCAPED　 /　 REACH THE EXIT',2)
+   c.escaped=true;escapes++;alertRoad(sector===2?'ESCAPED　 /　 REACH THE EXIT':'PATROL LOST　 /　 +1 ESCAPE',2)
  }else if(c.bust>=3){
    verdict='BUSTED';state('end')
  }
 }
 function policeHud(){
- if(chase.escaped)return 'CLEAR　 /　 REACH THE EXIT'
+ if(chase.escaped)return sector===2?'CLEAR　 /　 REACH THE EXIT':'CLEAR　 /　 PATROL IN '+Math.ceil((sector+1)*1000-s)+' M'
  if(chase.bust>0)return 'BUSTED　'+Math.floor(chase.bust*100/3)+'%'
  if(chase.cool>0)return 'ESCAPING　'+Math.ceil(3-chase.cool)+' S'
  return 'HEAT '+chase.heat+'　 /　 PATROL '+Math.round(chaseGap())+' M'
 }
 function startEvent(){
  verdict='';readings=[];chase=null
+ sector=escapes=breaches=0
+ for(const b of blocks)b.cleared=false
  if(eventId==='escape')dispatch()
  rival=eventId==='duel'?{s:3,x:laneX(0,1,true),v:0,dir:1,id:3,cool:0,finished:0}:null
 }
@@ -1021,6 +1071,7 @@ function finishEvent(){
  if(rival)verdict=rival.finished?'RIVAL WINS':'VICTORY'
 }
 function drawEvent(home){
+ for(const b of blocks)b.g.visible=!home&&!!chase&&!b.cleared&&abs(b.d-s)<240
  traps.forEach((g,i)=>g.visible=!home&&eventId==='radar'&&abs(cameras[i]-s)<260)
  arches.forEach((g,i)=>g.visible=!home&&i===Number(sprint)&&(sprint?focusEnd:finish)-s<260)
  patrol.car.visible=!!chase&&!home&&!chase.escaped&&chaseGap()<12
@@ -1058,7 +1109,7 @@ $('haptics').innerText='HAPTICS '+(haptic?'ON':'OFF')
 }
 const events={
  duel:{name:'DUEL',distance:'3.00 KM',goal:'Beat Tara to the valley exit.'},
- escape:{name:'ESCAPE',distance:'3.00 KM',goal:'Open a 55 m gap for 3 s before the exit.'},
+ escape:{name:'ESCAPE',distance:'3.00 KM',goal:'Three sectors. Lose the last patrol by 55 m for 3 s.'},
  radar:{name:'RADAR',distance:'3.00 KM',goal:'Maximise your combined speed at five cameras.'},
  trial:{name:'TIME TRIAL',distance:'3.00 KM',goal:'Beat your best time to Mangaluru.'},
  short:{name:'SHIRADI',distance:'500 M',goal:'Brake for the downhill hairpin.'}
@@ -1086,7 +1137,7 @@ $('title').innerText=mode==='pause'?'PAUSED':mode==='end'?(verdict||fmt(elapsed)
 $('tag').innerText=mode==='end'?(verdict?fmt(elapsed):sprint?'SHIRADI  /  500 M':'FINISH　 /　 MANGALURU'):'BENGALURU　 /　 MANGALURU'
 $('info').innerHTML=mode==='end'?passed+' clean passes　 /　 '+hits+' contacts<br>Best time　'+fmt(best):mode==='pause'?'Shift + steer to slide. Space to boost.<br>Draft behind traffic to recharge.':'EV6 AWD　 /　 3.00 KM　 /　 TIME TRIAL<br>'+(best?'Best time　'+fmt(best):(auto?'Auto throttle':'Hold GAS')+'　 •　 Look for blue P signs')
 $('go').innerText=mode==='pause'?'RESUME　→':mode==='end'?'RACE AGAIN　→':'RACE　→'
-if(mode==='end'&&chase)$('info').innerHTML='Heat '+chase.heat+'　 /　 '+Math.round(s)+' m covered<br>'+(chase.escaped?'Patrol lost. Exit reached.':'Pull 55 m clear and hold for 3 seconds.')
+if(mode==='end'&&chase)$('info').innerHTML=escapes+' escapes　 /　 '+breaches+' clean gaps<br>'+(chase.escaped?'Patrol lost. Exit reached.':'Pull 55 m clear and hold for 3 seconds.')
 if(mode==='end'&&eventId==='radar')$('info').innerHTML=readings.join('　 +　 ')+'<br>Best total　'+trapBest+' km/h'
 if(mode==='home')choose(eventId)
 settings();updateAudio();dirty=true
@@ -1124,7 +1175,7 @@ let pin=s>A-200&&s<B
 const bay=laybys.find(([a,b])=>s>=a-75&&s<b)
 let hint=''
 if(bay)hint=s<bay[0]?'P  LAY-BY  ↙  '+Math.ceil(bay[0]-s)+' m':x< -half(s)+.3&&s>bay[1]-105?'MERGE RIGHT  ›':s<bay[1]-105?'P  LAY-BY  ↙':''
-$('call').textContent=countdown?'':chase?.bust>0?'ACCELERATE TO ESCAPE':noticeTime>0?notice:hint?hint:pin?s<A?'HAIRPIN  RIGHT   '+Math.ceil(A-s)+' m':'HAIRPIN  RIGHT   70 KM/H':!auto&&v<1?'HOLD GAS':s>=540&&s<760?(x< -4?'MERGE RIGHT  ›':'LANES MERGE'):s>=760&&s<840?'ROADWORKS':s>2580&&s<2710?'TWO LANES':sliding?'SLIDE':draft>.7?'DRAFT　+ BOOST':boost?'BOOST':''
+$('call').textContent=countdown?'':chase?.bust>0?'ACCELERATE TO ESCAPE':roadWarning()?roadWarning():noticeTime>0?notice:hint?hint:pin?s<A?'HAIRPIN  RIGHT   '+Math.ceil(A-s)+' m':'HAIRPIN  RIGHT   70 KM/H':!auto&&v<1?'HOLD GAS':s>=540&&s<760?(x< -4?'MERGE RIGHT  ›':'LANES MERGE'):s>=760&&s<840?'ROADWORKS':s>2580&&s<2710?'TWO LANES':sliding?'SLIDE':draft>.7?'DRAFT　+ BOOST':boost?'BOOST':''
 let g=$('map').getContext('2d');g.clearRect(0,0,200,200)
 let center=pos(s),a=heading(s),points=[],r=pin?.81:.82
 for(let d=-36;d<160;d+=2){let p=pos(s+d).sub(center);points.push([90+(p.x*cos(a)+p.z*sin(a))*r,135+(p.z*cos(a)-p.x*sin(a))*r])}
