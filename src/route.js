@@ -45,7 +45,9 @@ function isCrossing(d){return ghat&&bridgeSpans.some(([a,b])=>d>=a&&d<b)}
 function dryCountry(d){
  return ghat&&(d<674||d>4510&&d<5130||d>7550&&d<8430)
 }
+const busStops=ghat?[332,1186,2824,4754,8024].filter(d=>d<finish):[]
 function clearVerge(d,side){
+ if(side<0&&busStops.some(z=>abs(d-z)<12))return true
  return (side<0?[108,256,418,651,741,1650,2724]:[1803]).some(z=>d>z-22&&d<z+6)
 }
 function wide(s){if(!ghat)return 1
@@ -72,7 +74,7 @@ function returnToLeft(d){
  return 0
 }
 function half(s){if(district==='port')return 7.85;if(city)return 8.7;return 4.52+.34*ease((s-1460)/135)+3.97*wide(s)}
-const laybys=!ghat?[]:[[170,400],[1060,1310],[1600,1850],[2710,2950]]
+const laybys=!ghat?[]:[[170,400],[1060,1310],[1600,1850],[2710,2950],[4610,4880],[7880,8150]].filter(([start])=>start<extent)
 function bayWidth(d){
  for(const [start,end] of laybys)
    if(d>start&&d<end)return 4.2*ease(min(d-start,end-d)/42)

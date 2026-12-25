@@ -233,6 +233,7 @@ for(let o of active){
 pool.forEach((b,i)=>{for(let j=counts[i];j<b.length;j++)b[j].visible=false})
 steam(home)
 showHighway(d)
+if(ghat)showShelters(d)
 drawEvent(home)
 renderWet(d,l,home)
 collectMoments()

@@ -152,6 +152,14 @@ function chooseLane(o,desired,dt){
      lead=b;gap=distance
    }
  }
+ if(o.id===2&&o.dir===1){
+   const plan=busPlan(o,home,desired,dt)
+   if(plan){
+     if(lead)plan.desired=min(plan.desired,max(0,lead.v+(gap-(spec.len+types[lead.id].len)*.5-4-o.v*.7)*.75))
+     if(s>o.s&&s-o.s<56&&abs(o.x-x)<2.5)plan.desired=min(plan.desired,max(0,v+(s-o.s-11-o.v*.9)*.8))
+     return {...plan,lead}
+   }
+ }
  const user=(s-o.s)*o.dir
  const behind=o.dir===1&&user>0&&user<62&&abs(x-o.x)<spec.w*.5+1.28
  // A slow player is a potential pass target too. Track their current position
@@ -226,7 +234,7 @@ function animateTraffic(m,o,far){
  m.rotateY(-clamp(o.dir*o.lateral/max(o.v,6),-.21,.21))
  if(far)return
  const lamps=m.roadLamps??=fitRoadLamps(m,o.id)
- lamps.stop.visible=o.braking>0
+ lamps.stop.visible=o.braking>0||o.busState==='waiting'
  lamps.turn.visible=!!o.blink&&(elapsed*1.61+o.serial*.13)%1<.57
  lamps.turn.scale.x=o.blink<0?-1:1
  lamps.beams.visible=rain||skyMode===2||o.s>1830&&o.s<2000
