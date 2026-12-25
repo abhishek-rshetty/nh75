@@ -56,3 +56,7 @@ Compared matching Kunigal, Hassan and Shiradi frames. Empty verges and uniformly
 ### 10. Frame the chase and clear the road ahead
 
 The old high camera and mobile overlay obscured the road on desktop. Lowered the camera, added rear view, peripheral motion blur, highlight glow, weather-specific colour grading, skid marks, tyre smoke and patrol light spill. Added an analogue speed dial, moving traffic map and separate touch layout. Tested all five finishes using controlled steps, a clear-road Escape run, arrest, pause, restart, Focus, real-time keyboard input, touch press and release, three graphics tiers and offline startup in Chrome.
+
+### 11. Make drifting visible and reward a clean exit
+
+Compared to the reference’s clear response to handbrake inputs, Slide was hard to read. Renamed it Drift, increased yaw and speed loss, and added context-sensitive steering help, a distance counter and a boost payout. Verified the steering hint, visible yaw and a clean six-metre release.

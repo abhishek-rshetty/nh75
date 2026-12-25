@@ -48,8 +48,8 @@ $('menu').hidden=mode==='race';$('hud').hidden=mode!=='race'
 $('logo').hidden=mode!=='home';$('home').hidden=mode==='home';$('restart').hidden=mode!=='pause'
 $('title').innerText=mode==='pause'?'PAUSED':mode==='end'?(verdict||fmt(elapsed)):'GHAT RUN'
 $('tag').innerText=mode==='end'?(verdict?fmt(elapsed):sprint?'SHIRADI  /  500 M':'FINISH　 /　 MANGALURU'):'BENGALURU　 /　 MANGALURU'
-if(mode==='end')$('info').innerHTML=passed+' passes　 /　 '+closeCalls+' close calls　 /　 '+hits+' contacts<br>Best time　'+fmt(best)
-if(mode==='pause')$('info').innerHTML=desktopControls.matches?'Shift + steer to slide. Space to boost.<br>Hold F for slow motion or R to look behind.':'Hold Slide and steer to drift.<br>Use Focus to slow down time.'
+if(mode==='end')$('info').innerHTML=passed+' passes　 /　 '+closeCalls+' close calls　 /　 '+Math.round(driftTotal)+' m drift<br>'+hits+' contacts　 /　 Best time　'+fmt(best)
+if(mode==='pause')$('info').innerHTML=desktopControls.matches?'Shift + steer above 32 km/h to drift.<br>Release after 6 clean metres to earn boost.<br>Hold F for slow motion or R to look behind.':'Hold Drift and steer above 32 km/h.<br>Use Focus to slow down time.'
 $('go').innerText=mode==='pause'?'RESUME　→':mode==='end'?'RACE AGAIN　→':'RACE　→'
 if(mode==='end'&&chase)$('info').innerHTML=escapes+' escapes　 /　 '+breaches+' clean gaps<br>'+(chase.escaped?'Patrol lost. Exit reached.':'Pull 55 m clear and hold for 3 seconds.')
 if(mode==='end'&&eventId==='radar')$('info').innerHTML=readings.join('　 +　 ')+'<br>Best total　'+trapBest+' km/h'
@@ -92,6 +92,7 @@ const bay=laybys.find(([a,b])=>s>=a-75&&s<b)
 let hint=''
 if(bay)hint=s<bay[0]?'P  LAY-BY  ↙  '+Math.ceil(bay[0]-s)+' m':x< -half(s)+.3&&s>bay[1]-105?'MERGE RIGHT  ›':s<bay[1]-105?'P  LAY-BY  ↙':''
 $('call').textContent=countdown?'':chase?.bust>0?'ACCELERATE TO ESCAPE':roadWarning()?roadWarning():noticeTime>0?notice:hint?hint:pin?s<A?'HAIRPIN  RIGHT   '+Math.ceil(A-s)+' m':'HAIRPIN  RIGHT   70 KM/H':!auto&&v<1?'HOLD GAS':s>=540&&s<760?(x< -4?'MERGE RIGHT  ›':'LANES MERGE'):s>=760&&s<840?'ROADWORKS':s>2580&&s<2710?'TWO LANES':sliding?'SLIDE':draft>.7?'DRAFT　+ BOOST':boost?'BOOST':''
+$('driftHelp').textContent=keys.slide?(v<=9?'DRIFT　 /　 REACH 33 KM/H':!sliding?'DRIFT　 /　 STEER LEFT OR RIGHT':!driftClean?'CONTACT　 /　 RELEASE DRIFT':'DRIFT　'+Math.floor(driftMeters)+' M　 /　 '+(driftMeters>=6?'RELEASE FOR BOOST':'HOLD FOR 6 M')):''
 $('raceLabel').textContent=events[eventId].name
 drawRadar()
 if(desktopControls.matches)drawDial()

@@ -109,6 +109,8 @@ button{border:0;border-radius:0;background:#18191bd9;min-height:8vh;font-size:2.
  #info{font-size:2.55vh}
  #menu{gap:1.65vh}
 }
+#driftHelp{position:absolute;bottom:27vh;left:50%;transform:translateX(-50%) skew(-8deg);background:#131316d9;color:#fff2da;font:italic 900 2.1vh Arial;letter-spacing:.13vh;border-bottom:.4vh solid #ff682e;padding:1.1vh 2vh;white-space:nowrap}
+#driftHelp:empty{display:none}
 </style></head><body>
 <div id=stage></div><div id=shade></div>
 <section id=menu><span id=edition>EV6 AWD　 /　 RIVALS EDITION</span><div id=tag>BENGALURU　/　MANGALURU</div>
@@ -117,11 +119,11 @@ button{border:0;border-radius:0;background:#18191bd9;min-height:8vh;font-size:2.
 <div id=actions><button id=go>RACE　→</button><button id=restart hidden>RESTART</button><button id=home hidden>MENU</button></div>
 <div id=settings><button id=paint aria-label="Change paint"></button><button id=weather></button><button id=quality></button><button id=throttle></button><button id=sound></button><button id=haptics></button></div></section>
 <section id=hud hidden>
-<div id=flash style="position:fixed;inset:0;background:white;opacity:0;pointer-events:none"></div><div id=launch></div><div id=raceLabel></div><div id=speedbox><canvas id=dial width=400 height=400></canvas><span id=speed>0</span> KM/H</div><div id=grade></div>
+<div id=flash style="position:fixed;inset:0;background:white;opacity:0;pointer-events:none"></div><div id=launch></div><div id=driftHelp></div><div id=raceLabel></div><div id=speedbox><canvas id=dial width=400 height=400></canvas><span id=speed>0</span> KM/H</div><div id=grade></div>
 <div id=center><div id=zone></div><div id=track><div id=progress></div></div><div id=distance></div></div>
 <div id=clock></div><button id=pause aria-label="Pause"><svg viewBox="0 0 24 24" width="48%" fill="currentColor"><path d="M5 3H10V21H5ZM14 3H19V21H14Z"/></svg></button><canvas id=map width=200 height=200></canvas><div id=call></div>
-<div id=hotkeys><b>W</b> GAS　 <b>A D</b> STEER　 <b>S</b> BRAKE　 <b>SPACE</b> BOOST　 <b>SHIFT</b> SLIDE　 <b>F</b> FOCUS　 <b>R</b> REAR</div><button id=rear data-key=rear aria-label="Look behind">REAR</button><div id=left><button aria-label="Steer left" data-key=left>‹</button><button aria-label="Steer right" data-key=right>›</button></div>
-<button id=focus data-key=focus>FOCUS<i id=reserve></i></button><button id=slide data-key=slide>SLIDE</button><div id=right><button data-key=brake>BRAKE</button><button data-key=gas id=gas>GAS</button><button data-key=boost id=boost>BOOST<i><span id=charge></span></i></button></div>
+<div id=hotkeys><b>W</b> GAS　 <b>A D</b> STEER　 <b>S</b> BRAKE　 <b>SPACE</b> BOOST　 <b>SHIFT</b> DRIFT　 <b>F</b> FOCUS　 <b>R</b> REAR</div><button id=rear data-key=rear aria-label="Look behind">REAR</button><div id=left><button aria-label="Steer left" data-key=left>‹</button><button aria-label="Steer right" data-key=right>›</button></div>
+<button id=focus data-key=focus>FOCUS<i id=reserve></i></button><button id=slide data-key=slide>DRIFT</button><div id=right><button data-key=brake>BRAKE</button><button data-key=gas id=gas>GAS</button><button data-key=boost id=boost>BOOST<i><span id=charge></span></i></button></div>
 </section><div id=turn><div><b>NH75</b><br>Rotate your phone to race</div></div><div id=loading>NH75　 /　 LOADING THE GHATS<noscript>Open the downloaded HTML in a browser with JavaScript enabled.</noscript></div>
 
 <script>/*The MIT License
@@ -1068,6 +1070,7 @@ const updateForest=(()=>{
 })()
 
 let focusCharge=100,focusing=false,focusLock=false
+let driftMeters=0,driftTotal=0,driftClean=true
 let draft=0,closeCalls=0,sliding=false
 let countdown=0,launchTime=0,launchHeld=false,perfect=false
 let mode='home',s,x,v,vy,elapsed,steer,acc,roll,slip,bump,hits,passed,energy,boost,hitTime,notice,noticeTime,traffic,keys={},pointers={},best=0,auto=false,sound=true,haptic=true,ac,master,fx={},yaw=0
@@ -1101,13 +1104,14 @@ const sparks=[]
 for(let i=0;i<14;i++){let o=box(scene,i%2?amber:led,0,0,0,.052,.043,.17);o.visible=false;sparks.push(o)}
 function alertRoad(str,dur=.86){notice=str;noticeTime=dur}
 function crash(label,severity,side){
+if(sliding)driftClean=false
 if(hitTime>0)return
 hitTime=.8;bump=.14+severity*.53;hits++;alertRoad(label);beep('impact',severity*2+.36,.52)
 if(haptic)try{let ms=Math.round(severity*75+18);navigator.vibrate?.(ms)}catch{}
 for(let i=0;i<sparks.length;i++){let o=sparks[i];o.position.copy(pos(s+1,x+side,.47));o.userData.speed=new V((Math.random()-.5)*8,Math.random()*5,Math.random()*6-3);o.visible=true}
 }
 function reset(){
-focusCharge=100;focusing=focusLock=false;draft=closeCalls=0;sliding=false;countdown=2.4;launchTime=0;launchHeld=perfect=false
+focusCharge=100;focusing=focusLock=false;driftMeters=driftTotal=0;driftClean=true;draft=closeCalls=0;sliding=false;countdown=2.4;launchTime=0;launchHeld=perfect=false
 s=v=vy=elapsed=steer=acc=roll=bump=hits=passed=slip=hitTime=noticeTime=yaw=0;x=laneX(0,1,false);energy=50;boost=false;notice='';traffic=[];keys={};pointers={}
 for(let i=0;i<65;i++){
 let dir=i<19?1:-1,j=i<19?i:i-19,z=dir===1?154+j*165:130+j*167+45*sin(j*13),id=dir===1?[5,3,2,1,5,3,0,5,1,2,3,5,0,1,4,3,2,1,0][j]:[1,2,3,0,5,1,3][j%7]
@@ -1239,7 +1243,18 @@ const tow=o=>o.dir>0&&o.s-s>types[o.id].len*.5+3&&o.s-s<28&&abs(x-o.x)<1.6
 draft=clamp(draft+dt*(v>12&&(traffic.some(tow)||rival&&tow(rival))?1.8:-3),0,1)
 sliding=!!keys.slide&&v>9&&!!(keys.left||keys.right)
 let power=brake?-14:boost?8.7:throttle?6.60-.049*v-.00121*v*v:-2.6
-if(sliding)power-=7
+if(sliding){
+ power-=9.5
+ driftMeters+=v*dt
+ if(hitTime>0)driftClean=false
+}else if(driftMeters){
+ if(driftClean&&driftMeters>=6){
+   const award=min(22,Math.round(driftMeters*.75))
+   energy=min(100,energy+award);driftTotal+=driftMeters
+   alertRoad('CLEAN DRIFT　+'+award+' BOOST',1.1)
+ }
+ driftMeters=0;driftClean=true
+}
 v=clamp(v+(power-9.81*grade(s)-(rough?.87:0))*dt,0,boost?57:max(51.39,v-dt*4))
 energy=clamp(energy+dt*(boost?-31:draft>.7&&!brake?11:brake&&v>3?22:!throttle&&v>3?7:.42),0,100)
 let input=Number(!!keys.right)-Number(!!keys.left)
@@ -1254,7 +1269,7 @@ moveTraffic(dt)
 stepEvent(dt)
 resolveEdge(dt)
 acc+=((v-old)/dt-acc)*min(1,dt*7);roll+=(-lateral*.005-roll)*min(1,dt*8)
-yaw+=((sliding?steer*.21:0)+clamp(atan2(vy,max(10,v)),-.235,.235)-yaw)*min(1,dt*9)
+yaw+=((sliding?steer*.34:0)+clamp(atan2(vy,max(10,v)),-.235,.235)-yaw)*min(1,dt*9)
 for(let o of sparks)if(o.visible){o.position.addScaledVector(o.userData.speed,dt);o.userData.speed.y-=15*dt;if(hitTime<.32)o.visible=false}
 if(mode==='race'&&s>=(sprint?focusEnd:finish)){
  finishEvent()
@@ -1602,8 +1617,8 @@ $('menu').hidden=mode==='race';$('hud').hidden=mode!=='race'
 $('logo').hidden=mode!=='home';$('home').hidden=mode==='home';$('restart').hidden=mode!=='pause'
 $('title').innerText=mode==='pause'?'PAUSED':mode==='end'?(verdict||fmt(elapsed)):'GHAT RUN'
 $('tag').innerText=mode==='end'?(verdict?fmt(elapsed):sprint?'SHIRADI  /  500 M':'FINISH　 /　 MANGALURU'):'BENGALURU　 /　 MANGALURU'
-if(mode==='end')$('info').innerHTML=passed+' passes　 /　 '+closeCalls+' close calls　 /　 '+hits+' contacts<br>Best time　'+fmt(best)
-if(mode==='pause')$('info').innerHTML=desktopControls.matches?'Shift + steer to slide. Space to boost.<br>Hold F for slow motion or R to look behind.':'Hold Slide and steer to drift.<br>Use Focus to slow down time.'
+if(mode==='end')$('info').innerHTML=passed+' passes　 /　 '+closeCalls+' close calls　 /　 '+Math.round(driftTotal)+' m drift<br>'+hits+' contacts　 /　 Best time　'+fmt(best)
+if(mode==='pause')$('info').innerHTML=desktopControls.matches?'Shift + steer above 32 km/h to drift.<br>Release after 6 clean metres to earn boost.<br>Hold F for slow motion or R to look behind.':'Hold Drift and steer above 32 km/h.<br>Use Focus to slow down time.'
 $('go').innerText=mode==='pause'?'RESUME　→':mode==='end'?'RACE AGAIN　→':'RACE　→'
 if(mode==='end'&&chase)$('info').innerHTML=escapes+' escapes　 /　 '+breaches+' clean gaps<br>'+(chase.escaped?'Patrol lost. Exit reached.':'Pull 55 m clear and hold for 3 seconds.')
 if(mode==='end'&&eventId==='radar')$('info').innerHTML=readings.join('　 +　 ')+'<br>Best total　'+trapBest+' km/h'
@@ -1646,6 +1661,7 @@ const bay=laybys.find(([a,b])=>s>=a-75&&s<b)
 let hint=''
 if(bay)hint=s<bay[0]?'P  LAY-BY  ↙  '+Math.ceil(bay[0]-s)+' m':x< -half(s)+.3&&s>bay[1]-105?'MERGE RIGHT  ›':s<bay[1]-105?'P  LAY-BY  ↙':''
 $('call').textContent=countdown?'':chase?.bust>0?'ACCELERATE TO ESCAPE':roadWarning()?roadWarning():noticeTime>0?notice:hint?hint:pin?s<A?'HAIRPIN  RIGHT   '+Math.ceil(A-s)+' m':'HAIRPIN  RIGHT   70 KM/H':!auto&&v<1?'HOLD GAS':s>=540&&s<760?(x< -4?'MERGE RIGHT  ›':'LANES MERGE'):s>=760&&s<840?'ROADWORKS':s>2580&&s<2710?'TWO LANES':sliding?'SLIDE':draft>.7?'DRAFT　+ BOOST':boost?'BOOST':''
+$('driftHelp').textContent=keys.slide?(v<=9?'DRIFT　 /　 REACH 33 KM/H':!sliding?'DRIFT　 /　 STEER LEFT OR RIGHT':!driftClean?'CONTACT　 /　 RELEASE DRIFT':'DRIFT　'+Math.floor(driftMeters)+' M　 /　 '+(driftMeters>=6?'RELEASE FOR BOOST':'HOLD FOR 6 M')):''
 $('raceLabel').textContent=events[eventId].name
 drawRadar()
 if(desktopControls.matches)drawDial()

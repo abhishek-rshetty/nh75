@@ -1,4 +1,5 @@
 let focusCharge=100,focusing=false,focusLock=false
+let driftMeters=0,driftTotal=0,driftClean=true
 let draft=0,closeCalls=0,sliding=false
 let countdown=0,launchTime=0,launchHeld=false,perfect=false
 let mode='home',s,x,v,vy,elapsed,steer,acc,roll,slip,bump,hits,passed,energy,boost,hitTime,notice,noticeTime,traffic,keys={},pointers={},best=0,auto=false,sound=true,haptic=true,ac,master,fx={},yaw=0
@@ -32,13 +33,14 @@ const sparks=[]
 for(let i=0;i<14;i++){let o=box(scene,i%2?amber:led,0,0,0,.052,.043,.17);o.visible=false;sparks.push(o)}
 function alertRoad(str,dur=.86){notice=str;noticeTime=dur}
 function crash(label,severity,side){
+if(sliding)driftClean=false
 if(hitTime>0)return
 hitTime=.8;bump=.14+severity*.53;hits++;alertRoad(label);beep('impact',severity*2+.36,.52)
 if(haptic)try{let ms=Math.round(severity*75+18);navigator.vibrate?.(ms)}catch{}
 for(let i=0;i<sparks.length;i++){let o=sparks[i];o.position.copy(pos(s+1,x+side,.47));o.userData.speed=new V((Math.random()-.5)*8,Math.random()*5,Math.random()*6-3);o.visible=true}
 }
 function reset(){
-focusCharge=100;focusing=focusLock=false;draft=closeCalls=0;sliding=false;countdown=2.4;launchTime=0;launchHeld=perfect=false
+focusCharge=100;focusing=focusLock=false;driftMeters=driftTotal=0;driftClean=true;draft=closeCalls=0;sliding=false;countdown=2.4;launchTime=0;launchHeld=perfect=false
 s=v=vy=elapsed=steer=acc=roll=bump=hits=passed=slip=hitTime=noticeTime=yaw=0;x=laneX(0,1,false);energy=50;boost=false;notice='';traffic=[];keys={};pointers={}
 for(let i=0;i<65;i++){
 let dir=i<19?1:-1,j=i<19?i:i-19,z=dir===1?154+j*165:130+j*167+45*sin(j*13),id=dir===1?[5,3,2,1,5,3,0,5,1,2,3,5,0,1,4,3,2,1,0][j]:[1,2,3,0,5,1,3][j%7]
@@ -170,7 +172,18 @@ const tow=o=>o.dir>0&&o.s-s>types[o.id].len*.5+3&&o.s-s<28&&abs(x-o.x)<1.6
 draft=clamp(draft+dt*(v>12&&(traffic.some(tow)||rival&&tow(rival))?1.8:-3),0,1)
 sliding=!!keys.slide&&v>9&&!!(keys.left||keys.right)
 let power=brake?-14:boost?8.7:throttle?6.60-.049*v-.00121*v*v:-2.6
-if(sliding)power-=7
+if(sliding){
+ power-=9.5
+ driftMeters+=v*dt
+ if(hitTime>0)driftClean=false
+}else if(driftMeters){
+ if(driftClean&&driftMeters>=6){
+   const award=min(22,Math.round(driftMeters*.75))
+   energy=min(100,energy+award);driftTotal+=driftMeters
+   alertRoad('CLEAN DRIFT　+'+award+' BOOST',1.1)
+ }
+ driftMeters=0;driftClean=true
+}
 v=clamp(v+(power-9.81*grade(s)-(rough?.87:0))*dt,0,boost?57:max(51.39,v-dt*4))
 energy=clamp(energy+dt*(boost?-31:draft>.7&&!brake?11:brake&&v>3?22:!throttle&&v>3?7:.42),0,100)
 let input=Number(!!keys.right)-Number(!!keys.left)
@@ -185,7 +198,7 @@ moveTraffic(dt)
 stepEvent(dt)
 resolveEdge(dt)
 acc+=((v-old)/dt-acc)*min(1,dt*7);roll+=(-lateral*.005-roll)*min(1,dt*8)
-yaw+=((sliding?steer*.21:0)+clamp(atan2(vy,max(10,v)),-.235,.235)-yaw)*min(1,dt*9)
+yaw+=((sliding?steer*.34:0)+clamp(atan2(vy,max(10,v)),-.235,.235)-yaw)*min(1,dt*9)
 for(let o of sparks)if(o.visible){o.position.addScaledVector(o.userData.speed,dt);o.userData.speed.y-=15*dt;if(hitTime<.32)o.visible=false}
 if(mode==='race'&&s>=(sprint?focusEnd:finish)){
  finishEvent()
