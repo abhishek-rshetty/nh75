@@ -1,3 +1,4 @@
+let countdown=0,launchTime=0,launchHeld=false,perfect=false
 let mode='home',s,x,v,vy,elapsed,steer,acc,roll,slip,bump,hits,passed,energy,boost,hitTime,notice,noticeTime,traffic,keys={},pointers={},best=0,auto=false,sound=true,haptic=true,ac,master,fx={},yaw=0
 try{best=+localStorage.ghat7||0}catch{}
 function audioStart(){
@@ -33,6 +34,7 @@ if(haptic)try{let ms=Math.round(severity*75+18);navigator.vibrate?.(ms)}catch{}
 for(let i=0;i<sparks.length;i++){let o=sparks[i];o.position.copy(pos(s+1,x+side,.47));o.userData.speed=new V((Math.random()-.5)*8,Math.random()*5,Math.random()*6-3);o.visible=true}
 }
 function reset(){
+countdown=2.4;launchTime=0;launchHeld=perfect=false
 s=v=vy=elapsed=steer=acc=roll=bump=hits=passed=slip=hitTime=noticeTime=yaw=0;x=laneX(0,1,false);energy=50;boost=false;notice='';traffic=[];keys={};pointers={}
 for(let i=0;i<65;i++){
 let dir=i<19?1:-1,j=i<19?i:i-19,z=dir===1?154+j*165:130+j*167+45*sin(j*13),id=dir===1?[5,3,2,1,5,3,0,5,1,2,3,5,0,1,4,3,2,1,0][j]:[1,2,3,0,5,1,3][j%7]
@@ -132,6 +134,19 @@ if(abs(dz)<limit&&abs(dx)<span)resolveContact(o,dx,dz,span,limit,dt)
 if(dz< -limit&&!o.passed&&o.dir===1){o.passed=true;passed++;energy=min(100,energy+5)}
 }}
 function tick(dt){
+if(countdown>0){
+ const prev=countdown
+ countdown=max(0,countdown-dt)
+ if(!keys.gas)launchHeld=false
+ else if(prev>.48)launchHeld=true
+ if(!countdown){
+   perfect=!!keys.gas&&!launchHeld&&!keys.brake&&!auto
+   if(perfect){v=6;energy+=20}
+   launchTime=.75;beep('ev',.22,.28)
+ }else if(Math.ceil(prev/.8)!==Math.ceil(countdown/.8))beep('motor',.18,.16)
+ return
+}
+launchTime-=dt
 elapsed+=dt;noticeTime-=dt;hitTime-=dt;bump*=Math.exp(-6*dt)
 let rough=gravel(),brake=keys.brake,throttle=(auto||keys.gas)&&!brake,old=v
 boost=!!keys.boost&&energy>.1&&!brake

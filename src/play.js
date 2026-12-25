@@ -9,11 +9,29 @@ function fmt(t){let cs=Math.round(t*100);return Math.floor(cs/6000)+':'+String(M
 $('quality').onclick=()=>{detail=(detail+2)%3;quality=detail>0;try{localStorage.nh75detail=detail}catch{}settings();resize();dirty=true}
 function settings(){
 $('quality').textContent=['PERFORMANCE','BALANCED','QUALITY'][detail]
-$('short').hidden=mode!=='home'
+$('events').hidden=mode!=='home'
 $('throttle').innerText=auto?'AUTO THROTTLE':'MANUAL GAS'
 $('gas').hidden=auto
 $('sound').innerText='SOUND '+(sound?'ON':'OFF')
 $('haptics').innerText='HAPTICS '+(haptic?'ON':'OFF')
+}
+const events={
+ trial:{name:'TIME TRIAL',distance:'3.00 KM',goal:'Beat your best time to Mangaluru.'},
+ short:{name:'SHIRADI',distance:'500 M',goal:'Brake for the downhill hairpin.'}
+}
+let eventId='trial'
+function choose(id){
+ eventId=id
+ setRoute(id==='short')
+ for(const button of $('events').children)button.setAttribute('aria-pressed',button.value===id)
+ const e=events[id]
+ $('info').innerHTML=e.distance+'　 /　 '+e.name+(best?'　 •　 BEST '+fmt(best):'')+'<br>'+e.goal
+}
+for(const [id,e] of Object.entries(events)){
+ const button=document.createElement('button')
+ button.value=id;button.textContent=e.name
+ button.onclick=()=>choose(id)
+ $('events').append(button)
 }
 function state(next){
 mode=next;keys={};pointers={};for(let e of document.querySelectorAll('[data-key]'))e.classList.remove('active')
@@ -23,6 +41,7 @@ $('title').innerText=mode==='pause'?'PAUSED':mode==='end'?fmt(elapsed):'GHAT RUN
 $('tag').innerText=mode==='end'?(sprint?'SHIRADI  /  500 M':'FINISH　 /　 MANGALURU'):'BENGALURU　 /　 MANGALURU'
 $('info').innerHTML=mode==='end'?passed+' clean passes　 /　 '+hits+' contacts<br>Best time　'+fmt(best):mode==='pause'?'Keep left. Brake before the hairpin.<br>Braking recharges boost.':'EV6 AWD　 /　 3.00 KM　 /　 TIME TRIAL<br>'+(best?'Best time　'+fmt(best):(auto?'Auto throttle':'Hold GAS')+'　 •　 Look for blue P signs')
 $('go').innerText=mode==='pause'?'RESUME　→':mode==='end'?'RACE AGAIN　→':'RACE　→'
+if(mode==='home')choose(eventId)
 settings();updateAudio();dirty=true
 }
 let dirty=true
@@ -30,10 +49,9 @@ function halt(){if(mode==='race')state('pause')}
 onblur=halt;document.onvisibilitychange=()=>{if(document.hidden)halt()}
 $('pause').onclick=halt
 function begin(resume){audioStart();if(!resume){reset();if(sprint){s=focusStart;x=-half(s)*.48;traffic=traffic.filter(o=>o.s>s+70);}}state('race')}
-$('go').onclick=()=>{if(mode==='home')setRoute(false);begin(mode==='pause')}
-$('short').onclick=()=>{setRoute(true);begin(false)}
+$('go').onclick=()=>begin(mode==='pause')
 $('restart').onclick=()=>begin(false)
-$('home').onclick=()=>{setRoute(false);reset();state('home')}
+$('home').onclick=()=>{reset();state('home')}
 $('throttle').onclick=()=>{auto=!auto;settings()}
 $('sound').onclick=()=>{sound=!sound;settings();if(sound)audioStart();updateAudio()}
 $('haptics').onclick=()=>{haptic=!haptic;settings()}
@@ -43,9 +61,11 @@ el.onpointerdown=e=>{e.preventDefault();el.setPointerCapture(e.pointerId);pointe
 el.onpointerup=el.onpointercancel=el.onlostpointercapture=e=>{delete pointers[e.pointerId];keys[name]=Object.values(pointers).includes(name);el.classList.toggle('active',keys[name])}
 }
 const keymap={ArrowLeft:'left',ArrowRight:'right',ArrowDown:'brake',ArrowUp:'gas',KeyA:'left',KeyD:'right',KeyW:'gas',KeyS:'brake',Space:'boost'}
-onkeydown=e=>{if(e.repeat)return;if(keymap[e.code]){e.preventDefault();keys[keymap[e.code]]=true}if(e.code==='Escape')halt();if(e.code==='Enter'&&mode!=='race'){e.preventDefault();begin(mode==='pause')}}
+onkeydown=e=>{if(e.repeat)return;if(e.code==='Enter'&&e.target.tagName==='BUTTON'&&mode!=='race')return;if(keymap[e.code]){e.preventDefault();keys[keymap[e.code]]=true}if(e.code==='Escape')halt();if(e.code==='Enter'&&mode!=='race'){e.preventDefault();begin(mode==='pause')}}
 onkeyup=e=>keys[keymap[e.code]]=false
 function hud(){
+$('launch').innerHTML=countdown>0?Math.ceil(countdown/.8)+'<small>'+(auto?'AUTO LAUNCH':countdown>.48?'TAP GAS ON ORANGE':'GAS NOW')+'</small>':launchTime>0?(perfect?'PERFECT':'GO'):''
+$('launch').style.color=countdown>0&&countdown<=.48?'#ff652b':'#fff6df'
 $('speed').textContent=Math.round(v*3.6)
 $('progress').style.width=(sprint?(s-focusStart)/5:s/30)+'%';$('charge').style.width=energy+'%'
 $('clock').textContent=fmt(elapsed)
@@ -57,7 +77,7 @@ let pin=s>A-200&&s<B
 const bay=laybys.find(([a,b])=>s>=a-75&&s<b)
 let hint=''
 if(bay)hint=s<bay[0]?'P  LAY-BY  ↙  '+Math.ceil(bay[0]-s)+' m':x< -half(s)+.3&&s>bay[1]-105?'MERGE RIGHT  ›':s<bay[1]-105?'P  LAY-BY  ↙':''
-$('call').textContent=noticeTime>0?notice:hint?hint:pin?s<A?'HAIRPIN  RIGHT   '+Math.ceil(A-s)+' m':'HAIRPIN  RIGHT   70 KM/H':!auto&&v<1?'HOLD GAS':s>=540&&s<760?(x< -4?'MERGE RIGHT  ›':'LANES MERGE'):s>=760&&s<840?'ROADWORKS':s>2580&&s<2710?'TWO LANES':boost?'BOOST':''
+$('call').textContent=countdown?'':noticeTime>0?notice:hint?hint:pin?s<A?'HAIRPIN  RIGHT   '+Math.ceil(A-s)+' m':'HAIRPIN  RIGHT   70 KM/H':!auto&&v<1?'HOLD GAS':s>=540&&s<760?(x< -4?'MERGE RIGHT  ›':'LANES MERGE'):s>=760&&s<840?'ROADWORKS':s>2580&&s<2710?'TWO LANES':boost?'BOOST':''
 let g=$('map').getContext('2d');g.clearRect(0,0,200,200)
 let center=pos(s),a=heading(s),points=[],r=pin?.81:.82
 for(let d=-36;d<160;d+=2){let p=pos(s+d).sub(center);points.push([90+(p.x*cos(a)+p.z*sin(a))*r,135+(p.z*cos(a)-p.x*sin(a))*r])}
