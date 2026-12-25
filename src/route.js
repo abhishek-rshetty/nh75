@@ -2,6 +2,7 @@
 const T=THREE,V=T.Vector3,pi=Math.PI,{sin,cos,abs,min,max,sqrt,atan2}=Math,clamp=(v,a,b)=>max(a,min(b,v)),sat=x=>clamp(x,0,1),ease=x=>sat(x)**2*(3-2*sat(x)),mix=(a,b,f)=>a+(b-a)*f,rnd=x=>abs(sin(x*34.714)*41273.9)%1,$=s=>document.getElementById(s)
 const districts={
  ghat:{label:'GHATS',title:'GHAT RUN',tag:'BENGALURU　 /　 MANGALURU',short:'SHIRADI',home:2274},
+ port:{label:'PORT',title:'PORT RUSH',tag:'MANGALURU　 /　 WATERFRONT',short:'SEA LINK',home:928},
  city:{label:'CITY',title:'NEON MILE',tag:'BENGALURU　 /　 AFTER DARK',short:'FLYOVER',home:702}
 }
 const requested=location.hash.slice(1).split('/')[0]
@@ -16,13 +17,15 @@ const skylight=new T.HemisphereLight(0xffecd8,0x7c8aa3,1.21);scene.add(skylight)
 const sun=new T.DirectionalLight(0xffd1a3,2.9);sun.position.set(6,9,-5);scene.add(sun)
 const A=2270,B=2390,finish=3000
 function heading(s){
+ if(district==='port')return .36*sin(s/150)+.16*sin(s/69)-.66*ease((s-300)/165)+.73*ease((s-624)/177)+.82*ease((s-1670)/210)-1.23*ease((s-2440)/189)
  if(city)return .31*sin(s/112)+.22*sin(s/58)+.72*ease((s-470)/184)-1.32*ease((s-1330)/220)+.92*ease((s-2140)/146)
  return .078*sin(s/94)*(1-ease((s-750)/200))+.17*sin((s-910)/71)*ease((s-790)/200)*(1-ease((s-1360)/180))+.42*sin((s-1480)/94)*ease((s-1420)/240)*(1-ease((s-2020)/210))+pi*sat((s-A)/(B-A))+.44*sin((s-2400)/86)*ease((s-B)/125)}
 function grade(s){
+ if(district==='port')return .012*sin(s/80)+.051*(ease((s-590)/83)-ease((s-848)/93)-ease((s-1350)/80)+ease((s-1610)/100))
  if(city)return .022*sin(s/89)+.047*(ease((s-530)/60)-ease((s-670)/65)-ease((s-975)/58)+ease((s-1115)/64))
  return .021*sin(s/84)+.015*cos(s/42)+ease((s-1320)/265)*(.105*Math.tanh((1980-s)/53)+.032*sin(s/65))*(1-ease((s-2630)/310))}
 function wide(s){if(!ghat)return 1;return 1-ease((s-670)/130)+ease((s-2580)/125)}
-function half(s){if(city)return 8.7;return 4.52+.34*ease((s-1460)/135)+3.97*wide(s)}
+function half(s){if(district==='port')return 7.85;if(city)return 8.7;return 4.52+.34*ease((s-1460)/135)+3.97*wide(s)}
 const laybys=!ghat?[]:[[170,400],[1060,1310],[1600,1850],[2710,2950]]
 function bayWidth(d){
  for(const [start,end] of laybys)

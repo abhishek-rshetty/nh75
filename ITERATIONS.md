@@ -64,3 +64,7 @@ Compared to the reference’s clear response to handbrake inputs, Slide was hard
 ### 12. Race Bengaluru after dark on Neon Mile
 
 The single rural alignment lacked the urban runs of Most Wanted. Built a separate 3 km city alignment, tower facades, district signs, flyovers, road lighting and a 500 m elevated sprint. Verified switching maps offline, the night render and the sprint start at 650 m.
+
+### 13. Cross the Mangaluru harbour on Port Rush
+
+The towers of Neon Mile create a closed corridor. For the open waterfront contrast of an arcade city racer, built a second new alignment with a rising deck, cable stays, container stacks, dock cranes and animated water. Inspected the sunset bridge at 920 m and moved cable ends onto the rail.

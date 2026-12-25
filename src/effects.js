@@ -1,7 +1,7 @@
 cam.layers.enable(1)
 let sprint=false,recordKey='ghat7',prevQuality,frameIndex=0
 function setRoute(id){sprint=id==='short';recordKey='nh75.v8.'+(ghat?'':district+'.')+id;try{best=+localStorage[recordKey]||0}catch{best=0}}
-const focusStart=city?650:2000,focusEnd=focusStart+500
+const focusStart=city?650:ghat?2000:900,focusEnd=focusStart+500
 const mountains=new T.Group;scene.add(mountains)
 const ridgeTex=texture(1024,512,(g,w,h)=>{
 g.fillStyle='rgb(140,140,140)';g.fillRect(0,0,w,h)

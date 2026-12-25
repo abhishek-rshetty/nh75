@@ -61,6 +61,7 @@ function districtChunk(start){
    }
  }
  if(city)cityBlock(start,p,solid,faces)
+ else portBlock(start,p,solid)
  for(const b of [road,solid,...faces])b.end()
 }
 function cityBlock(start,p,q,faces){
@@ -82,7 +83,7 @@ function cityBlock(start,p,q,faces){
    const z=start+20*i
    for(const side of [-1,1]){
      const spot=mesh(p,new T.PlaneGeometry(8.4,15.5),lampGlow)
-     align(spot,z,side*5.5);spot.rotation.x-=pi/2;spot.position.y+=.035
+     align(spot,z,side*5.5);spot.rotateX(-pi/2);spot.position.y+=.035
      spot.layers.set(1)
    }
  }
@@ -93,6 +94,92 @@ function cityBlock(start,p,q,faces){
    span(q,d-.06,-20,20,6.49,6.61,0xff4586)
    districtSign(p,d-.12,0,7.4,8,1.6,start<1400?'CENTRAL   ↑':'EAST RING   ↑','#005747','#ecfff9')
  }
+}
+// Harbour infrastructure follows the local track frame. The bridge pylons
+// and stays use actual road-space anchors so they follow the deck grade.
+const bridgeRed=mat(0xbb4227),portSteel=mat(0x264057),cable=mat(0xe5e2d4)
+function portBlock(start,p,q){
+ const deck=start>=660&&start<1680
+ const colors=[0xbd452b,0x356375,0xd29734,0x174356,0xe0d4b4,0x247173]
+ for(const side of [-1,1]){
+   for(let d=start;d<start+60;d+=6){
+     const at=(z,u,h)=>pos(z,side*u,h)
+     q.q(at(d,8,-1.2),at(d+6,8,-1.2),at(d+6,8,0),at(d,8,0),0x303638)
+     if(deck){
+       const z=d+6
+       q.q(at(d,7.98,1.2),at(z,7.98,1.2),at(z,7.98,1.29),at(d,7.98,1.29),0x792e24)
+       span(q,d,side*7.94,side*8.03,.7,1.27,0x9c4733)
+     }else if(side>0||start<180||start>2240){
+       q.q(at(d,7.85,-.04),at(d+6,7.85,-.04),at(d+6,49,-.04),at(d,49,-.04),0x706a5e)
+       const count=1+Math.floor(rnd(d*side+40)*3)
+       for(let i=0;i<count;i++){
+         const x=side*(12+rnd(d+side)*4),a=i*2.57,b=a+2.49
+         const c=colors[Math.floor(rnd(d+i+side)*colors.length)]
+         span(q,d,x,x+side*2.53,a,b,c)
+         q.q(pos(d,x,a),pos(d+5.83,x,a),pos(d+5.83,x,b),pos(d,x,b),c)
+         for(let j=0;j<7;j++){
+           const z=d+j*.81+.3
+           q.q(pos(z,x-side*.02,a+.13),pos(z+.08,x-side*.02,a+.13),pos(z+.08,x-side*.02,b-.13),pos(z,x-side*.02,b-.13),0x333c42)
+         }
+         for(const delta of [.16,1.26,2.35])span(q,d-.035,x+side*delta,x+side*(delta+.04),a+.05,b-.06,0xbeb6ab)
+       }
+     }
+   }
+   if([780,960,1140,1320,1500].includes(start)){
+     const d=start+18
+     const top=pos(d,side*7.2,29)
+     rod(p,bridgeRed,pos(d,side*9.6,-24),top,1.38)
+     rod(p,cable,pos(d,side*8.9,-1.1),pos(d,side*6.76,29),.21)
+     for(const k of [-1,1])for(let j=1;j<=8;j++){
+       const end=d+k*(8+j*8)
+       // Attach each stay to the rail at the local road height.
+       rod(p,cable,pos(d,side*7.4,14+j*1.77),pos(end,side*8.07,.71),.091)
+     }
+     if(side>0){
+       rod(p,bridgeRed,pos(d,-7.5,23.6),pos(d,7.5,23.6),1.15)
+       rod(p,bridgeRed,pos(d,-7.9,12.6),pos(d,7.9,12.6),.8)
+       districtSign(p,d-.6,0,12.6,7,1.1,'SEA LINK    /    75','#064347','#fff6c3')
+     }
+   }
+ }
+ if(!deck&&start%120===0){
+   const d=start+32,x=24
+   const at=(u,y,z=0)=>pos(d+z,x+u,y)
+   for(const t of [-1,1]){
+     rod(p,bridgeRed,at(-6,0,t*6),at(-1,22,t*3),1.8)
+     rod(p,bridgeRed,at(6,0,t*6),at(1,22,t*3),1.8)
+     rod(p,bridgeRed,at(-2,21,t*3),at(-3,32,t*3),1)
+     rod(p,portSteel,at(-3,32,t*3),at(-20,19,t*3),.23)
+     rod(p,portSteel,at(-3,32,t*3),at(11,19,t*3),.23)
+     rod(p,bridgeRed,at(-20,19,t*3),at(13,19,t*3),1.2)
+   }
+   rod(p,bridgeRed,at(-20,19,-3),at(-20,19,3),1.2)
+   rod(p,portSteel,at(-12,19),at(-12,11),.14)
+   rod(p,amber,at(-13,11),at(-11,11),.67)
+ }
+}
+let ocean
+if(district==='port'){
+ const water=new T.ShaderMaterial({
+   uniforms:{time:{value:0},storm:{value:0}},
+   vertexShader:`varying vec3 world;
+   void main(){world=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);}`,
+   fragmentShader:`varying vec3 world;uniform float time,storm;
+   void main(){
+     vec3 eye=normalize(cameraPosition-world);
+     vec2 p=world.xz;
+     float w=sin(dot(p,vec2(.6,2.3))+time)*.45+sin(p.x*.61-p.y*1.2+time*1.6)*.28+sin(p.y*4.+.64*sin(p.x)+time*2.)*.27;
+     float beam=pow(max(0.,dot(normalize(eye.xz),vec2(.46,.888))),24.);
+     float glint=smoothstep(.32,.78,w)*beam;
+     vec3 sea=mix(vec3(.016,.115,.14),vec3(.09,.31,.36),.5+.42*w);
+     sea+=vec3(1.,.54,.24)*(glint*.96+beam*.23);
+     vec3 haze=mix(vec3(.76,.55,.38),vec3(.24,.30,.36),storm);
+     gl_FragColor=vec4(mix(sea,haze,smoothstep(35.,320.,length(cameraPosition-world))),1.);
+     #include <colorspace_fragment>
+   }`
+ })
+ ocean=mesh(scene,new T.PlaneGeometry(1300,1300),water)
+ ocean.rotation.x=-pi/2;ocean.layers.set(1)
 }
 const cityBeams=new T.Group()
 scene.add(cityBeams)
@@ -106,6 +193,7 @@ if(city){
 }
 if(!ghat)for(let d=-60;d<3240;d+=60)districtChunk(d)
 function districtZone(d){
+ if(district==='port')return d<660?'CONTAINER YARD':d<1680?'SEA LINK':d<2250?'FERRY QUAY':'OLD PORT'
  return d<680?'CENTRAL':d<1320?'METRO FLYOVER':d<2080?'NIGHT MARKET':'EAST RING'
 }
 function districtHint(){
@@ -114,6 +202,12 @@ function districtHint(){
 function districtLighting(d,l,home){
  if(ghat)return
  mountains.visible=false
+ if(ocean){
+   ocean.position.copy(pos(d));ocean.position.y=-4
+   ocean.material.uniforms.time.value=elapsed
+   ocean.material.uniforms.storm.value=rain?1:0
+   scene.fog.density=rain?.012:.0047
+ }
  if(city){
    cityBeams.visible=!home
    align(cityBeams,d,l)
