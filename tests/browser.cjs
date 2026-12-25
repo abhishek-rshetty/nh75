@@ -68,6 +68,27 @@ async function run(browser,touch){
    assert.equal(await ev('keys.gas'),false)
  }else{
    assert(await page.isVisible('#dial'))
+   const samples=await ev(`[1,5].map(id=>{
+     begin(false);countdown=0;s=42;v=38;x=-3;elapsed=2
+     traffic=[{x:-2.6,s:s+types[id].len/2+2.39,id,dir:1,v:10,cool:0}]
+     for(let i=0;i<42;i++)advance(.01)
+     return [v,wreck.total,loose.length]
+   })`)
+   assert(samples[0][0]>samples[1][0]&&samples[0][1]<samples[1][1]&&samples[1][2]>=2)
+   assert(await ev('draw();moments.some(m=>m.kind==="impact")'))
+   await page.keyboard.press('p')
+   assert(await ev("albumOpen&&mode==='photo'"))
+   await page.keyboard.press('ArrowLeft')
+   const download=page.waitForEvent('download')
+   await page.locator('#download').dispatchEvent('click')
+   assert.match((await download).suggestedFilename(),/NH75-.*png/)
+   await page.keyboard.press('Escape')
+   assert(await ev("mode==='race'&&wreck.total>0"))
+   assert(await ev("hurt('rear',-1,19);fractures.some(f=>f.cracks.visible)&&!player.body.getObjectByName('plate').visible"))
+   assert(await ev("s=repairAt;v=15;x=-3;pitStop();wreck.total===0&&bolted.every(o=>o.visible)&&loose.length===0"))
+   assert(await ev("choose('escape');begin(false);countdown=0;s=569;v=30;x=-3;blockade();blocks[0].broken&&loose.length>=6"))
+   assert(await ev("choose('duel');begin(false);!wreck.total&&!loose.length&&!moments.length&&sightings.length===10"))
+
    assert.equal(await ev('advance(.01);elapsed'),0)
    await page.keyboard.down('w')
    await ev('for(let i=0;i<640;i++)advance(.01)')

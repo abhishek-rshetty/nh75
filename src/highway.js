@@ -203,7 +203,7 @@ const repairAt=1650
 }
 
 {
- const g=roadGag(1803,half(1803)+1.42,'Wedding convoy','The baraat has right of way. Apparently.')
+ const g=roadGag(1803,half(1803)+2.17,'Wedding convoy','The baraat has right of way. Apparently.')
  g.rotation.y-=.38
  const wedding=compactVehicle(1,0xfff3d9,'DULHA').car
  g.add(wedding)
@@ -226,7 +226,8 @@ const repairAt=1650
 {
  const g=roadGag(2724,-leftWidth(2724)-1.83,'VVIP parking','The only VIP nobody honks at.')
  g.rotation.y+=.55
- box(g,graphite,0,.28,0,3.62,.547,2.55)
+ g.position.y+=.84
+ box(g,graphite,0,-.17,0,3.62,1.457,2.55)
  lettering(g,'VVIP PARKING',.306,1.307,3.529,.516,'#8e191a','#ffe292')
  const spot=mat(0x3b2b23),hide=mat(0xfff0ce),nose=mat(0xe59879)
  function oval(m,x,y,z,w,h,d){
@@ -253,4 +254,14 @@ const repairAt=1650
  oval(spot,-1.426,.982,.35,.099,.219,.132)
  for(let i=0;i<13;i++)oval(i%2?taxi:enamel,.688+i*.059,1.861+.43*(i/6-1)**2,.711,.096,.087,.085)
  consolidate(g)
+}
+
+{
+ const g=roadGag(2922,0,'Last toll','Only my FASTag lives within its means.')
+ overhead(g,12.5,3.23,(c,w,h)=>{
+   c.fillStyle='#171923';c.fillRect(0,0,w,h)
+   c.strokeStyle='#ffaa34';c.lineWidth=5;c.strokeRect(10,10,w-20,h-20)
+   typeLine(c,'FASTag  BALANCE',512,76,81,'#fff0cf',922)
+   typeLine(c,'₹ 0.75',512,190,120,'#ff5638',900)
+ })
 }

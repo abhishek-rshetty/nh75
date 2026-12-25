@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"><title>NH75 · Tour Edition</title>
+<!doctype html><html><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"><title>NH75 · Impact Edition</title>
 <style>
 *{box-sizing:border-box;user-select:none;-webkit-user-select:none;touch-action:none;-webkit-tap-highlight-color:transparent}
 body{margin:0;font:bold 2.8vh Arial,sans-serif;overflow:hidden;--accent:#ff642e;--ink:#120f10;background:#141417;color:#fff7e6}
@@ -144,12 +144,22 @@ button{border:0;border-radius:0;background:#18191bd9;min-height:8vh;font-size:2.
 #damage i{display:block;margin-top:.7vh;height:.82vh;background:linear-gradient(90deg,var(--warn) var(--level),#ffffff42 var(--level));mask:repeating-linear-gradient(108deg,#000 0 8.4%,transparent 8.4% 10%)}
 #damage.hit{background:#8f210ce3}
 @media(hover:hover) and (pointer:fine){#damage{top:10.3vh;width:22vh}}
+#photos{position:absolute;right:3.2vw;top:11vh;font-size:1.69vh;padding:0 1.4vh;min-height:5.2vh;letter-spacing:.13vh;border:1px solid #ffffff50;background:#10151bbb}
+@media(pointer:coarse){#photos{top:38.2vh;width:17vh;min-height:6.6vh}}
+#album{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:1.7vh;background:#090d13}
+#album header,#album nav{display:flex;align-items:center;gap:1vh}
+#album header{width:min(95vw,133vh);justify-content:space-between;letter-spacing:.17vh;font-size:1.9vh}
+#album button,#review{font:bold 1.87vh Arial;min-height:6vh;padding:0 2.24vh;letter-spacing:.09vh;background:#202833}
+#album button:disabled{opacity:.35}
+#album #download{background:#ff642e;color:#120f10}
+#print{max-height:75vh;max-width:96vw}
+#album #older,#album #newer{font-size:3vh}
 </style></head><body>
 <div id=stage></div><div id=shade></div>
-<section id=menu><span id=edition>EV6 AWD　 /　 TOUR EDITION</span><div id=tag>BENGALURU　/　MANGALURU</div>
+<section id=menu><span id=edition>EV6 AWD　 /　 IMPACT EDITION</span><div id=tag>BENGALURU　/　MANGALURU</div>
 <h1 id=logo>NH<b>75</b></h1><h2 id=title>GHAT RUN</h2>
 <nav id=routes aria-label="Map"></nav><nav id=events aria-label="Event"></nav><div id=info></div>
-<div id=actions><button id=go>RACE　→</button><button id=garageBtn>GARAGE　↗</button><button id=restart hidden>RESTART</button><button id=home hidden>MENU</button></div>
+<div id=actions><button id=go>RACE　→</button><button id=garageBtn>GARAGE　↗</button><button id=review hidden>PHOTOS</button><button id=restart hidden>RESTART</button><button id=home hidden>MENU</button></div>
 <div id=settings><button id=kit hidden></button><button id=paint aria-label="Change paint"></button><button id=weather></button><button id=quality></button><button id=throttle></button><button id=sound></button><button id=haptics></button></div></section>
 <section id=garage hidden>
  <header><div><div class="small">NH<b>75</b>　 /　 VEHICLE STUDIO</div><h2 id=vehicleTitle></h2><div id=vehicleMeta></div></div>
@@ -158,7 +168,13 @@ button{border:0;border-radius:0;background:#18191bd9;min-height:8vh;font-size:2.
  <div id=angles><button id=rotateLeft aria-label="Rotate left">‹</button><button id=front>FRONT</button><button id=sideView>SIDE</button><button id=backView>REAR</button><button id=rotateRight aria-label="Rotate right">›</button><button id=zoomOut aria-label="Zoom out">−</button><button id=zoomIn aria-label="Zoom in">+</button></div>
  <nav id=fleet aria-label="Vehicles"></nav>
 </section>
+<section id=album hidden>
+<header><span><b>NH75</b>　 /　 CAMERA ROLL</span><span id=shotLabel></span><button id=exitAlbum>BACK　×</button></header>
+<canvas id=print></canvas>
+<nav><button id=older aria-label="Previous photo">‹</button><button id=newer aria-label="Next photo">›</button><button id=angle>CAMERA ANGLE</button><button id=caption>CAPTION ON</button><button id=download>SAVE PNG ↓</button></nav>
+</section>
 <section id=hud hidden>
+<button id=photos>PHOTOS · P</button>
 <div id=damage><span id=damagePC>0%</span><span id=damageArea>DAMAGE</span><i></i></div>
 <div id=flash style="position:fixed;inset:0;background:white;opacity:0;pointer-events:none"></div><div id=launch></div><div id=driftHelp></div><div id=raceLabel></div><div id=speedbox><canvas id=dial width=400 height=400></canvas><span id=speed>0</span> KM/H</div><div id=grade></div>
 <div id=center><div id=zone></div><div id=track><div id=progress></div></div><div id=distance></div></div>
@@ -2239,7 +2255,7 @@ const repairAt=1650
 }
 
 {
- const g=roadGag(1803,half(1803)+1.42,'Wedding convoy','The baraat has right of way. Apparently.')
+ const g=roadGag(1803,half(1803)+2.17,'Wedding convoy','The baraat has right of way. Apparently.')
  g.rotation.y-=.38
  const wedding=compactVehicle(1,0xfff3d9,'DULHA').car
  g.add(wedding)
@@ -2262,7 +2278,8 @@ const repairAt=1650
 {
  const g=roadGag(2724,-leftWidth(2724)-1.83,'VVIP parking','The only VIP nobody honks at.')
  g.rotation.y+=.55
- box(g,graphite,0,.28,0,3.62,.547,2.55)
+ g.position.y+=.84
+ box(g,graphite,0,-.17,0,3.62,1.457,2.55)
  lettering(g,'VVIP PARKING',.306,1.307,3.529,.516,'#8e191a','#ffe292')
  const spot=mat(0x3b2b23),hide=mat(0xfff0ce),nose=mat(0xe59879)
  function oval(m,x,y,z,w,h,d){
@@ -2289,6 +2306,16 @@ const repairAt=1650
  oval(spot,-1.426,.982,.35,.099,.219,.132)
  for(let i=0;i<13;i++)oval(i%2?taxi:enamel,.688+i*.059,1.861+.43*(i/6-1)**2,.711,.096,.087,.085)
  consolidate(g)
+}
+
+{
+ const g=roadGag(2922,0,'Last toll','Only my FASTag lives within its means.')
+ overhead(g,12.5,3.23,(c,w,h)=>{
+   c.fillStyle='#171923';c.fillRect(0,0,w,h)
+   c.strokeStyle='#ffaa34';c.lineWidth=5;c.strokeRect(10,10,w-20,h-20)
+   typeLine(c,'FASTag  BALANCE',512,76,81,'#fff0cf',922)
+   typeLine(c,'₹ 0.75',512,190,120,'#ff5638',900)
+ })
 }
 
 // Damage is local to one race. A corner scrape should not cost as much as
@@ -2563,8 +2590,8 @@ function resolveContact(o,dx,dz,span,limit,dt){
  else o.s=s+sign*(limit+.012)
  if(o.dir<0&&front){
    // Forward-only racer. Separate a stopped head-on pair towards open road.
-   const escape=x>1?-1:1
-   x+=escape*dt*4.4
+   // Oncoming traffic keeps right. Always release towards the left lane.
+   x=max(-leftWidth(s)+.99,x-dt*4.4)
    o.v=max(0,o.v-impulse*(1-fraction))
    v=max(0,v-loss)
    if(!fresh){v=0;o.v=0}
@@ -3188,6 +3215,114 @@ $('orbit').onpointermove=e=>{
 $('orbit').onlostpointercapture=$('orbit').onpointercancel=$('orbit').onpointerup=()=>spinStart=null
 $('orbit').onwheel=e=>{e.preventDefault();studioZoom(-e.deltaY*.001)}
 
+// Only capture completed WebGL frames. All pictures live in memory for one run.
+let albumOpen=false,fromRace=false,pictureIndex=0,withCaption=true,photoAngle=0
+const moments=[],seenSpots=new Set()
+function clearAlbum(){
+ moments.length=0;seenSpots.clear()
+ wreck.snap=0
+}
+function frameCopy(title,caption,kind){
+ const input=renderer.domElement,canvas=document.createElement('canvas')
+ canvas.width=min(input.width,1280);canvas.height=Math.round(canvas.width*input.height/input.width)
+ canvas.getContext('2d').drawImage(input,0,0,canvas.width,canvas.height)
+ return {canvas,title,caption,kind,damage:Math.round(wreck.total),d:Math.round(s)}
+}
+function storeMoment(title,caption,kind){
+ const pic=frameCopy(title,caption,kind)
+ if(kind!=='spot'){
+   // Keep only the most recent impact and manual photo.
+   const i=moments.findIndex(a=>a.kind===kind)
+   if(i>=0)moments.splice(i,1)
+ }
+ moments.push(pic)
+}
+function collectMoments(){
+ if(mode!=='race'||albumOpen||countdown)return
+ if(wreck.snap&&elapsed>=wreck.snap){
+   wreck.snap=0
+   storeMoment('Impact',wreck.lost?'The EMI is still in one piece.':'Papa, there’s a small scratch.','impact')
+ }
+ if(keys.rear)return
+ for(const item of sightings){
+   const gap=item.d-s,range=item.offset===0?20:item.d===256?10:12
+   if(gap>range||gap<range-8||seenSpots.has(item.d))continue
+   storeMoment(item.title,item.caption,'spot')
+   seenSpots.add(item.d)
+ }
+}
+function renderPrint(){
+ const shot=moments[pictureIndex],c=$('print')
+ const {width:w,height:h}=shot.canvas
+ c.width=w;c.height=h
+ const g=c.getContext('2d')
+ g.drawImage(shot.canvas,0,0)
+ if(withCaption){
+   const grad=g.createLinearGradient(0,h*.78,0,h)
+   grad.addColorStop(0,'#090b1100');grad.addColorStop(1,'#06080bf5')
+   g.fillStyle=grad;g.fillRect(0,h*.78,w,h*.22)
+   g.fillStyle='#fff9eb';g.font='italic 900 '+h*.058+'px Arial'
+   g.shadowColor='#07090d';g.shadowBlur=6
+   g.fillText(shot.caption,w*.036,h*.944,w*.928)
+   g.shadowBlur=0
+   g.fillStyle='#10141be6';g.fillRect(.03*w,.045*h,.257*w,.062*h)
+   g.fillStyle='#ff632e';g.fillRect(.03*w,.045*h,.005*w,.062*h)
+   g.font='900 '+h*.024+'px Arial';g.fillStyle='#fff3df'
+   g.fillText('NH75    /    '+route.label+'    /    '+shot.damage+'% DAMAGE',w*.045,h*.084,w*.226)
+ }
+ $('shotLabel').textContent=(pictureIndex+1)+' / '+moments.length+'　 '+shot.title.toUpperCase()+'　 •　 '+shot.d+' M'
+ $('caption').textContent=withCaption?'CAPTION ON':'CAPTION OFF'
+ $('angle').hidden=!fromRace
+ $('older').disabled=$('newer').disabled=moments.length===1
+}
+function browsePhoto(step){
+ pictureIndex=(pictureIndex+step+moments.length)%moments.length
+ renderPrint()
+}
+function openAlbum(){
+ if(albumOpen||studioOpen||mode==='home')return
+ fromRace=mode==='race'
+ if(!fromRace&&!moments.length)return
+ albumOpen=true;photoAngle=0
+ if(fromRace){
+   draw()
+   storeMoment('Live shot','Just going out for chai.','manual')
+   mode='photo';keys={};pointers={};updateAudio()
+ }
+ $('menu').hidden=$('hud').hidden=true;$('album').hidden=false
+ pictureIndex=moments.length-1
+ renderPrint()
+}
+function closeAlbum(){
+ $('album').hidden=true;albumOpen=false;photoAngle=0
+ if(fromRace){
+   lastTime=performance.now();state('race')
+ }else $('menu').hidden=false
+}
+function albumKeys(e){
+ e.preventDefault()
+ if(e.code==='KeyP'||e.code==='Escape')closeAlbum()
+ if(e.code==='ArrowLeft'||e.code==='ArrowRight')browsePhoto(e.code==='ArrowLeft'?-1:1)
+}
+$('angle').onclick=()=>{
+ photoAngle=(photoAngle+1)%3
+ const fov=cam.fov
+ draw();cam.fov=fov
+ storeMoment(['Chase','Front','Rear quarter'][photoAngle],wreck.total>5?'Papa, there’s a small scratch.':'Just going out for chai.','manual')
+ pictureIndex=moments.length-1;renderPrint()
+}
+$('photos').onclick=$('review').onclick=openAlbum
+$('exitAlbum').onclick=closeAlbum
+$('older').onclick=()=>browsePhoto(-1)
+$('newer').onclick=()=>browsePhoto(1)
+$('caption').onclick=()=>{withCaption=!withCaption;renderPrint()}
+$('download').onclick=()=>{
+ const a=document.createElement('a')
+ a.download='NH75-'+district+'-'+moments[pictureIndex].d+'m.png'
+ a.href=$('print').toDataURL('image/png')
+ a.click()
+}
+
 function resize(){
 let w=innerWidth,h=innerHeight
 cam.aspect=w/h;cam.updateProjectionMatrix()
@@ -3271,6 +3406,7 @@ for(const [id,e] of Object.entries(events)){
  $('events').append(button)
 }
 function state(next){
+$('review').hidden=!moments.length||!['pause','end'].includes(next)
 mode=next;keys={};pointers={};for(let e of document.querySelectorAll('[data-key]'))e.classList.remove('active')
 $('menu').hidden=mode==='race';$('hud').hidden=mode!=='race'
 $('logo').hidden=mode!=='home';$('home').hidden=mode==='home';$('restart').hidden=mode!=='pause'
@@ -3285,6 +3421,7 @@ if(mode==='end'&&eventId==='tour'){
  $('info').innerHTML=tourProgress()+'　 /　 '+tourWon.size+' OF 3 WON<br>'+(tourClear?'Aero unlocked. Switch wings in the settings row.':tourStages[district])
  if(tourClear&&tourWon.size<3)$('go').textContent='NEXT MAP　→'
 }
+if(mode==='end')$('info').innerHTML+='<br>'+Math.round(wreck.total)+'% damage　 /　 '+wreck.lost+' parts lost'
 if(mode==='home')choose(eventId)
 settings();updateAudio();dirty=true
 }
@@ -3292,7 +3429,7 @@ let dirty=true
 function halt(){if(mode==='race')state('pause')}
 onblur=halt;document.onvisibilitychange=()=>{if(document.hidden)halt()}
 $('pause').onclick=halt
-function begin(resume){audioStart();if(!resume){reset();startEvent();if(sprint){s=focusStart;x=-half(s)*.48;traffic=traffic.filter(o=>o.s>s+70);}}state('race')}
+function begin(resume){audioStart();if(!resume){clearAlbum();reset();startEvent();if(sprint){s=focusStart;x=-half(s)*.48;traffic=traffic.filter(o=>o.s>s+70);}}state('race')}
 $('go').onclick=()=>{
  if(mode==='end'&&tourClear&&tourWon.size<3){
    travel(Object.keys(districts).find(id=>!tourWon.has(id)),'tour')
@@ -3309,10 +3446,12 @@ el.onpointerdown=e=>{e.preventDefault();el.setPointerCapture(e.pointerId);pointe
 el.onpointerup=el.onpointercancel=el.onlostpointercapture=e=>{delete pointers[e.pointerId];keys[name]=Object.values(pointers).includes(name);el.classList.toggle('active',keys[name])}
 }
 const keymap={ArrowLeft:'left',ArrowRight:'right',ArrowDown:'brake',ArrowUp:'gas',KeyA:'left',KeyD:'right',KeyW:'gas',KeyS:'brake',KeyR:'rear',KeyF:'focus',Space:'boost',ShiftLeft:'slide',ShiftRight:'slide'}
-onkeydown=e=>{if(studioOpen){garageKeys(e);return}if(e.repeat)return;if(e.code==='Enter'&&e.target.tagName==='BUTTON'&&mode!=='race'&&e.target.matches(':focus-visible'))return;if(keymap[e.code]&&mode==='race'){e.preventDefault();keys[keymap[e.code]]=true}if(e.code==='Escape')halt();if(e.code==='Enter'&&mode!=='race'){e.preventDefault();$('go').click()}}
+onkeydown=e=>{if(albumOpen){if(!e.repeat)albumKeys(e);return}if(e.code==='KeyP'&&!e.repeat){openAlbum();return}if(studioOpen){garageKeys(e);return}if(e.repeat)return;if(e.code==='Enter'&&e.target.tagName==='BUTTON'&&mode!=='race'&&e.target.matches(':focus-visible'))return;if(keymap[e.code]&&mode==='race'){e.preventDefault();keys[keymap[e.code]]=true}if(e.code==='Escape')halt();if(e.code==='Enter'&&mode!=='race'){e.preventDefault();$('go').click()}}
 onkeyup=e=>{if(keymap[e.code])keys[keymap[e.code]]=false}
 function hud(){
 showDamage()
+$('photos').textContent='PHOTOS '+moments.length+(desktopControls.matches?' · P':'')
+$('photos').setAttribute('aria-label','Photos, press P')
 $('hud').classList.toggle('focused',focusing)
 $('reserve').style.width=focusCharge+'%'
 $('launch').innerHTML=countdown>0?Math.ceil(countdown/.8)+'<small>'+(auto?'AUTO LAUNCH':countdown>.48?'TAP GAS ON ORANGE':'GAS NOW')+'</small>':launchTime>0?(perfect?'PERFECT':'GO'):''
@@ -3359,6 +3498,11 @@ posCam=pos(d-dist,l*.97-yaw*.92,2.42+abs(curv(d))*9+shake*(Math.random()-.5))
 cam.position.copy(posCam);let target=pos(d+12,l*.94+yaw*2.6,1.07)
 target.y-=grade(d)*3.8;cam.lookAt(target);cam.rotateZ(-roll*.58+shake*.29*sin(elapsed*72));cam.fov=mix(cam.fov<49?52:cam.fov,50+v*.19+(boost?5.4:0)-(focusing?5:0),.18)
 }
+if(albumOpen&&photoAngle){
+ const side=x>0?-1:1
+ cam.position.copy(pos(d+(photoAngle===1?5.32:-5.17),l+side*3.07,photoAngle===1?1.13:1.66))
+ cam.lookAt(pos(d,l,.8));cam.fov=36
+}
 cam.updateProjectionMatrix()
 let counts=pool.map(()=>0)
 let active=home?[{s:d+34,id:2,dir:-1,x:2}]:traffic.filter(o=>o.s>d-(rear?88:2)-types[o.id].len*.5&&o.s<d+(rear?3:quality?305:196))
@@ -3374,6 +3518,7 @@ steam(home)
 showHighway(d)
 drawEvent(home)
 renderWet(d,l,home)
+collectMoments()
 if(mode==='race')hud()
 }
 let lastTime=0,slow=0

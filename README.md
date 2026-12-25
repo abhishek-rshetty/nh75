@@ -2,6 +2,12 @@
 
 A single-file, offline WebGL racer inspired by the Bengaluru–Mangaluru highway. Open `index.html` in a modern browser and select an event. The game needs no server, install or network connection. To share a copy, send just the HTML file. On iOS use Safari with a hosted copy if Files preview blocks scripts. Use landscape orientation.
 
+## Impacts and photos
+
+The meter tracks accumulated damage. Mass and impact angle affect speed loss and rotation. Hits can buckle panels, crack glass, darken a tail lamp or throw off a mirror, skirt, plate, spoiler or bumper. At 60% watch for steam and reduced power. At 90% boost cuts out. Pass the green repair pad on the left at 1.65 km below 72 km/h or restart to repair. This is an arcade approximation with forward-only travel, simplified vehicle bounds and cosmetic debris.
+
+Press **P** or tap **Photos** during a run. Use the arrows to browse automatic roadside shots and the latest hard hit, cycle the live camera angle, toggle the caption and save a PNG. Photos remain local and clear when starting a new event or reloading the map. Files are never posted automatically.
+
 ## Vehicle garage
 
 Select **Garage** from the main menu. Drag to orbit, use the mouse wheel or + and − to zoom, or choose a fixed view. The arrow keys switch vehicles. Escape or Back returns to the menu. The EV6-inspired fastback is the player car. The compact sedan, crossover, electric SUV, KSRTC-style intercity coach and fuel tanker appear in traffic. The garage scales each vehicle to fit the view. The road uses metre-based dimensions.

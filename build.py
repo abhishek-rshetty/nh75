@@ -18,7 +18,7 @@ images.append("data:image/png;base64," + encode("ridges.png"))
 forest = ["rock_face_02", "rock_moss_set_01", "island_tree_01", "fern_02",
           "grass_medium_01", "island_tree_01_leaves"]
 images.extend("data:image/webp;base64," + encode(name + ".webp") for name in forest)
-scripts = ["route", "materials", "coachwork", "heavy", "models", "districts", "effects", "roadside", "forest", "highway", "impact", "drive", "events", "cockpit", "garage", "play"]
+scripts = ["route", "materials", "coachwork", "heavy", "models", "districts", "effects", "roadside", "forest", "highway", "impact", "drive", "events", "cockpit", "garage", "photos", "play"]
 game = "\n".join(read(f"src/{name}.js") for name in scripts)
 page = (
     read("src/ui.html") + "\n<script>/*" + read("vendor/THREE-LICENSE.txt") +

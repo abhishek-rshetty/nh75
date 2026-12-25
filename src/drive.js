@@ -102,8 +102,8 @@ function resolveContact(o,dx,dz,span,limit,dt){
  else o.s=s+sign*(limit+.012)
  if(o.dir<0&&front){
    // Forward-only racer. Separate a stopped head-on pair towards open road.
-   const escape=x>1?-1:1
-   x+=escape*dt*4.4
+   // Oncoming traffic keeps right. Always release towards the left lane.
+   x=max(-leftWidth(s)+.99,x-dt*4.4)
    o.v=max(0,o.v-impulse*(1-fraction))
    v=max(0,v-loss)
    if(!fresh){v=0;o.v=0}

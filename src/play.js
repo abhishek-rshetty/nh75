@@ -81,6 +81,7 @@ for(const [id,e] of Object.entries(events)){
  $('events').append(button)
 }
 function state(next){
+$('review').hidden=!moments.length||!['pause','end'].includes(next)
 mode=next;keys={};pointers={};for(let e of document.querySelectorAll('[data-key]'))e.classList.remove('active')
 $('menu').hidden=mode==='race';$('hud').hidden=mode!=='race'
 $('logo').hidden=mode!=='home';$('home').hidden=mode==='home';$('restart').hidden=mode!=='pause'
@@ -95,6 +96,7 @@ if(mode==='end'&&eventId==='tour'){
  $('info').innerHTML=tourProgress()+'　 /　 '+tourWon.size+' OF 3 WON<br>'+(tourClear?'Aero unlocked. Switch wings in the settings row.':tourStages[district])
  if(tourClear&&tourWon.size<3)$('go').textContent='NEXT MAP　→'
 }
+if(mode==='end')$('info').innerHTML+='<br>'+Math.round(wreck.total)+'% damage　 /　 '+wreck.lost+' parts lost'
 if(mode==='home')choose(eventId)
 settings();updateAudio();dirty=true
 }
@@ -102,7 +104,7 @@ let dirty=true
 function halt(){if(mode==='race')state('pause')}
 onblur=halt;document.onvisibilitychange=()=>{if(document.hidden)halt()}
 $('pause').onclick=halt
-function begin(resume){audioStart();if(!resume){reset();startEvent();if(sprint){s=focusStart;x=-half(s)*.48;traffic=traffic.filter(o=>o.s>s+70);}}state('race')}
+function begin(resume){audioStart();if(!resume){clearAlbum();reset();startEvent();if(sprint){s=focusStart;x=-half(s)*.48;traffic=traffic.filter(o=>o.s>s+70);}}state('race')}
 $('go').onclick=()=>{
  if(mode==='end'&&tourClear&&tourWon.size<3){
    travel(Object.keys(districts).find(id=>!tourWon.has(id)),'tour')
@@ -119,10 +121,12 @@ el.onpointerdown=e=>{e.preventDefault();el.setPointerCapture(e.pointerId);pointe
 el.onpointerup=el.onpointercancel=el.onlostpointercapture=e=>{delete pointers[e.pointerId];keys[name]=Object.values(pointers).includes(name);el.classList.toggle('active',keys[name])}
 }
 const keymap={ArrowLeft:'left',ArrowRight:'right',ArrowDown:'brake',ArrowUp:'gas',KeyA:'left',KeyD:'right',KeyW:'gas',KeyS:'brake',KeyR:'rear',KeyF:'focus',Space:'boost',ShiftLeft:'slide',ShiftRight:'slide'}
-onkeydown=e=>{if(studioOpen){garageKeys(e);return}if(e.repeat)return;if(e.code==='Enter'&&e.target.tagName==='BUTTON'&&mode!=='race'&&e.target.matches(':focus-visible'))return;if(keymap[e.code]&&mode==='race'){e.preventDefault();keys[keymap[e.code]]=true}if(e.code==='Escape')halt();if(e.code==='Enter'&&mode!=='race'){e.preventDefault();$('go').click()}}
+onkeydown=e=>{if(albumOpen){if(!e.repeat)albumKeys(e);return}if(e.code==='KeyP'&&!e.repeat){openAlbum();return}if(studioOpen){garageKeys(e);return}if(e.repeat)return;if(e.code==='Enter'&&e.target.tagName==='BUTTON'&&mode!=='race'&&e.target.matches(':focus-visible'))return;if(keymap[e.code]&&mode==='race'){e.preventDefault();keys[keymap[e.code]]=true}if(e.code==='Escape')halt();if(e.code==='Enter'&&mode!=='race'){e.preventDefault();$('go').click()}}
 onkeyup=e=>{if(keymap[e.code])keys[keymap[e.code]]=false}
 function hud(){
 showDamage()
+$('photos').textContent='PHOTOS '+moments.length+(desktopControls.matches?' · P':'')
+$('photos').setAttribute('aria-label','Photos, press P')
 $('hud').classList.toggle('focused',focusing)
 $('reserve').style.width=focusCharge+'%'
 $('launch').innerHTML=countdown>0?Math.ceil(countdown/.8)+'<small>'+(auto?'AUTO LAUNCH':countdown>.48?'TAP GAS ON ORANGE':'GAS NOW')+'</small>':launchTime>0?(perfect?'PERFECT':'GO'):''
@@ -169,6 +173,11 @@ posCam=pos(d-dist,l*.97-yaw*.92,2.42+abs(curv(d))*9+shake*(Math.random()-.5))
 cam.position.copy(posCam);let target=pos(d+12,l*.94+yaw*2.6,1.07)
 target.y-=grade(d)*3.8;cam.lookAt(target);cam.rotateZ(-roll*.58+shake*.29*sin(elapsed*72));cam.fov=mix(cam.fov<49?52:cam.fov,50+v*.19+(boost?5.4:0)-(focusing?5:0),.18)
 }
+if(albumOpen&&photoAngle){
+ const side=x>0?-1:1
+ cam.position.copy(pos(d+(photoAngle===1?5.32:-5.17),l+side*3.07,photoAngle===1?1.13:1.66))
+ cam.lookAt(pos(d,l,.8));cam.fov=36
+}
 cam.updateProjectionMatrix()
 let counts=pool.map(()=>0)
 let active=home?[{s:d+34,id:2,dir:-1,x:2}]:traffic.filter(o=>o.s>d-(rear?88:2)-types[o.id].len*.5&&o.s<d+(rear?3:quality?305:196))
@@ -184,6 +193,7 @@ steam(home)
 showHighway(d)
 drawEvent(home)
 renderWet(d,l,home)
+collectMoments()
 if(mode==='race')hud()
 }
 let lastTime=0,slow=0
