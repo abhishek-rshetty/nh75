@@ -77,7 +77,7 @@ function compactVehicle(i,col=types[i].col,plate=types[i].plate){
 }
 const templates=[]
 function trafficModel(i){
- if(!templates[i])templates[i]=isBike(i)?motorcycle(i):types[i].style?compactVehicle(i).car:i===2||i===5?heavyVehicle(i):commercial(i)
+ if(!templates[i])templates[i]=isBike(i)?motorcycle(i):i===8?passengerAuto():types[i].style?compactVehicle(i).car:i===2||i===5?heavyVehicle(i):commercial(i)
  const p=templates[i].clone()
  scene.add(p);p.visible=false;return p
 }
@@ -122,6 +122,7 @@ function distantModel(id){
    const p=new T.Group(),spec=types[id],{w,len,col,style}=spec,d=len/2
    const finish=mat(col),bus=id===2,rig=id===5
    if(isBike(id))simpleBike(p,id)
+   else if(id===8)simpleAuto(p)
    else if(style){
      const {cabin,front,belt,rear,sill,base,r}=spec
      const outline=[[-d,front,.84],[-d+.31,front+.056,.984],[-1.1,belt,.994],[.27,belt,.98],[base/2,rear,1],[d,rear-.046,.88]]

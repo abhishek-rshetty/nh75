@@ -1,8 +1,8 @@
 // Bounded streams on NH75. Replenish out of sight, including when a player
 // sits in a lay-by, so the road still has traffic near the far end of a run.
 const roadFlow={cars:null,serial:0,next:0}
-const localFleet=[5,1,2,6,7,3,4,1,2,9,6,3,0,7]
-const opposingFleet=[3,2,9,5,6,0,3,7,2,6]
+const localFleet=[5,1,2,6,8,3,4,1,2,9,6,8,3,0,7]
+const opposingFleet=[3,8,9,5,6,0,3,7,2,6]
 function roadUser(id,d,dir,serial){
  const spec=types[id],fast=!!spec.style&&rnd(serial+13)>.46
  const pace=.86+.29*rnd(serial+119)
@@ -136,20 +136,20 @@ function fitRoadLamps(model,id){
  const spec=types[id],coach=id===2||id===5,d=spec.len/2
  const stop=new T.Group(),turn=new T.Group(),beams=new T.Group()
  model.add(stop,turn,beams)
- const bike=isBike(id),tail=bike?.943:d+.104,nose=bike?.814:d+.124
- const rear=bike?.794:spec.style?spec.rear-.123:coach?.786:.734
- const front=bike?.91:spec.style?spec.front-.084:.866
- const outer=bike?.054:spec.w*(coach?.39:.367)
+ const bike=isBike(id),autoCab=id===8,tail=bike?.943:autoCab?1.34:d+.104,nose=bike?.814:autoCab?1.184:d+.124
+ const rear=autoCab?.62:bike?.794:spec.style?spec.rear-.123:coach?.786:.734
+ const front=autoCab?.693:bike?.91:spec.style?spec.front-.084:.866
+ const outer=autoCab?.499:bike?.054:spec.w*(coach?.39:.367)
  for(const side of [-1,1]){
    const X=side*outer
    lampSprite(stop,0xff2713,X,rear,tail+.02,bike?.42:.77)
    box(stop,hotBrake,X,rear,tail,bike?.095:.174,.063,.029)
-   lampSprite(beams,0xfff1cd,X,front,-nose-.02,bike?.65:1.01)
+   lampSprite(beams,0xfff1cd,autoCab?side*.384:X,front,-nose-.02,bike?.65:1.01)
  }
  if(spec.style)box(stop,hotBrake,0,spec.rear+.135,d-.52,.41,.037,.046)
  for(const end of [-1,1]){
-   const y=end<0?front-.041:rear-.044
-   const Z=bike?(end<0?-.753:.907):end*(d+.124),X=bike?.185:outer
+   const y=autoCab?(end<0?.816:.752):end<0?front-.041:rear-.044
+   const Z=autoCab?(end<0?-1.166:1.342):bike?(end<0?-.753:.907):end*(d+.124),X=bike?.185:autoCab&&end<0?.422:outer
    box(turn,hotTurn,X,bike?y+.032:y,Z,bike?.065:.147,.057,.037)
    lampSprite(turn,0xff9c12,X,y,Z+end*.034,bike?.39:.67)
  }

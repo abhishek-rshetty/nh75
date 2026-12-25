@@ -104,3 +104,56 @@ function simpleBike(p,id){
  box(p,id===9?graphite:riderCoat,0,1.115,.02,.41,.635,.348)
  box(p,id===9?black:helmet,0,1.598,-.1,.311,.344,.327)
 }
+
+// Passenger auto. A 2 m wheelbase, exposed front wheel, fabric hood and
+// rear engine cover give the RE its character even beside a full-size bus.
+const khaki=mat(0xb88a51),skinTone=mat(0x914f31)
+function passengerAuto(){
+ const g=new T.Group()
+ for(const k of [-1,1])commuterWheel(g,k*.532,.906,.216,.055)
+ commuterWheel(g,0,-1.094,.216,.055)
+ bevel(g,mint,0,.34,.159,1.25,.21,2.263,.081)
+ bevel(g,mint,0,.609,.908,1.28,.58,.795,.094)
+ bevel(g,seal,0,.708,.637,1.11,.137,.434,.066)
+ bevel(g,seal,0,.882,.913,1.074,.365,.129,.058)
+ bevel(g,seal,0,.638,-.37,.64,.128,.391,.06)
+ bevel(g,mint,0,.678,-.921,1.088,.491,.462,.115)
+ bevel(g,taxi,0,.459,-1.055,.211,.149,.517,.071)
+ bevel(g,taxi,0,1.585,.128,1.302,.219,2.32,.104)
+ bevel(g,taxi,0,1.14,1.15,1.272,.821,.269,.091)
+ bevel(g,seal,0,1.258,1.291,1.021,.428,.037,.018)
+ bevel(g,glass,0,1.26,1.312,.946,.351,.025,.011)
+ box(g,seal,0,1.483,.13,1.318,.047,2.289)
+ box(g,seal,0,.309,1.31,1.298,.068,.058)
+ for(let i=0;i<4;i++)box(g,graphite,0,.78-.047*i,1.313,.702,.019,.021)
+ lettering(g,'KA 02  6214',.499,1.321,.472,.111,'#ffcb23','#141610')
+ for(const k of [-1,1]){
+   rod(g,taxi,new V(k*.508,.84,-1.103),new V(k*.564,1.516,-.94),.053)
+   rod(g,graphite,new V(k*.604,.409,-.087),new V(k*.608,1.49,-.087),.038)
+   rod(g,seal,new V(k*.507,1.177,-1.02),new V(k*.69,1.265,-1.033),.023)
+   ovalPart(g,seal,k*.684,1.27,-1.05,.067,.094,.042)
+   box(g,red,k*.499,.62,1.316,.125,.17,.037)
+   box(g,amber,k*.499,.752,1.316,.119,.071,.038)
+   ovalPart(g,led,k*.384,.693,-1.152,.102,.078,.033)
+   box(g,amber,k*.422,.816,-1.143,.081,.043,.039)
+   limb(g,khaki,new V(k*.147,1.126,-.4),new V(k*.236,.965,-.669),.067,.044)
+ }
+ ovalPart(g,khaki,0,.949,-.398,.233,.304,.139)
+ ovalPart(g,skinTone,0,1.307,-.423,.111,.14,.122)
+ ovalPart(g,seal,0,1.388,-.404,.119,.081,.137)
+ rod(g,graphite,new V(-.304,.962,-.678),new V(.304,.962,-.678),.032)
+ box(g,seal,.349,.969,-.878,.212,.135,.116)
+ const screen=glass.clone();screen.transparent=true;screen.opacity=.4;screen.depthWrite=false
+ box(g,screen,0,1.193,-1.026,1.073,.627,.018).rotation.x=.231
+ rod(g,seal,new V(.057,.887,-1.116),new V(-.384,1.279,-1.035),.016)
+ consolidate(g);contactPatch(g,1.33,2.58)
+ return g
+}
+function simpleAuto(g){
+ box(g,mint,0,.621,.05,1.28,.56,2.393)
+ box(g,glass,0,1.179,.113,1.19,.661,2.16)
+ box(g,taxi,0,1.587,.13,1.306,.231,2.334)
+ box(g,taxi,0,1.178,1.21,1.261,.641,.18)
+ discX(g,tire,0,.216,.906,.216,1.161,10)
+ discX(g,tire,0,.216,-1.094,.216,.142,10)
+}

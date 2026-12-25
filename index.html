@@ -1315,7 +1315,7 @@ function compactVehicle(i,col=types[i].col,plate=types[i].plate){
 }
 const templates=[]
 function trafficModel(i){
- if(!templates[i])templates[i]=isBike(i)?motorcycle(i):types[i].style?compactVehicle(i).car:i===2||i===5?heavyVehicle(i):commercial(i)
+ if(!templates[i])templates[i]=isBike(i)?motorcycle(i):i===8?passengerAuto():types[i].style?compactVehicle(i).car:i===2||i===5?heavyVehicle(i):commercial(i)
  const p=templates[i].clone()
  scene.add(p);p.visible=false;return p
 }
@@ -1360,6 +1360,7 @@ function distantModel(id){
    const p=new T.Group(),spec=types[id],{w,len,col,style}=spec,d=len/2
    const finish=mat(col),bus=id===2,rig=id===5
    if(isBike(id))simpleBike(p,id)
+   else if(id===8)simpleAuto(p)
    else if(style){
      const {cabin,front,belt,rear,sill,base,r}=spec
      const outline=[[-d,front,.84],[-d+.31,front+.056,.984],[-1.1,belt,.994],[.27,belt,.98],[base/2,rear,1],[d,rear-.046,.88]]
@@ -2648,6 +2649,59 @@ function simpleBike(p,id){
  box(p,id===9?black:helmet,0,1.598,-.1,.311,.344,.327)
 }
 
+// Passenger auto. A 2 m wheelbase, exposed front wheel, fabric hood and
+// rear engine cover give the RE its character even beside a full-size bus.
+const khaki=mat(0xb88a51),skinTone=mat(0x914f31)
+function passengerAuto(){
+ const g=new T.Group()
+ for(const k of [-1,1])commuterWheel(g,k*.532,.906,.216,.055)
+ commuterWheel(g,0,-1.094,.216,.055)
+ bevel(g,mint,0,.34,.159,1.25,.21,2.263,.081)
+ bevel(g,mint,0,.609,.908,1.28,.58,.795,.094)
+ bevel(g,seal,0,.708,.637,1.11,.137,.434,.066)
+ bevel(g,seal,0,.882,.913,1.074,.365,.129,.058)
+ bevel(g,seal,0,.638,-.37,.64,.128,.391,.06)
+ bevel(g,mint,0,.678,-.921,1.088,.491,.462,.115)
+ bevel(g,taxi,0,.459,-1.055,.211,.149,.517,.071)
+ bevel(g,taxi,0,1.585,.128,1.302,.219,2.32,.104)
+ bevel(g,taxi,0,1.14,1.15,1.272,.821,.269,.091)
+ bevel(g,seal,0,1.258,1.291,1.021,.428,.037,.018)
+ bevel(g,glass,0,1.26,1.312,.946,.351,.025,.011)
+ box(g,seal,0,1.483,.13,1.318,.047,2.289)
+ box(g,seal,0,.309,1.31,1.298,.068,.058)
+ for(let i=0;i<4;i++)box(g,graphite,0,.78-.047*i,1.313,.702,.019,.021)
+ lettering(g,'KA 02  6214',.499,1.321,.472,.111,'#ffcb23','#141610')
+ for(const k of [-1,1]){
+   rod(g,taxi,new V(k*.508,.84,-1.103),new V(k*.564,1.516,-.94),.053)
+   rod(g,graphite,new V(k*.604,.409,-.087),new V(k*.608,1.49,-.087),.038)
+   rod(g,seal,new V(k*.507,1.177,-1.02),new V(k*.69,1.265,-1.033),.023)
+   ovalPart(g,seal,k*.684,1.27,-1.05,.067,.094,.042)
+   box(g,red,k*.499,.62,1.316,.125,.17,.037)
+   box(g,amber,k*.499,.752,1.316,.119,.071,.038)
+   ovalPart(g,led,k*.384,.693,-1.152,.102,.078,.033)
+   box(g,amber,k*.422,.816,-1.143,.081,.043,.039)
+   limb(g,khaki,new V(k*.147,1.126,-.4),new V(k*.236,.965,-.669),.067,.044)
+ }
+ ovalPart(g,khaki,0,.949,-.398,.233,.304,.139)
+ ovalPart(g,skinTone,0,1.307,-.423,.111,.14,.122)
+ ovalPart(g,seal,0,1.388,-.404,.119,.081,.137)
+ rod(g,graphite,new V(-.304,.962,-.678),new V(.304,.962,-.678),.032)
+ box(g,seal,.349,.969,-.878,.212,.135,.116)
+ const screen=glass.clone();screen.transparent=true;screen.opacity=.4;screen.depthWrite=false
+ box(g,screen,0,1.193,-1.026,1.073,.627,.018).rotation.x=.231
+ rod(g,seal,new V(.057,.887,-1.116),new V(-.384,1.279,-1.035),.016)
+ consolidate(g);contactPatch(g,1.33,2.58)
+ return g
+}
+function simpleAuto(g){
+ box(g,mint,0,.621,.05,1.28,.56,2.393)
+ box(g,glass,0,1.179,.113,1.19,.661,2.16)
+ box(g,taxi,0,1.587,.13,1.306,.231,2.334)
+ box(g,taxi,0,1.178,1.21,1.261,.641,.18)
+ discX(g,tire,0,.216,.906,.216,1.161,10)
+ discX(g,tire,0,.216,-1.094,.216,.142,10)
+}
+
 // Damage is local to one race. A corner scrape should not cost as much as
 // bringing two tonnes of moving car to a complete stop.
 const wreck={zones:{},total:0,flash:0,last:'',lost:0}
@@ -2819,8 +2873,8 @@ function steam(home){
 // Bounded streams on NH75. Replenish out of sight, including when a player
 // sits in a lay-by, so the road still has traffic near the far end of a run.
 const roadFlow={cars:null,serial:0,next:0}
-const localFleet=[5,1,2,6,7,3,4,1,2,9,6,3,0,7]
-const opposingFleet=[3,2,9,5,6,0,3,7,2,6]
+const localFleet=[5,1,2,6,8,3,4,1,2,9,6,8,3,0,7]
+const opposingFleet=[3,8,9,5,6,0,3,7,2,6]
 function roadUser(id,d,dir,serial){
  const spec=types[id],fast=!!spec.style&&rnd(serial+13)>.46
  const pace=.86+.29*rnd(serial+119)
@@ -2954,20 +3008,20 @@ function fitRoadLamps(model,id){
  const spec=types[id],coach=id===2||id===5,d=spec.len/2
  const stop=new T.Group(),turn=new T.Group(),beams=new T.Group()
  model.add(stop,turn,beams)
- const bike=isBike(id),tail=bike?.943:d+.104,nose=bike?.814:d+.124
- const rear=bike?.794:spec.style?spec.rear-.123:coach?.786:.734
- const front=bike?.91:spec.style?spec.front-.084:.866
- const outer=bike?.054:spec.w*(coach?.39:.367)
+ const bike=isBike(id),autoCab=id===8,tail=bike?.943:autoCab?1.34:d+.104,nose=bike?.814:autoCab?1.184:d+.124
+ const rear=autoCab?.62:bike?.794:spec.style?spec.rear-.123:coach?.786:.734
+ const front=autoCab?.693:bike?.91:spec.style?spec.front-.084:.866
+ const outer=autoCab?.499:bike?.054:spec.w*(coach?.39:.367)
  for(const side of [-1,1]){
    const X=side*outer
    lampSprite(stop,0xff2713,X,rear,tail+.02,bike?.42:.77)
    box(stop,hotBrake,X,rear,tail,bike?.095:.174,.063,.029)
-   lampSprite(beams,0xfff1cd,X,front,-nose-.02,bike?.65:1.01)
+   lampSprite(beams,0xfff1cd,autoCab?side*.384:X,front,-nose-.02,bike?.65:1.01)
  }
  if(spec.style)box(stop,hotBrake,0,spec.rear+.135,d-.52,.41,.037,.046)
  for(const end of [-1,1]){
-   const y=end<0?front-.041:rear-.044
-   const Z=bike?(end<0?-.753:.907):end*(d+.124),X=bike?.185:outer
+   const y=autoCab?(end<0?.816:.752):end<0?front-.041:rear-.044
+   const Z=autoCab?(end<0?-1.166:1.342):bike?(end<0?-.753:.907):end*(d+.124),X=bike?.185:autoCab&&end<0?.422:outer
    box(turn,hotTurn,X,bike?y+.032:y,Z,bike?.065:.147,.057,.037)
    lampSprite(turn,0xff9c12,X,y,Z+end*.034,bike?.39:.67)
  }
