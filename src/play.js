@@ -142,6 +142,8 @@ el.onpointerup=el.onpointercancel=el.onlostpointercapture=e=>{delete pointers[e.
 }
 let bonnet=false
 if(ghat)try{bonnet=localStorage.nh75Bonnet==='1'}catch{}
+$('hornButton').hidden=!ghat
+$('hornButton').onclick=soundHorn
 $('roadCam').hidden=!ghat
 $('roadCam').onclick=()=>{
  if(!ghat||mode!=='race')return
@@ -150,10 +152,12 @@ $('roadCam').onclick=()=>{
  dirty=true
 }
 const keymap={ArrowLeft:'left',ArrowRight:'right',ArrowDown:'brake',ArrowUp:'gas',KeyA:'left',KeyD:'right',KeyW:'gas',KeyS:'brake',KeyR:'rear',KeyF:'focus',Space:'boost',ShiftLeft:'slide',ShiftRight:'slide'}
-onkeydown=e=>{if(albumOpen){if(!e.repeat)albumKeys(e);return}if(e.code==='KeyC'&&ghat&&mode==='race'&&!e.repeat){$('roadCam').click();return}if(e.code==='KeyP'&&!e.repeat){openAlbum();return}if(studioOpen){garageKeys(e);return}if(e.repeat)return;if(e.code==='Enter'&&e.target.tagName==='BUTTON'&&mode!=='race'&&e.target.matches(':focus-visible'))return;if(keymap[e.code]&&mode==='race'){e.preventDefault();keys[keymap[e.code]]=true}if(e.code==='Escape')halt();if(e.code==='Enter'&&mode!=='race'){e.preventDefault();$('go').click()}}
+onkeydown=e=>{if(albumOpen){if(!e.repeat)albumKeys(e);return}if(e.code==='KeyH'&&ghat&&mode==='race'&&!e.repeat){soundHorn();return}if(e.code==='KeyC'&&ghat&&mode==='race'&&!e.repeat){$('roadCam').click();return}if(e.code==='KeyP'&&!e.repeat){openAlbum();return}if(studioOpen){garageKeys(e);return}if(e.repeat)return;if(e.code==='Enter'&&e.target.tagName==='BUTTON'&&mode!=='race'&&e.target.matches(':focus-visible'))return;if(keymap[e.code]&&mode==='race'){e.preventDefault();keys[keymap[e.code]]=true}if(e.code==='Escape')halt();if(e.code==='Enter'&&mode!=='race'){e.preventDefault();$('go').click()}}
 onkeyup=e=>{if(keymap[e.code])keys[keymap[e.code]]=false}
 function hud(){
 showDamage()
+$('hornButton').textContent=desktopControls.matches?'HORN · H':'HORN'
+$('hornButton').classList.toggle('sounding',elapsed<roadFlow.hornUntil)
 $('roadCam').textContent=(bonnet?'CHASE':'BONNET')+(desktopControls.matches?' · C':'')
 $('photos').textContent='PHOTOS '+moments.length+(desktopControls.matches?' · P':'')
 $('photos').setAttribute('aria-label','Photos, press P')

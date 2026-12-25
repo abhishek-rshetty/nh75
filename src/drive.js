@@ -11,11 +11,16 @@ try{
 ac=new AudioContext();master=ac.createGain();master.connect(ac.destination);master.gain.value=.46
 let buf=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate),a=buf.getChannelData(0)
 for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1
-for(let [id,f,type] of [['siren',620,'sine'],['ev',160,'sine'],['motor',90,'triangle'],['rain',4300],['wind',580],['gravel',2900],['skid',890],['impact',155],['pass',240],['horn',357,'sawtooth']]){
+for(let [id,f,type] of [['siren',620,'sine'],['ev',160,'sine'],['motor',90,'triangle'],['rain',4300],['wind',580],['gravel',2900],['skid',890],['impact',155],['pass',240],['passingEngine',105,'triangle'],['hornLow',410,'sawtooth'],['hornHigh',505,'sawtooth'],['horn',357,'sawtooth']]){
 let src=type?ac.createOscillator():ac.createBufferSource(),gain=ac.createGain(),filter=ac.createBiquadFilter()
 if(type){src.type=type;src.frequency.value=f}else{src.buffer=buf;src.loop=true}
 filter.type=id==='skid'?'bandpass':'lowpass';filter.frequency.value=type?1350:f;filter.Q.value=id==='skid'?9:1
-gain.gain.value=0;src.connect(filter);filter.connect(gain);gain.connect(master);src.start();fx[id]={src,gain:gain.gain}}
+gain.gain.value=0;src.connect(filter);filter.connect(gain)
+let pan
+if(ghat&&(id==='pass'||id==='passingEngine')&&ac.createStereoPanner){
+ pan=ac.createStereoPanner();gain.connect(pan);pan.connect(master)
+}else gain.connect(master)
+src.start();fx[id]={src,gain:gain.gain,pan}}
 }catch{sound=false}}
 function updateAudio(){
 if(!master)return
@@ -25,7 +30,23 @@ if(mode!=='race'||!sound)return
 for(let id of ['ev','motor'])fx[id].src.frequency.setTargetAtTime((id==='ev'?1:.48)*(100+k*624+acc*3),n,.045)
 fx.siren.src.frequency.setTargetAtTime(715+205*sin(elapsed*5.6),n,.04)
 fx.siren.gain.setTargetAtTime(chase&&!chase.escaped&&!countdown?.106*sat(1-chaseGap()/85):0,n,.08)
-let near=traffic.reduce((a,o)=>min(a,abs(s-o.s)),100)
+let near=100,closest
+for(const o of traffic){
+ const d=ghat?Math.hypot(s-o.s,x-o.x):abs(s-o.s)
+ if(d<near){near=d;closest=o}
+}
+if(ghat){
+ let volume=0
+ if(closest&&near<46){
+   const pitch=isBike(closest.id)?182:closest.id===8?146:types[closest.id].len>7?57:94
+   const approach=(v-closest.v*closest.dir)*(closest.s-s)/max(1,near)
+   const pan=clamp((closest.x-x)/max(3,near*.63),-1,1)
+   for(const id of ['pass','passingEngine'])fx[id].pan?.pan.setTargetAtTime(pan,n,.046)
+   fx.passingEngine.src.frequency.setTargetAtTime(pitch*(.71+closest.v*.024)*343/(343-approach),n,.042)
+   volume=.139*sat(1-near/46)**2*min(1,.22+closest.v*.06)
+ }
+ fx.passingEngine.gain.setTargetAtTime(volume,n,.067)
+}
 for(let [id,f] of Object.entries({rain:rain?.086:0,ev:k*.065,motor:k*.056,wind:k*k*.36,skid:slip*.53,gravel:k*(gravel()?.16:.009),pass:.42*sat(1-near/23)}))fx[id].gain.setTargetAtTime(f,n,.038)
 }
 function beep(id,level,time){if(sound&&fx[id]){let n=ac.currentTime,g=fx[id].gain;g.cancelScheduledValues(n);g.setValueAtTime(level,n);g.exponentialRampToValueAtTime(.0001,n+time)}}

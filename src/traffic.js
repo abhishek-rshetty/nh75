@@ -11,7 +11,7 @@ function roadUser(id,d,dir,serial){
 }
 function populateHighway(origin){
  traffic=[];roadFlow.cars=traffic;roadFlow.rearAt=0
- roadFlow.serial=0;roadFlow.next=0
+ roadFlow.serial=0;roadFlow.next=0;roadFlow.hornUntil=-1
  traffic.push(roadUser(7,origin+46,1,roadFlow.serial++))
  for(const dir of [1,-1]){
    const list=dir>0?localFleet:opposingFleet
@@ -79,16 +79,29 @@ function passingSpace(o,lane,seconds,crossing,returning=false){
  }
  return true
 }
+// Only drivers within earshot on our carriageway get the request. The
+// decision still belongs to each driver, including when audio is muted.
+function soundHorn(){
+ if(!ghat||mode!=='race'||countdown||elapsed<roadFlow.hornUntil+.36)return
+ roadFlow.hornUntil=elapsed+.31
+ beep('hornLow',.17,.36);beep('hornHigh',.129,.34)
+ for(const o of traffic){
+   const ahead=o.s-s
+   if(ahead<1||ahead>52||abs(o.x-x)>3.3||o.dir<0&&median(o.s)>0)continue
+   o.heardUntil=elapsed+1.75
+ }
+}
 // A threat is based on relative motion. An approaching driver reacts only
 // when our paths are closing, and never tries to dodge through other traffic.
 function driverResponse(o,aim,desired,dt){
  const spec=types[o.id],ahead=o.s-s,delta=x-o.x
+ const heard=o.heardUntil>elapsed
  const closing=v-o.dir*o.v,span=spec.w*.5+1.15
  const horizon=clamp(ahead/max(1,closing),0,.62)
  const projected=delta+clamp(vy*horizon,-2.8,2.8)
  const overlap=min(abs(delta),abs(projected))<span+.38
  o.urgent=false
- if(o.dir<0&&ahead>0&&ahead<max(38,closing*1.68)&&overlap&&median(o.s)===0){
+ if(o.dir<0&&ahead>0&&ahead<max(heard?52:38,closing*1.68)&&overlap&&median(o.s)===0){
    o.avoid=.75
    o.urgent=true
    desired=min(desired,max(3,(ahead-spec.len*.5-4)*.19))
@@ -102,10 +115,10 @@ function driverResponse(o,aim,desired,dt){
    o.urgent=gap<reserve&&(keys.brake||relative>3.5)
    desired=min(desired,max(0,v+(gap-reserve)*.67-(keys.brake?3.4:0)))
  }
- if(o.dir>0&&ahead>0&&ahead<max(28,closing*2.12)&&!o.change&&overlap&&closing>5){
+ if(o.dir>0&&ahead>0&&ahead<max(heard?52:28,closing*2.12)&&!o.change&&overlap&&(closing>5||heard)){
    if(o.fast&&wide(o.s)>.9&&passingSpace(o,laneX(o.s,1,false),1.8,false)){
-     o.giveWay??=.42
-   }else if(!o.fast&&delta>-.23)o.avoid=.66
+     o.giveWay??=heard?.24:.42
+   }else if(!o.fast&&delta>-.23)o.avoid=heard?1.1:.66
  }
  if(o.giveWay!==undefined){
    const slow=laneX(o.s,1,false)
@@ -146,7 +159,7 @@ function chooseLane(o,desired,dt){
  const followPlayer=behind&&user<gap
  const targetGap=followPlayer?user:gap,leaderSpeed=followPlayer?v:lead?.v
  o.retry=(o.retry||0)-dt
- if(!o.change&&o.retry<=0&&targetGap>13&&targetGap<47&&desired>leaderSpeed+3&&
+ if(!o.change&&!(o.heardUntil>elapsed)&&o.retry<=0&&targetGap>13&&targetGap<47&&desired>leaderSpeed+3&&
     (followPlayer||abs(user)>17)&&(!dual||!o.fast)&&(spec.style||o.id===2||isBike(o.id))){
    o.retry=.56
    const seconds=dual?2.5:2.2+(targetGap+11)/(desired-leaderSpeed)
@@ -157,7 +170,7 @@ function chooseLane(o,desired,dt){
  if(o.change){
    o.timeOut-=dt;o.signal-=dt
    const passed=(o.s-(o.target?.s??s))*o.dir>11+(o.target?types[o.target.id].len*.5:2.35)
-   const blocked=o.signal>0&&!passingSpace(o,inner,1.8,o.crossing)
+   const blocked=o.signal>0&&(o.heardUntil>elapsed||!passingSpace(o,inner,1.8,o.crossing))
    const abort=o.crossing&&(dual||median(o.s+28)>0||traffic.some(b=>b.dir!==o.dir&&b.s>o.s&&b.s-o.s<(o.v+b.v)*2.7))
    if(blocked||(passed||abort||o.timeOut<0||!dual&&!o.crossing)&&passingSpace(o,home,1,false,true)){
      o.change=false;o.target=null;o.retry=2

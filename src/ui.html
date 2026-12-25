@@ -163,6 +163,9 @@ button{border:0;border-radius:0;background:#18191bd9;min-height:8vh;font-size:2.
 #menu:has(#lengths:not([hidden])) #info{min-height:5vh}
 #menu:has(#lengths:not([hidden])) #title{margin:0}
 @media(pointer:coarse){#lengths button{min-height:6.2vh;font-size:2.15vh}}
+#hornButton{position:absolute;left:3.2vw;top:17.4vh;min-height:5.2vh;padding:0 1.4vh;font-size:1.65vh;letter-spacing:.12vh;border:1px solid #ffffff50;background:#10151bbb}
+#hornButton.sounding{color:#181b20;background:#ffca61}
+@media(pointer:coarse){#hornButton{top:30.5vh;width:17vh;min-height:7.2vh;font-size:2vh}}
 #roadCam{position:absolute;right:3.2vw;top:17.4vh;background:#10151bbb;border:1px solid #ffffff50;font-size:1.65vh;min-height:5.2vh;padding:0 1.4vh;letter-spacing:.12vh}
 @media(pointer:coarse){#roadCam{top:46.3vh;min-height:6.6vh;width:17vh}}
 </style></head><body>
@@ -185,7 +188,7 @@ button{border:0;border-radius:0;background:#18191bd9;min-height:8vh;font-size:2.
 <nav><button id=older aria-label="Previous photo">‹</button><button id=newer aria-label="Next photo">›</button><button id=angle>CAMERA ANGLE</button><button id=caption>CAPTION ON</button><button id=download>SAVE PNG ↓</button></nav>
 </section>
 <section id=hud hidden>
-<button id=roadCam aria-label="Change driving camera">VIEW · C</button><button id=photos>PHOTOS · P</button>
+<button id=hornButton aria-label="Sound horn, press H">HORN</button><button id=roadCam aria-label="Change driving camera">VIEW · C</button><button id=photos>PHOTOS · P</button>
 <div id=damage><span id=damagePC>0%</span><span id=damageArea>DAMAGE</span><i></i></div>
 <div id=flash style="position:fixed;inset:0;background:white;opacity:0;pointer-events:none"></div><div id=launch></div><div id=driftHelp></div><div id=raceLabel></div><div id=speedbox><canvas id=dial width=400 height=400></canvas><span id=speed>0</span> KM/H</div><div id=grade></div>
 <div id=center><div id=zone></div><div id=track><div id=progress></div></div><div id=distance></div></div>

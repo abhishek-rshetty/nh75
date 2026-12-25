@@ -163,6 +163,9 @@ button{border:0;border-radius:0;background:#18191bd9;min-height:8vh;font-size:2.
 #menu:has(#lengths:not([hidden])) #info{min-height:5vh}
 #menu:has(#lengths:not([hidden])) #title{margin:0}
 @media(pointer:coarse){#lengths button{min-height:6.2vh;font-size:2.15vh}}
+#hornButton{position:absolute;left:3.2vw;top:17.4vh;min-height:5.2vh;padding:0 1.4vh;font-size:1.65vh;letter-spacing:.12vh;border:1px solid #ffffff50;background:#10151bbb}
+#hornButton.sounding{color:#181b20;background:#ffca61}
+@media(pointer:coarse){#hornButton{top:30.5vh;width:17vh;min-height:7.2vh;font-size:2vh}}
 #roadCam{position:absolute;right:3.2vw;top:17.4vh;background:#10151bbb;border:1px solid #ffffff50;font-size:1.65vh;min-height:5.2vh;padding:0 1.4vh;letter-spacing:.12vh}
 @media(pointer:coarse){#roadCam{top:46.3vh;min-height:6.6vh;width:17vh}}
 </style></head><body>
@@ -185,7 +188,7 @@ button{border:0;border-radius:0;background:#18191bd9;min-height:8vh;font-size:2.
 <nav><button id=older aria-label="Previous photo">‹</button><button id=newer aria-label="Next photo">›</button><button id=angle>CAMERA ANGLE</button><button id=caption>CAPTION ON</button><button id=download>SAVE PNG ↓</button></nav>
 </section>
 <section id=hud hidden>
-<button id=roadCam aria-label="Change driving camera">VIEW · C</button><button id=photos>PHOTOS · P</button>
+<button id=hornButton aria-label="Sound horn, press H">HORN</button><button id=roadCam aria-label="Change driving camera">VIEW · C</button><button id=photos>PHOTOS · P</button>
 <div id=damage><span id=damagePC>0%</span><span id=damageArea>DAMAGE</span><i></i></div>
 <div id=flash style="position:fixed;inset:0;background:white;opacity:0;pointer-events:none"></div><div id=launch></div><div id=driftHelp></div><div id=raceLabel></div><div id=speedbox><canvas id=dial width=400 height=400></canvas><span id=speed>0</span> KM/H</div><div id=grade></div>
 <div id=center><div id=zone></div><div id=track><div id=progress></div></div><div id=distance></div></div>
@@ -2883,7 +2886,7 @@ function roadUser(id,d,dir,serial){
 }
 function populateHighway(origin){
  traffic=[];roadFlow.cars=traffic;roadFlow.rearAt=0
- roadFlow.serial=0;roadFlow.next=0
+ roadFlow.serial=0;roadFlow.next=0;roadFlow.hornUntil=-1
  traffic.push(roadUser(7,origin+46,1,roadFlow.serial++))
  for(const dir of [1,-1]){
    const list=dir>0?localFleet:opposingFleet
@@ -2951,16 +2954,29 @@ function passingSpace(o,lane,seconds,crossing,returning=false){
  }
  return true
 }
+// Only drivers within earshot on our carriageway get the request. The
+// decision still belongs to each driver, including when audio is muted.
+function soundHorn(){
+ if(!ghat||mode!=='race'||countdown||elapsed<roadFlow.hornUntil+.36)return
+ roadFlow.hornUntil=elapsed+.31
+ beep('hornLow',.17,.36);beep('hornHigh',.129,.34)
+ for(const o of traffic){
+   const ahead=o.s-s
+   if(ahead<1||ahead>52||abs(o.x-x)>3.3||o.dir<0&&median(o.s)>0)continue
+   o.heardUntil=elapsed+1.75
+ }
+}
 // A threat is based on relative motion. An approaching driver reacts only
 // when our paths are closing, and never tries to dodge through other traffic.
 function driverResponse(o,aim,desired,dt){
  const spec=types[o.id],ahead=o.s-s,delta=x-o.x
+ const heard=o.heardUntil>elapsed
  const closing=v-o.dir*o.v,span=spec.w*.5+1.15
  const horizon=clamp(ahead/max(1,closing),0,.62)
  const projected=delta+clamp(vy*horizon,-2.8,2.8)
  const overlap=min(abs(delta),abs(projected))<span+.38
  o.urgent=false
- if(o.dir<0&&ahead>0&&ahead<max(38,closing*1.68)&&overlap&&median(o.s)===0){
+ if(o.dir<0&&ahead>0&&ahead<max(heard?52:38,closing*1.68)&&overlap&&median(o.s)===0){
    o.avoid=.75
    o.urgent=true
    desired=min(desired,max(3,(ahead-spec.len*.5-4)*.19))
@@ -2974,10 +2990,10 @@ function driverResponse(o,aim,desired,dt){
    o.urgent=gap<reserve&&(keys.brake||relative>3.5)
    desired=min(desired,max(0,v+(gap-reserve)*.67-(keys.brake?3.4:0)))
  }
- if(o.dir>0&&ahead>0&&ahead<max(28,closing*2.12)&&!o.change&&overlap&&closing>5){
+ if(o.dir>0&&ahead>0&&ahead<max(heard?52:28,closing*2.12)&&!o.change&&overlap&&(closing>5||heard)){
    if(o.fast&&wide(o.s)>.9&&passingSpace(o,laneX(o.s,1,false),1.8,false)){
-     o.giveWay??=.42
-   }else if(!o.fast&&delta>-.23)o.avoid=.66
+     o.giveWay??=heard?.24:.42
+   }else if(!o.fast&&delta>-.23)o.avoid=heard?1.1:.66
  }
  if(o.giveWay!==undefined){
    const slow=laneX(o.s,1,false)
@@ -3018,7 +3034,7 @@ function chooseLane(o,desired,dt){
  const followPlayer=behind&&user<gap
  const targetGap=followPlayer?user:gap,leaderSpeed=followPlayer?v:lead?.v
  o.retry=(o.retry||0)-dt
- if(!o.change&&o.retry<=0&&targetGap>13&&targetGap<47&&desired>leaderSpeed+3&&
+ if(!o.change&&!(o.heardUntil>elapsed)&&o.retry<=0&&targetGap>13&&targetGap<47&&desired>leaderSpeed+3&&
     (followPlayer||abs(user)>17)&&(!dual||!o.fast)&&(spec.style||o.id===2||isBike(o.id))){
    o.retry=.56
    const seconds=dual?2.5:2.2+(targetGap+11)/(desired-leaderSpeed)
@@ -3029,7 +3045,7 @@ function chooseLane(o,desired,dt){
  if(o.change){
    o.timeOut-=dt;o.signal-=dt
    const passed=(o.s-(o.target?.s??s))*o.dir>11+(o.target?types[o.target.id].len*.5:2.35)
-   const blocked=o.signal>0&&!passingSpace(o,inner,1.8,o.crossing)
+   const blocked=o.signal>0&&(o.heardUntil>elapsed||!passingSpace(o,inner,1.8,o.crossing))
    const abort=o.crossing&&(dual||median(o.s+28)>0||traffic.some(b=>b.dir!==o.dir&&b.s>o.s&&b.s-o.s<(o.v+b.v)*2.7))
    if(blocked||(passed||abort||o.timeOut<0||!dual&&!o.crossing)&&passingSpace(o,home,1,false,true)){
      o.change=false;o.target=null;o.retry=2
@@ -3104,11 +3120,16 @@ try{
 ac=new AudioContext();master=ac.createGain();master.connect(ac.destination);master.gain.value=.46
 let buf=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate),a=buf.getChannelData(0)
 for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1
-for(let [id,f,type] of [['siren',620,'sine'],['ev',160,'sine'],['motor',90,'triangle'],['rain',4300],['wind',580],['gravel',2900],['skid',890],['impact',155],['pass',240],['horn',357,'sawtooth']]){
+for(let [id,f,type] of [['siren',620,'sine'],['ev',160,'sine'],['motor',90,'triangle'],['rain',4300],['wind',580],['gravel',2900],['skid',890],['impact',155],['pass',240],['passingEngine',105,'triangle'],['hornLow',410,'sawtooth'],['hornHigh',505,'sawtooth'],['horn',357,'sawtooth']]){
 let src=type?ac.createOscillator():ac.createBufferSource(),gain=ac.createGain(),filter=ac.createBiquadFilter()
 if(type){src.type=type;src.frequency.value=f}else{src.buffer=buf;src.loop=true}
 filter.type=id==='skid'?'bandpass':'lowpass';filter.frequency.value=type?1350:f;filter.Q.value=id==='skid'?9:1
-gain.gain.value=0;src.connect(filter);filter.connect(gain);gain.connect(master);src.start();fx[id]={src,gain:gain.gain}}
+gain.gain.value=0;src.connect(filter);filter.connect(gain)
+let pan
+if(ghat&&(id==='pass'||id==='passingEngine')&&ac.createStereoPanner){
+ pan=ac.createStereoPanner();gain.connect(pan);pan.connect(master)
+}else gain.connect(master)
+src.start();fx[id]={src,gain:gain.gain,pan}}
 }catch{sound=false}}
 function updateAudio(){
 if(!master)return
@@ -3118,7 +3139,23 @@ if(mode!=='race'||!sound)return
 for(let id of ['ev','motor'])fx[id].src.frequency.setTargetAtTime((id==='ev'?1:.48)*(100+k*624+acc*3),n,.045)
 fx.siren.src.frequency.setTargetAtTime(715+205*sin(elapsed*5.6),n,.04)
 fx.siren.gain.setTargetAtTime(chase&&!chase.escaped&&!countdown?.106*sat(1-chaseGap()/85):0,n,.08)
-let near=traffic.reduce((a,o)=>min(a,abs(s-o.s)),100)
+let near=100,closest
+for(const o of traffic){
+ const d=ghat?Math.hypot(s-o.s,x-o.x):abs(s-o.s)
+ if(d<near){near=d;closest=o}
+}
+if(ghat){
+ let volume=0
+ if(closest&&near<46){
+   const pitch=isBike(closest.id)?182:closest.id===8?146:types[closest.id].len>7?57:94
+   const approach=(v-closest.v*closest.dir)*(closest.s-s)/max(1,near)
+   const pan=clamp((closest.x-x)/max(3,near*.63),-1,1)
+   for(const id of ['pass','passingEngine'])fx[id].pan?.pan.setTargetAtTime(pan,n,.046)
+   fx.passingEngine.src.frequency.setTargetAtTime(pitch*(.71+closest.v*.024)*343/(343-approach),n,.042)
+   volume=.139*sat(1-near/46)**2*min(1,.22+closest.v*.06)
+ }
+ fx.passingEngine.gain.setTargetAtTime(volume,n,.067)
+}
 for(let [id,f] of Object.entries({rain:rain?.086:0,ev:k*.065,motor:k*.056,wind:k*k*.36,skid:slip*.53,gravel:k*(gravel()?.16:.009),pass:.42*sat(1-near/23)}))fx[id].gain.setTargetAtTime(f,n,.038)
 }
 function beep(id,level,time){if(sound&&fx[id]){let n=ac.currentTime,g=fx[id].gain;g.cancelScheduledValues(n);g.setValueAtTime(level,n);g.exponentialRampToValueAtTime(.0001,n+time)}}
@@ -4099,6 +4136,8 @@ el.onpointerup=el.onpointercancel=el.onlostpointercapture=e=>{delete pointers[e.
 }
 let bonnet=false
 if(ghat)try{bonnet=localStorage.nh75Bonnet==='1'}catch{}
+$('hornButton').hidden=!ghat
+$('hornButton').onclick=soundHorn
 $('roadCam').hidden=!ghat
 $('roadCam').onclick=()=>{
  if(!ghat||mode!=='race')return
@@ -4107,10 +4146,12 @@ $('roadCam').onclick=()=>{
  dirty=true
 }
 const keymap={ArrowLeft:'left',ArrowRight:'right',ArrowDown:'brake',ArrowUp:'gas',KeyA:'left',KeyD:'right',KeyW:'gas',KeyS:'brake',KeyR:'rear',KeyF:'focus',Space:'boost',ShiftLeft:'slide',ShiftRight:'slide'}
-onkeydown=e=>{if(albumOpen){if(!e.repeat)albumKeys(e);return}if(e.code==='KeyC'&&ghat&&mode==='race'&&!e.repeat){$('roadCam').click();return}if(e.code==='KeyP'&&!e.repeat){openAlbum();return}if(studioOpen){garageKeys(e);return}if(e.repeat)return;if(e.code==='Enter'&&e.target.tagName==='BUTTON'&&mode!=='race'&&e.target.matches(':focus-visible'))return;if(keymap[e.code]&&mode==='race'){e.preventDefault();keys[keymap[e.code]]=true}if(e.code==='Escape')halt();if(e.code==='Enter'&&mode!=='race'){e.preventDefault();$('go').click()}}
+onkeydown=e=>{if(albumOpen){if(!e.repeat)albumKeys(e);return}if(e.code==='KeyH'&&ghat&&mode==='race'&&!e.repeat){soundHorn();return}if(e.code==='KeyC'&&ghat&&mode==='race'&&!e.repeat){$('roadCam').click();return}if(e.code==='KeyP'&&!e.repeat){openAlbum();return}if(studioOpen){garageKeys(e);return}if(e.repeat)return;if(e.code==='Enter'&&e.target.tagName==='BUTTON'&&mode!=='race'&&e.target.matches(':focus-visible'))return;if(keymap[e.code]&&mode==='race'){e.preventDefault();keys[keymap[e.code]]=true}if(e.code==='Escape')halt();if(e.code==='Enter'&&mode!=='race'){e.preventDefault();$('go').click()}}
 onkeyup=e=>{if(keymap[e.code])keys[keymap[e.code]]=false}
 function hud(){
 showDamage()
+$('hornButton').textContent=desktopControls.matches?'HORN · H':'HORN'
+$('hornButton').classList.toggle('sounding',elapsed<roadFlow.hornUntil)
 $('roadCam').textContent=(bonnet?'CHASE':'BONNET')+(desktopControls.matches?' · C':'')
 $('photos').textContent='PHOTOS '+moments.length+(desktopControls.matches?' · P':'')
 $('photos').setAttribute('aria-label','Photos, press P')
