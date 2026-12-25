@@ -132,10 +132,10 @@ $('reserve').style.width=focusCharge+'%'
 $('launch').innerHTML=countdown>0?Math.ceil(countdown/.8)+'<small>'+(auto?'AUTO LAUNCH':countdown>.48?'TAP GAS ON ORANGE':'GAS NOW')+'</small>':launchTime>0?(perfect?'PERFECT':'GO'):''
 $('launch').style.color=countdown>0&&countdown<=.48?'#ff652b':'#fff6df'
 $('speed').textContent=Math.round(v*3.6)
-$('progress').style.width=(sprint?(s-focusStart)/5:s/30)+'%';$('charge').style.width=energy+'%'
+$('progress').style.width=(sprint?(s-focusStart)/5:s*100/finish)+'%';$('charge').style.width=energy+'%'
 $('clock').textContent=fmt(elapsed)
-$('zone').textContent=!ghat?districtZone(s):s<800?'KUNIGAL':s<1500?'HASSAN  /  ROADWORKS':s<1856?'SAKLESHPUR':s<1992?'SHIRADI TUNNEL':s<2000?'SAKLESHPUR':s<2600?'SHIRADI GHAT':'VALLEY EXIT'
-$('distance').textContent=eventHud()||(sprint?Math.round(s-focusStart)+' / 500 M':(s/1000).toFixed(2)+' / 3.00 KM')
+$('zone').textContent=!ghat?districtZone(s):corridor(s)
+$('distance').textContent=eventHud()||(sprint?Math.round(s-focusStart)+' / 500 M':(s/1000).toFixed(2)+' / '+(finish/1000).toFixed(2)+' KM')
 let pct=Math.round(grade(s)*100)
 $('grade').textContent=(pct>0?'+':'')+pct+'%  '+(pct>2?'CLIMB':pct< -2?'DESCENT':'GRADE')
 let pin=ghat&&s>A-200&&s<B

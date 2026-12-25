@@ -15,19 +15,37 @@ $('stage').append(renderer.domElement)
 scene.fog=new T.FogExp2(0xe3cbb8,.0052)
 const skylight=new T.HemisphereLight(0xffecd8,0x7c8aa3,1.21);scene.add(skylight)
 const sun=new T.DirectionalLight(0xffd1a3,2.9);sun.position.set(6,9,-5);scene.add(sun)
-const A=2270,B=2390,finish=3000
+const requestedLength=Number(location.hash.split('/')[2])
+const finish=ghat&&[1000,3000,6000,10000].includes(requestedLength)?requestedLength:3000
+const extent=max(3000,finish)
+const A=2270,B=2390
+function corridor(d){
+ if(d<3000)return d<800?'KUNIGAL':d<1500?'HASSAN  /  ROADWORKS':d<1856?'SAKALESHPURA':d<1992?'SHIRADI TUNNEL':d<2600?'SHIRADI GHAT':'VALLEY EXIT'
+ return d<4180?'GUNDYA':d<5650?'NELYADI':d<6850?'UPPINANGADY':d<8110?'MANI':d<9260?'BANTWAL':'MANGALURU APPROACH'
+}
 function heading(s){
  if(district==='port')return .36*sin(s/150)+.16*sin(s/69)-.66*ease((s-300)/165)+.73*ease((s-624)/177)+.82*ease((s-1670)/210)-1.23*ease((s-2440)/189)
  if(city)return .31*sin(s/112)+.22*sin(s/58)+.72*ease((s-470)/184)-1.32*ease((s-1330)/220)+.92*ease((s-2140)/146)
+ // Two more winding forest sections with a more open run between them.
+ if(s>3000){
+   const t=s-3000,k=ease((t-220)/260)*(1-ease((t-1290)/340))+.86*ease((t-2960)/380)*(1-ease((t-4230)/380))
+   return mix(pi+.44*sin((s-2400)/86),pi+.38+.26*sin(t/159)+.18*sin(t/83)+k*(.43*sin(t/68)+.22*sin(t/45)),ease(t/240))
+ }
  return .078*sin(s/94)*(1-ease((s-750)/200))+.17*sin((s-910)/71)*ease((s-790)/200)*(1-ease((s-1360)/180))+.42*sin((s-1480)/94)*ease((s-1420)/240)*(1-ease((s-2020)/210))+pi*sat((s-A)/(B-A))+.44*sin((s-2400)/86)*ease((s-B)/125)}
 function grade(s){
  if(district==='port')return .012*sin(s/80)+.051*(ease((s-590)/83)-ease((s-848)/93)-ease((s-1350)/80)+ease((s-1610)/100))
  if(city)return .022*sin(s/89)+.047*(ease((s-530)/60)-ease((s-670)/65)-ease((s-975)/58)+ease((s-1115)/64))
+ if(s>3000){
+   const t=s-3000
+   return mix(.021*sin(s/84)+.015*cos(s/42),.026*sin(t/92)+.013*cos(t/39)-.014+.035*sin(t/180),ease(t/240))
+ }
  return .021*sin(s/84)+.015*cos(s/42)+ease((s-1320)/265)*(.105*Math.tanh((1980-s)/53)+.032*sin(s/65))*(1-ease((s-2630)/310))}
 function clearVerge(d,side){
  return (side<0?[256,741,1650,2724]:[975,1803]).some(z=>d>z-22&&d<z+6)
 }
-function wide(s){if(!ghat)return 1;return 1-ease((s-670)/130)+ease((s-2580)/125)}
+function wide(s){if(!ghat)return 1
+ if(s>3000)return 1-ease((s-3200)/140)+ease((s-4290)/145)-ease((s-5900)/150)+ease((s-7150)/145)
+ return 1-ease((s-670)/130)+ease((s-2580)/125)}
 function half(s){if(district==='port')return 7.85;if(city)return 8.7;return 4.52+.34*ease((s-1460)/135)+3.97*wide(s)}
 const laybys=!ghat?[]:[[170,400],[1060,1310],[1600,1850],[2710,2950]]
 function bayWidth(d){
@@ -39,8 +57,8 @@ function leftWidth(d){return half(d)+bayWidth(d)}
 function laneX(s,dir,fast){let a=wide(s);return -dir*half(s)*mix(.48,fast?.244:.714,a)}
 const curv=s=>(heading(s+4)-heading(s-4))/8,bank=s=>-clamp(curv(s)*3.3,-.066,.066)
 const line=[new V()]
-for(let i=-80;i<3500;i++){let a=heading(i+.5);line.push(line[line.length-1].clone().add(new V(sin(a),grade(i+.5),-cos(a))))}
-function pos(s,x=0,y=0){s=clamp(s,-79,3499);let n=Math.floor(s),a=heading(s);return line[n+80].clone().lerp(line[n+81],s-n).add(new V(x*cos(a),y+bank(s)*x,x*sin(a)))}
+for(let i=-80;i<extent+500;i++){let a=heading(i+.5);line.push(line[line.length-1].clone().add(new V(sin(a),grade(i+.5),-cos(a))))}
+function pos(s,x=0,y=0){s=clamp(s,-79,extent+499);let n=Math.floor(s),a=heading(s);return line[n+80].clone().lerp(line[n+81],s-n).add(new V(x*cos(a),y+bank(s)*x,x*sin(a)))}
 const mat=(c,other={})=>new T.MeshLambertMaterial({color:c,...other}),flat=(c,other={})=>new T.MeshBasicMaterial({color:c,...other})
 function mesh(p,geo,m){let o=new T.Mesh(geo,m);p.add(o);return o}
 let cub=new T.BoxGeometry()
@@ -136,7 +154,7 @@ function makeChunk(start){
 let p=new T.Group;scene.add(p);chunks.push({start,p})
 let cut=batch(p,rockMat),land=batch(p,bankMat),ground=batch(p,vertMat),road=batch(p,roadMat),woods=trees.map(t=>batch(p,t))
 for(let s=start;s<start+60;s+=2){
-let w=half(s),z=s+2,r=half(z),work=s>=800&&s<1500,hill=s>=1500,hair=s>=2210&&s<2440,seed=rnd(s+405),shadow=false
+let w=half(s),z=s+2,r=half(z),work=s>=800&&s<1500,hill=s>=1500&&(s<3000||wide(s)<.5),hair=s>=2210&&s<2440,seed=rnd(s+405),shadow=false
 function strip(a,b,h,j,c,m=ground){m.q(pos(s,w*a,h),pos(s,w*b,j),pos(z,r*b,j),pos(z,r*a,h),c,s/6,z/6)}
 road.q(pos(s,-w),pos(s,w),pos(z,r),pos(z,-r),shadow?0xb4c1cd:work?0xffecd9:0xffffff,s/10,z/10)
 
@@ -231,9 +249,9 @@ if(work&&s%32===0){
 for(let [x,y,w,h,d] of [[10,3,2,6,2],[10,6,8,1.2,2.6],[10,6.7,7.5,.3,2.3]]){
 let o=box(p,pierMat,0,0,0,w,h,d);o.position.copy(pos(s,x,y));o.rotation.y=-heading(s);o.castShadow=true}
 }
-if(s===2998)for(let m=0;m<18;m++)strip(m/9-1,(m+1)/9-1,.025,.025,m%2?0xffffff:0x191923)
+if(s===finish-2)for(let m=0;m<18;m++)strip(m/9-1,(m+1)/9-1,.025,.025,m%2?0xffffff:0x191923)
 }
 for(let [s,text] of [[598,"MERGE  ↗"],[50,'HASSAN  ↑'],[740,'ROAD WORK'],[1460,'SAKLESHPUR'],[2020,'SHIRADI GHAT'],[2160,'HAIRPIN  ↱'],[2640,'MANGALURU'],[2880,'VALLEY EXIT']])if(s>=start&&s<start+60)board(p,s,s===3000?0:-half(s)-2.4,s===3000?5.8:2.9,s===3000?18:4.4,1.48,text,s===598||s===2160||s===740?'#ed6b20':'#064b43')
 for(let a of [road,land,cut,ground,...woods])a.end()
 }
-if(ghat)for(let s=-60;s<=3240;s+=60)makeChunk(s)
+if(ghat)for(let s=-60;s<=extent+240;s+=60)makeChunk(s)

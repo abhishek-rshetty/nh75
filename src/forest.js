@@ -22,7 +22,7 @@ const updateForest=!ghat?()=>{}:(()=>{
  })
  const patches=[]
  // Extend the ghat ground cover onto the sunlit highway verges.
- for(let base=0;base<3000;base+=60){
+ for(let base=0;base<extent;base+=60){
    if(base>=1980&&base<2520||base>=780&&base<1500)continue
    const list=[]
    for(let i=0;i<80;i++){

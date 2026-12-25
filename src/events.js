@@ -1,6 +1,7 @@
 // Special vehicles share the road coordinates and contact solver with traffic.
-const cameras=[435,995,1530,2110,2800]
-const radarRecord=ghat?'nh75Trap':'nh75Trap.'+district
+const scaleCourse=d=>Math.round(d*finish/3000)
+const cameras=[435,995,1530,2110,2800].map(scaleCourse)
+const radarRecord=ghat?'nh75Trap'+(finish===3000?'':finish):'nh75Trap.'+district
 let readings=[],trapBest=0
 const trapTotal=()=>readings.reduce((sum,n)=>sum+n,0)
 function loadTrap(){
@@ -42,7 +43,7 @@ function raceCar(col){
 const challenger=raceCar(0x00acc2)
 challenger.body.color.setHex(city?0xffad11:ghat?0x00acc2:0x6c48ef)
 // Each sector has a breakaway barricade. The striped panel marks the closed lane.
-const blocks=[570,1450,2610].map((d,i)=>{
+const blocks=[570,1450,2610].map(scaleCourse).map((d,i)=>{
  const g=new T.Group(),side=i===1?1:-1
  scene.add(g);align(g,d,0)
  const width=side<0?leftWidth(d):half(d)
@@ -119,7 +120,7 @@ function dispatch(){
 }
 function chaseGap(){return s-chase.s}
 function pursue(dt){
- if(sector<2&&s>=(sector+1)*1000){
+ if(sector<2&&s>=(sector+1)*finish/3){
    sector++
    if(chase.escaped){dispatch();alertRoad('NEW PATROL　 /　 SECTOR '+(sector+1),1.6)}
  }
@@ -144,7 +145,7 @@ function pursue(dt){
  }
 }
 function policeHud(){
- if(chase.escaped)return sector===2?'CLEAR　 /　 REACH THE EXIT':'CLEAR　 /　 PATROL IN '+Math.ceil((sector+1)*1000-s)+' M'
+ if(chase.escaped)return sector===2?'CLEAR　 /　 REACH THE EXIT':'CLEAR　 /　 PATROL IN '+Math.ceil((sector+1)*finish/3-s)+' M'
  if(chase.bust>0)return 'BUSTED　'+Math.floor(chase.bust*100/3)+'%'
  if(chase.cool>0)return 'ESCAPING　'+Math.ceil(3-chase.cool)+' S'
  return 'HEAT '+chase.heat+'　 /　 PATROL '+Math.round(chaseGap())+' M'
