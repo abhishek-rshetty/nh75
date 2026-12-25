@@ -60,10 +60,13 @@ function reset(){
 repairCar()
 focusCharge=100;focusing=focusLock=false;driftMeters=driftTotal=0;driftClean=true;draft=closeCalls=0;sliding=false;countdown=2.4;launchTime=0;launchHeld=perfect=false
 s=v=vy=elapsed=steer=acc=roll=bump=hits=passed=slip=hitTime=noticeTime=yaw=0;x=laneX(0,1,false);energy=50;boost=false;notice='';traffic=[];keys={};pointers={}
+if(ghat)populateHighway(0)
+else{
 const outbound=Math.ceil(finish/165),inbound=Math.ceil(finish/65)
 for(let i=0;i<outbound+inbound;i++){
 let dir=i<outbound?1:-1,j=i<outbound?i:i-outbound,z=dir===1?154+j*165:130+j*167+45*sin(j*13),id=dir===1?[5,6,2,1,5,3,0,5,1,2,6,5,0,1,4,3,2,1,0][j%19]:[1,2,3,0,5,6,3][j%7]
 traffic.push({s:z,id,dir,v:types[id].speed,x:laneX(z,dir,!!types[id].style),fast:!!types[id].style,change:false,passed:false,cool:0})}
+}
 for(let o of sparks)o.visible=false}
 reset()
 function gravel(){return ghat&&s>800&&s<1500&&x> -half(s)||x< -leftWidth(s)+.62||x>half(s)-.62}
@@ -151,9 +154,11 @@ function resolveEdge(dt){
  if(normal>1.1&&v>2)crash(work?'BARRIER':'GUARDRAIL',sat(normal/10),side,normal)
 }
 function moveTraffic(dt){
+if(ghat)refreshHighway(dt)
 for(let o of traffic){
-if(o.s<s-90||o.s>finish+450&&o.dir>0)continue
+if(o.s<s-(ghat?128:90)||o.s>finish+450&&o.dir>0)continue
 let spec=types[o.id],lane=laneX(o.s,o.dir,o.fast),desired=spec.speed*(1-(o.id===0?.31:.16)*sat(grade(o.s)*o.dir*9))*(ghat&&o.s>A-45&&o.s<B+45?.67:1)
+if(ghat)desired*=o.pace||1
 if(finish>3000&&o.s>s+530){
  o.s+=o.v*o.dir*dt;o.x=lane
  continue

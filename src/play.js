@@ -124,7 +124,7 @@ let dirty=true
 function halt(){if(mode==='race')state('pause')}
 onblur=halt;document.onvisibilitychange=()=>{if(document.hidden)halt()}
 $('pause').onclick=halt
-function begin(resume){audioStart();if(!resume){clearAlbum();reset();startEvent();if(sprint){s=focusStart;x=-half(s)*.48;traffic=traffic.filter(o=>o.s>s+70);}}state('race')}
+function begin(resume){audioStart();if(!resume){clearAlbum();reset();startEvent();if(sprint){s=focusStart;x=-half(s)*.48;if(ghat)populateHighway(s);else traffic=traffic.filter(o=>o.s>s+70);}}state('race')}
 $('go').onclick=()=>{
  if(mode==='end'&&tourClear&&tourWon.size<3){
    travel(Object.keys(districts).find(id=>!tourWon.has(id)),'tour')
