@@ -28,7 +28,7 @@ function collectMoments(){
  }
  if(keys.rear)return
  for(const item of sightings){
-   const gap=item.d-s,range=item.offset===0?20:item.d===256?10:12
+   const gap=item.d-s,range=(item.offset===0?20:item.d===256?10:12)+(bonnet?5:0)
    if(gap>range||gap<range-8||seenSpots.has(item.d))continue
    storeMoment(item.title,item.caption,'spot')
    seenSpots.add(item.d)

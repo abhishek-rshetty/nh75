@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"><title>NH75 · Impact Edition</title>
+<!doctype html><html><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"><title>NH75 · Highway Edition</title>
 <style>
 *{box-sizing:border-box;user-select:none;-webkit-user-select:none;touch-action:none;-webkit-tap-highlight-color:transparent}
 body{margin:0;font:bold 2.8vh Arial,sans-serif;overflow:hidden;--accent:#ff642e;--ink:#120f10;background:#141417;color:#fff7e6}
@@ -163,9 +163,11 @@ button{border:0;border-radius:0;background:#18191bd9;min-height:8vh;font-size:2.
 #menu:has(#lengths:not([hidden])) #info{min-height:5vh}
 #menu:has(#lengths:not([hidden])) #title{margin:0}
 @media(pointer:coarse){#lengths button{min-height:6.2vh;font-size:2.15vh}}
+#roadCam{position:absolute;right:3.2vw;top:17.4vh;background:#10151bbb;border:1px solid #ffffff50;font-size:1.65vh;min-height:5.2vh;padding:0 1.4vh;letter-spacing:.12vh}
+@media(pointer:coarse){#roadCam{top:46.3vh;min-height:6.6vh;width:17vh}}
 </style></head><body>
 <div id=stage></div><div id=shade></div>
-<section id=menu><span id=edition>EV6 AWD　 /　 IMPACT EDITION</span><div id=tag>BENGALURU　/　MANGALURU</div>
+<section id=menu><span id=edition>EV6 AWD　 /　 HIGHWAY EDITION</span><div id=tag>BENGALURU　/　MANGALURU</div>
 <h1 id=logo>NH<b>75</b></h1><h2 id=title>GHAT RUN</h2>
 <nav id=routes aria-label="Map"></nav><nav id=events aria-label="Event"></nav><nav id=lengths aria-label="Track length"><span>LENGTH</span></nav><div id=info></div>
 <div id=actions><button id=go>RACE　→</button><button id=garageBtn>GARAGE　↗</button><button id=review hidden>PHOTOS</button><button id=restart hidden>RESTART</button><button id=home hidden>MENU</button></div>
@@ -183,7 +185,7 @@ button{border:0;border-radius:0;background:#18191bd9;min-height:8vh;font-size:2.
 <nav><button id=older aria-label="Previous photo">‹</button><button id=newer aria-label="Next photo">›</button><button id=angle>CAMERA ANGLE</button><button id=caption>CAPTION ON</button><button id=download>SAVE PNG ↓</button></nav>
 </section>
 <section id=hud hidden>
-<button id=photos>PHOTOS · P</button>
+<button id=roadCam aria-label="Change driving camera">VIEW · C</button><button id=photos>PHOTOS · P</button>
 <div id=damage><span id=damagePC>0%</span><span id=damageArea>DAMAGE</span><i></i></div>
 <div id=flash style="position:fixed;inset:0;background:white;opacity:0;pointer-events:none"></div><div id=launch></div><div id=driftHelp></div><div id=raceLabel></div><div id=speedbox><canvas id=dial width=400 height=400></canvas><span id=speed>0</span> KM/H</div><div id=grade></div>
 <div id=center><div id=zone></div><div id=track><div id=progress></div></div><div id=distance></div></div>

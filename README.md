@@ -1,6 +1,17 @@
-# NH75 · Tour Edition
+# NH75 · Highway Edition
 
 A single-file, offline WebGL racer inspired by the Bengaluru–Mangaluru highway. Open `index.html` in a modern browser and select an event. The game needs no server, install or network connection. To share a copy, send just the HTML file. On iOS use Safari with a hosted copy if Files preview blocks scripts. Use landscape orientation.
+
+## NH75 distances and camera
+
+Open **Ghats** and choose **Duel**, **Escape**, **Radar** or **Time Trial**. Set **Length** to 1, 3, 6 or 10 km. The distance buttons reload the same local file. Each distance has a separate record and its own finish, radar and patrol positions. The short options share their opening kilometres with the longer runs. Tour stays at 3 km per map and Shiradi is a 500 m sprint. Use **C** or **Bonnet** for a lower view. The weather button cycles through daylight, monsoon, morning fog and sunset on NH75.
+
+This is a compressed fictional route with original geometry. The visual references are sampled YouTube storyboard frames. No footage is bundled.
+
+- [Hatna to Irubanahalli](https://www.youtube.com/watch?v=4kh6g3xDTZ8&t=27s) shows black and white kerbs, yellow flowers, chevrons and dry fields at 0:27–0:35 and 1:12–1:20.
+- [Climbing Shiradi Ghat](https://www.youtube.com/watch?v=0cyrBzPGaVA&t=50s) shows a short open parapet bridge and narrow tree-lined bends at 0:50–1:38.
+- [Bangalore to Udupi via Shiradi](https://www.youtube.com/watch?v=L8oBrm6yxYc&t=720s) shows rock cuts, trucks, tree cover and double white lines around 12:00–13:20.
+- [Hassan to Bangalore at 6:30 am](https://www.youtube.com/watch?v=dug0nFeS398&t=100s) shows how the median, lights and signs disappear into morning fog. [Hassan to Sakleshpura](https://www.youtube.com/watch?v=4D0jw1GR040&t=126s) shows reduced contrast and wet reflections in rain.
 
 ## Impacts and photos
 
@@ -16,7 +27,7 @@ All six are original procedural exterior models with tinted glass. Published dim
 
 ## Maps
 
-Choose Ghats, Port or City before starting. Map changes reload the same local HTML file. Each fictional 3 km route has different bends, grades, landmarks, rivals and records.
+Choose Ghats, Port or City before starting. Map changes reload the same local HTML file. The default distance is 3 km. Each fictional route has different bends, grades, landmarks, rivals and records.
 
 | Map | Landmarks | 500 m sprint | Tour challenge |
 | --- | --- | --- | --- |
@@ -50,13 +61,27 @@ Pass through the open side of striped barricades to gain boost and delay the pat
 
 Touch controls appear on mobile. Manual gas is the default. Press and hold gas as the countdown turns orange for a faster launch. Boost recharges under braking, in the slipstream of a vehicle and on close passes. Focus recharges above 76 km/h.
 
-Click the paint name to cycle through five finishes. Switch between clear weather and Monsoon to change rain, visibility, spray and lighting. Weather leaves tyre grip unchanged. Quality adds local reflections, wet-road reflections, glow, colour grading and peripheral speed blur. Balanced keeps dynamic shadows. Performance is the lightest option. Browser storage keeps Tour wins, controls, graphics, weather, paint and event records when available. Version 0.7 records are left intact and scored separately.
+Click the paint name to cycle through five finishes. Change weather to adjust rain, visibility, spray and lighting. Weather leaves tyre grip unchanged. Quality adds local reflections, wet-road reflections, glow, colour grading and peripheral speed blur. Balanced keeps dynamic shadows. Performance is the lightest option. Browser storage keeps Tour wins, controls, graphics, weather, paint and event records when available. Version 0.7 records are left intact and scored separately.
+
+## Source layout
+
+The Python build concatenates ordered classic scripts and embeds assets into the standalone page. Source files share one JavaScript scope and one Three.js scene for the race. The garage has a separate scene. Changes to file order can affect initialisation.
+
+| Area | Where to change it | Connections to check |
+| --- | --- | --- |
+| Car design | [Coachwork](src/coachwork.js), [heavy vehicles](src/heavy.js), [materials](src/materials.js) | [Models](src/models.js) builds the player, traffic templates and low-detail meshes. Add a garage entry in [garage](src/garage.js). Traffic spawn patterns and mass are in [drive](src/drive.js). |
+| Road | [Route](src/route.js) defines heading, grade, width, the road mesh and the world position helper. | [Roadside](src/roadside.js), [forest](src/forest.js), [districts](src/districts.js) and [highway](src/highway.js) add scenery. Use the same width and position helpers for physical boundaries and rendering. |
+| Modes | [Events](src/events.js) handles start, simulation, finish, rivals, patrols, timing gates and event HUD text. | [Play](src/play.js) defines the menu and result presentation. [Drive](src/drive.js) steps events and ends races. [Effects](src/effects.js) holds the current sprint range and record key. |
+| Damage | [Impact](src/impact.js) owns deformation, debris, glass and repairs. | [Drive](src/drive.js) resolves contact and handling. The player mesh names and detachable pieces in coachwork are part of the interface. |
+| Camera and UI | [Play](src/play.js), [controls](src/ui.html), [cockpit](src/cockpit.js), [photos](src/photos.js) | The frame loop positions the camera, draws the scene, records selected frames and updates the HUD. |
+
+Each feature can be edited separately, but a new vehicle or mode still needs explicit registration in several files. Run both offline suites after changing shared state or dispatch.
 
 ## Development
 
 Edit the scripts and UI in `src/`. Run `python3 build.py` with the Python standard library and commit the regenerated `index.html` alongside source changes. All assets and source code are embedded. The finished file is about 4 MB.
 
-For optional regression tests, install Playwright Core in a development environment with Chrome and run `node tests/browser.cjs`. The test uses offline contexts and controlled simulation steps, including a touch viewport. Set `NH75_SHOTS` to an existing directory to save screenshots. No test dependencies ship with the game.
+For optional regression tests, install Playwright Core in a development environment with Chrome and run `node tests/browser.cjs`. The test uses offline contexts and controlled simulation steps, including a touch viewport. Set `NH75_SHOTS` to an existing directory to save screenshots. Run `node tests/routes.cjs` for the four NH75 lengths across four event types. Escape tests remove ambient traffic to isolate patrol rules. No test dependencies ship with the game.
 
 See [the fifteen iterations](ITERATIONS.md) for comparison notes, checks and limitations.
 

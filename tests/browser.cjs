@@ -68,6 +68,11 @@ async function run(browser,touch){
    assert.equal(await ev('keys.gas'),false)
  }else{
    assert(await page.isVisible('#dial'))
+   await page.keyboard.press('c')
+   assert(await ev('bonnet'))
+   await snap('bonnet')
+   await page.keyboard.press('c')
+   assert(await ev('!bonnet'))
    const samples=await ev(`[1,5].map(id=>{
      begin(false);countdown=0;s=42;v=38;x=-3;elapsed=2
      traffic=[{x:-2.6,s:s+types[id].len/2+2.39,id,dir:1,v:10,cool:0}]
@@ -120,6 +125,8 @@ async function run(browser,touch){
    assert(await ev('trapBest>0'))
    await ev("$('quality').click();$('weather').click();choose('duel');begin(false);countdown=0;v=37;s=110;x=-5.95;rival.s=119;rival.x=-2;elapsed=5")
    await snap('rain')
+   await ev("$('weather').click()")
+   await snap('fog')
    await ev("$('weather').click()")
    await snap('sunset')
    await ev("$('quality').click();draw()")

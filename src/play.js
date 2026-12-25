@@ -140,11 +140,21 @@ let name=el.dataset.key
 el.onpointerdown=e=>{e.preventDefault();el.setPointerCapture(e.pointerId);pointers[e.pointerId]=name;keys[name]=true;el.classList.add('active')}
 el.onpointerup=el.onpointercancel=el.onlostpointercapture=e=>{delete pointers[e.pointerId];keys[name]=Object.values(pointers).includes(name);el.classList.toggle('active',keys[name])}
 }
+let bonnet=false
+if(ghat)try{bonnet=localStorage.nh75Bonnet==='1'}catch{}
+$('roadCam').hidden=!ghat
+$('roadCam').onclick=()=>{
+ if(!ghat||mode!=='race')return
+ bonnet=!bonnet
+ try{localStorage.nh75Bonnet=bonnet?'1':'0'}catch{}
+ dirty=true
+}
 const keymap={ArrowLeft:'left',ArrowRight:'right',ArrowDown:'brake',ArrowUp:'gas',KeyA:'left',KeyD:'right',KeyW:'gas',KeyS:'brake',KeyR:'rear',KeyF:'focus',Space:'boost',ShiftLeft:'slide',ShiftRight:'slide'}
-onkeydown=e=>{if(albumOpen){if(!e.repeat)albumKeys(e);return}if(e.code==='KeyP'&&!e.repeat){openAlbum();return}if(studioOpen){garageKeys(e);return}if(e.repeat)return;if(e.code==='Enter'&&e.target.tagName==='BUTTON'&&mode!=='race'&&e.target.matches(':focus-visible'))return;if(keymap[e.code]&&mode==='race'){e.preventDefault();keys[keymap[e.code]]=true}if(e.code==='Escape')halt();if(e.code==='Enter'&&mode!=='race'){e.preventDefault();$('go').click()}}
+onkeydown=e=>{if(albumOpen){if(!e.repeat)albumKeys(e);return}if(e.code==='KeyC'&&ghat&&mode==='race'&&!e.repeat){$('roadCam').click();return}if(e.code==='KeyP'&&!e.repeat){openAlbum();return}if(studioOpen){garageKeys(e);return}if(e.repeat)return;if(e.code==='Enter'&&e.target.tagName==='BUTTON'&&mode!=='race'&&e.target.matches(':focus-visible'))return;if(keymap[e.code]&&mode==='race'){e.preventDefault();keys[keymap[e.code]]=true}if(e.code==='Escape')halt();if(e.code==='Enter'&&mode!=='race'){e.preventDefault();$('go').click()}}
 onkeyup=e=>{if(keymap[e.code])keys[keymap[e.code]]=false}
 function hud(){
 showDamage()
+$('roadCam').textContent=(bonnet?'CHASE':'BONNET')+(desktopControls.matches?' · C':'')
 $('photos').textContent='PHOTOS '+moments.length+(desktopControls.matches?' · P':'')
 $('photos').setAttribute('aria-label','Photos, press P')
 $('hud').classList.toggle('focused',focusing)
@@ -187,6 +197,13 @@ posCam=pos(d-6.85,l+3.93,1.87);cam.position.copy(posCam);cam.lookAt(pos(d,l-3.15
  cam.position.copy(pos(d-2.58,l,1.59))
  cam.lookAt(pos(d-18,l*.7,1.08))
  cam.fov=68
+}else if(bonnet){
+ // Attach the camera to the chassis, just above the windscreen base.
+ cam.position.copy(player.p.localToWorld(new V(.283,1.317+shake*.24,-1.06)))
+ const ahead=pos(d+23,l+.27+4.6*(yaw+wreck.turn),.99)
+ cam.lookAt(ahead);cam.rotateX(-.061+clamp(acc*.0011,-.014,.012))
+ cam.rotateZ(-roll*.58+bank(d)*.46)
+ cam.fov=63+v*.134+(boost?3:0)
 }else{
 let dist=7.18+v*.012+(boost?.38:0)
 posCam=pos(d-dist,l*.97-yaw*.92,2.42+abs(curv(d))*9+shake*(Math.random()-.5))
