@@ -59,7 +59,7 @@ let p=new T.Group;scene.add(p);grove.push({p,base})
 let foliage=crowns.map(t=>batch(p,t)),limbs=[]
 function branch(a,b,scale){let d=b.clone().sub(a),m=new T.Matrix4().compose(a.clone().lerp(b,.5),new T.Quaternion().setFromUnitVectors(new V(0,1,0),d.clone().normalize()),new V(scale,d.length(),scale));limbs.push(m)}
 for(let k=0;k<12;k++){
-if(base>=1980&&base<2520&&k%3)continue
+if(base>=1860&&base<1980||base>=1980&&base<2520&&k%3)continue
 let z=base+5*k+2*rnd(k+base),w=half(z),seed=rnd(z+34),X=w+1.26+seed*3.4,H=6+8*rnd(z+112)
 let root=pos(z,X,-.38),top=pos(z,X-.52,H*.79)
 branch(root,top,1.25)
@@ -137,7 +137,7 @@ function weather(d,l,home){
  skylight.color.setHex(rain?0xc9daf4:0xffecd8)
  scene.fog.color.setHex(rain?0x8796a2:0xe3cbb8)
  scene.backgroundIntensity=rain?.41:1
- showers.visible=rain
+ showers.visible=rain&&!(ghat&&d>1856&&d<1992)
  if(!rain)return
  scene.fog.density+=.009
  showers.position.copy(pos(d,l));showers.rotation.y=-heading(d)

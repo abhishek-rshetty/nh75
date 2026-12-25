@@ -64,7 +64,7 @@ if(ghat)for(const {start,p} of chunks){
        mesh(cone,collar,led).position.y=.66
        cone.traverse(o=>{if(o.isMesh)o.castShadow=true})
      }
-     if(d>1850&&d<2620&&side<0)continue
+     if(d>1848&&d<2000||d>1850&&d<2620&&side<0)continue
      // Irregular overlapping understory and taller silhouettes beyond the first row.
      const seed=rnd(d*side+13),h=4+seed*8
      if(d%4===0){

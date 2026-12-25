@@ -16,7 +16,17 @@ $('weather').onclick=()=>{
  try{localStorage.nh75Rain=rain?'1':'0'}catch{}
  probeReady=false;settings();dirty=true
 }
+try{
+ auto=localStorage.nh75Auto==='1'
+ sound=localStorage.nh75Sound!=='0'
+ haptic=localStorage.nh75Haptic!=='0'
+}catch{}
 function settings(){
+ try{
+   localStorage.nh75Auto=auto?'1':'0'
+   localStorage.nh75Sound=sound?'1':'0'
+   localStorage.nh75Haptic=haptic?'1':'0'
+ }catch{}
 $('kit').hidden=tourWon.size<1
  $('kit').textContent=wingOn?'AERO WING':'STOCK'
  aero.visible=wingOn&&tourWon.size>0
@@ -81,7 +91,7 @@ $('go').innerText=mode==='pause'?'RESUME　→':mode==='end'?'RACE AGAIN　→':
 if(mode==='end'&&chase)$('info').innerHTML=escapes+' escapes　 /　 '+breaches+' clean gaps<br>'+(chase.escaped?'Patrol lost. Exit reached.':'Pull 55 m clear and hold for 3 seconds.')
 if(mode==='end'&&eventId==='radar')$('info').innerHTML=readings.join('　 +　 ')+'<br>Best total　'+trapBest+' km/h'
 if(mode==='end'&&eventId==='tour'){
- $('info').innerHTML=tourProgress()+'　 /　 '+tourWon.size+' OF 3 WON<br>'+(tourClear?'Aero wing unlocked in the garage.':tourStages[district])
+ $('info').innerHTML=tourProgress()+'　 /　 '+tourWon.size+' OF 3 WON<br>'+(tourClear?'Aero unlocked. Switch wings in the settings row.':tourStages[district])
  if(tourClear&&tourWon.size<3)$('go').textContent='NEXT MAP　→'
 }
 if(mode==='home')choose(eventId)
@@ -118,7 +128,7 @@ $('launch').style.color=countdown>0&&countdown<=.48?'#ff652b':'#fff6df'
 $('speed').textContent=Math.round(v*3.6)
 $('progress').style.width=(sprint?(s-focusStart)/5:s/30)+'%';$('charge').style.width=energy+'%'
 $('clock').textContent=fmt(elapsed)
-$('zone').textContent=!ghat?districtZone(s):s<800?'KUNIGAL':s<1500?'HASSAN  /  ROADWORKS':s<2000?'SAKLESHPUR':s<2600?'SHIRADI GHAT':'VALLEY EXIT'
+$('zone').textContent=!ghat?districtZone(s):s<800?'KUNIGAL':s<1500?'HASSAN  /  ROADWORKS':s<1856?'SAKLESHPUR':s<1992?'SHIRADI TUNNEL':s<2000?'SAKLESHPUR':s<2600?'SHIRADI GHAT':'VALLEY EXIT'
 $('distance').textContent=eventHud()||(sprint?Math.round(s-focusStart)+' / 500 M':(s/1000).toFixed(2)+' / 3.00 KM')
 let pct=Math.round(grade(s)*100)
 $('grade').textContent=(pct>0?'+':'')+pct+'%  '+(pct>2?'CLIMB':pct< -2?'DESCENT':'GRADE')
@@ -135,7 +145,7 @@ if(desktopControls.matches)drawDial()
 function draw(){
 let home=mode==='home',d=home?route.home:s,l=home?-1.74:x
 updateForest(d)
-for(let chunk of chunks)chunk.p.visible=chunk.start>d-100&&chunk.start<d+(quality?350:225)
+for(let chunk of chunks)chunk.p.visible=chunk.start+(chunk.extent||0)>d-100&&chunk.start<d+(quality?350:225)
 align(player.p,d,l);player.body.rotation.set(clamp(acc*.004,-.062,.035),-yaw,roll,'YXZ')
 let shake=home?0:bump*.11+(gravel()?.014:.003)*min(1,v/20)
 player.body.position.y=shake*sin(d*3.3)

@@ -176,7 +176,7 @@ strip(side,side*1.22,0,-.08,work?0xffb37a:0xd9bb91,land)
 let terrain=work?0xdf9368:hill?0x739864:0x929852
 strip(1.22*side,2.4*side,-.08,val?-8:.02,terrain,land)
 strip(2.4*side,6*side,val?-8:.02,val?-25:hill?3:1,terrain,land)
-if(!val){
+if(!val&&!(s>=1850&&s<1996)){
 if(s%6===0){
 let u=side*(w+10+seed*6),height=work?3.5:hill?10:6
 woods[Math.floor(rnd(s+62)*4)].q(pos(s,u-5,-1),pos(s,u+5,-1),pos(s,u+5,height),pos(s,u-5,height),0xc6d9ba)}
@@ -230,7 +230,7 @@ let o=box(p,pierMat,0,0,0,w,h,d);o.position.copy(pos(s,x,y));o.rotation.y=-headi
 }
 if(s===2998)for(let m=0;m<18;m++)strip(m/9-1,(m+1)/9-1,.025,.025,m%2?0xffffff:0x191923)
 }
-for(let [s,text] of [[598,"MERGE  ↗"],[50,'HASSAN  ↑'],[740,'ROAD WORK'],[1460,'SAKLESHPUR'],[1940,'SHIRADI GHAT'],[2160,'HAIRPIN  ↱'],[2640,'MANGALURU'],[2880,'VALLEY EXIT']])if(s>=start&&s<start+60)board(p,s,s===3000?0:-half(s)-2.4,s===3000?5.8:2.9,s===3000?18:4.4,1.48,text,s===598||s===2160||s===740?'#ed6b20':'#064b43')
+for(let [s,text] of [[598,"MERGE  ↗"],[50,'HASSAN  ↑'],[740,'ROAD WORK'],[1460,'SAKLESHPUR'],[2020,'SHIRADI GHAT'],[2160,'HAIRPIN  ↱'],[2640,'MANGALURU'],[2880,'VALLEY EXIT']])if(s>=start&&s<start+60)board(p,s,s===3000?0:-half(s)-2.4,s===3000?5.8:2.9,s===3000?18:4.4,1.48,text,s===598||s===2160||s===740?'#ed6b20':'#064b43')
 for(let a of [road,land,cut,ground,...woods])a.end()
 }
 if(ghat)for(let s=-60;s<=3240;s+=60)makeChunk(s)

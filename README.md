@@ -1,16 +1,27 @@
-# NH75 · Ghat Run — Rivals Edition
+# NH75 · Tour Edition
 
 A single-file, offline WebGL racer inspired by the Bengaluru–Mangaluru highway. Open `index.html` in a modern browser and select an event. The game needs no server, install or network connection. To share a copy, send just the HTML file. On iOS use Safari with a hosted copy if Files preview blocks scripts. Use landscape orientation.
+
+## Maps
+
+Choose Ghats, Port or City before starting. Map changes reload the same local HTML file. Each fictional 3 km route has different bends, grades, landmarks, rivals and records.
+
+| Map | Landmarks | 500 m sprint | Tour challenge |
+| --- | --- | --- | --- |
+| Ghat Run | Hassan roadworks, a lit tunnel and a downhill hairpin | Shiradi | Finish with 20 m of clean drifts. |
+| Port Rush | Container yards, cranes, a cargo ship and the cable-stayed crossing | Sea Link | Total at least 500 km/h at five cameras. |
+| Neon Mile | Bengaluru at night, elevated roads and a moving metro | Flyover | Beat Dev and avoid arrest. |
 
 ## Events
 
 | Event | Goal |
 | --- | --- |
-| Duel | Beat Tara through 3 km of moving traffic. Cyan marks the rival on the map. |
+| Tour | Win one challenge on each map. A first win unlocks a cosmetic aero wing. Select Stock to fit it. |
+| Duel | Beat the local rival through 3 km of moving traffic. Cyan marks the rival on the map. |
 | Escape | Lose the final patrol before the exit. Stay at least 55 m ahead for three seconds. A new patrol can enter at 1 and 2 km. |
 | Radar | Maximise the sum of the speeds recorded at five cameras, then finish the course. |
 | Time Trial | Set your best time on the full highway. |
-| Shiradi | Race the 500 m mountain section with a separate record. |
+| Local sprint | Race the map’s 500 m section with a separate record. |
 
 Pass through the open side of striped barricades to gain boost and delay the patrol. A nearby patrol can arrest you after three seconds at low speed. The route is point-to-point with assisted steering. Blue P signs mark four passing bays. Brake before the Shiradi hairpin.
 
@@ -20,14 +31,14 @@ Pass through the open side of striped barricades to gain boost and delay the pat
 | --- | --- |
 | Accelerate, brake, steer | W, S, A / D or arrow keys |
 | Boost | Space |
-| Slide | Shift and steer |
+| Drift | Hold Shift while steering above 32 km/h. Release after 6 clean metres to bank boost. |
 | Focus | Hold F for slow motion |
 | Look behind | Hold R |
 | Start, pause | Enter, Escape |
 
 Touch controls appear on mobile. Manual gas is the default. Press and hold gas as the countdown turns orange for a faster launch. Boost recharges under braking, in the slipstream of a vehicle and on close passes. Focus recharges above 76 km/h.
 
-Click the paint name to cycle through five finishes. Switch between Sunset and Monsoon to change rain, visibility, spray and lighting. Weather leaves tyre grip unchanged. Quality adds local reflections, wet-road reflections, glow, colour grading and peripheral speed blur. Balanced keeps dynamic shadows. Performance is the lightest option. Browser storage keeps graphics, weather, paint and event records when available. Version 0.7 records are left intact and scored separately.
+Click the paint name to cycle through five finishes. Switch between clear weather and Monsoon to change rain, visibility, spray and lighting. Weather leaves tyre grip unchanged. Quality adds local reflections, wet-road reflections, glow, colour grading and peripheral speed blur. Balanced keeps dynamic shadows. Performance is the lightest option. Browser storage keeps Tour wins, controls, graphics, weather, paint and event records when available. Version 0.7 records are left intact and scored separately.
 
 ## Development
 
@@ -35,7 +46,7 @@ Edit the scripts and UI in `src/`. Run `python3 build.py` with the Python standa
 
 For optional regression tests, install Playwright Core in a development environment with Chrome and run `node tests/browser.cjs`. The test uses offline contexts and controlled simulation steps, including a touch viewport. Set `NH75_SHOTS` to an existing directory to save screenshots. No test dependencies ship with the game.
 
-See [the ten iterations](ITERATIONS.md) for comparison notes, checks and limitations.
+See [the fifteen iterations](ITERATIONS.md) for comparison notes, checks and limitations.
 
 ## Credits
 

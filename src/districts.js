@@ -183,7 +183,7 @@ if(district==='port'){
 }
 const cityBeams=new T.Group()
 scene.add(cityBeams)
-const lampGlow=flat(0xe1f3ff,{transparent:true,map:shadow.map,opacity:.23,blending:T.AdditiveBlending,depthWrite:false})
+const lampGlow=flat(0xe1f3ff,{transparent:true,map:shadow.map,opacity:.115,blending:T.AdditiveBlending,depthWrite:false})
 if(city){
  for(const side of [-1,1]){
    const lamp=mesh(cityBeams,new T.PlaneGeometry(4.4,17),lampGlow)
@@ -200,6 +200,7 @@ function districtHint(){
  return abs(curv(s+70))>.008?(curv(s+70)>0?'RIGHT BEND　›':'‹　 LEFT BEND'):boost?'BOOST':''
 }
 function districtLighting(d,l,home){
+ updateLandmarks(d,home)
  if(ghat)return
  mountains.visible=false
  if(ocean){
@@ -215,5 +216,88 @@ function districtLighting(d,l,home){
    scene.fog.density=rain?.011:.0075
    sun.intensity=.68;sun.color.setHex(0x9cbfff)
    skylight.color.setHex(0x87a4ed);skylight.intensity=1.18
+ }
+}
+
+// Moving landmarks follow simulation time, so pausing or using Focus also
+// pauses or slows the world. Reuse one train at the nearest crossing.
+const landmark=new T.Group()
+scene.add(landmark)
+const nightGlass=flat(0x153146),warmWindow=flat(0xffdd9c)
+if(city){
+ for(let j=-2;j<=2;j++){
+   const x=j*12.5
+   box(landmark,silver,x,1.53,0,12.16,2.78,2.67)
+   box(landmark,flat(0x7c2296),x,.92,0,12.2,.32,2.71)
+   box(landmark,black,x,.25,0,12.21,.32,2.41)
+   box(landmark,nightGlass,x,1.93,0,11.92,1.12,2.72)
+   for(let k=-4;k<=4;k++)box(landmark,(k+j)%4?warmWindow:nightGlass,x+k*1.28,1.91,1.37,1.06,.88,.05)
+   for(const side of [-1,1]){
+     box(landmark,steel,x+side*3.22,1.54,1.4,.65,2.44,.07)
+     box(landmark,black,x+side*3.22,1.9,1.46,.42,.83,.05)
+   }
+ }
+}else if(!ghat){
+ // Coastal container ship with a stepped hull and aft accommodation.
+ for(const [y,w,h,length,m] of [[0,13,3,68,bridgeRed],[2.9,14,3.6,74,portSteel],[4.94,14,.44,75,silver]])
+   box(landmark,m,0,y,0,w,h,length)
+ box(landmark,mat(0xffedcb),0,9,23,12,8,11)
+ box(landmark,nightGlass,0,11.7,23,12.5,1,11.3)
+ box(landmark,steel,0,15,23,.32,7,.32)
+ box(landmark,bridgeRed,0,10.3,31,3.5,10.5,3.6)
+ const cargo=[0xad4527,0x217373,0xd69131,0x325578,0xe4e1c7].map(c=>mat(c))
+ for(let i=0;i<7;i++)for(let j=0;j<4;j++){
+   const h=2+Math.floor(rnd(i+3*j)*3)
+   box(landmark,cargo[(i*3+j)%5],(j-1.5)*3.03,5.2+h,7*i-31,2.85,2*h,6.8)
+ }
+}else{
+ const bore=new T.Group();scene.add(bore)
+ const tunnel=batch(bore,neon)
+ function edge(d,i){
+   const a=i*pi/12
+   return pos(d,cos(a)*5.67,2.7+sin(a)*4.65)
+ }
+ for(let d=1856;d<1992;d+=4){
+   for(let i=0;i<12;i++){
+     const c=d%16===0?0x46403a:[0x292b30,0x373539,0x333339,0x393639,0x302f31,0x3d3939][min(i,11-i)]
+     tunnel.q(edge(d,i),edge(d+4,i),edge(d+4,i+1),edge(d,i+1),c)
+   }
+   for(const side of [-1,1]){
+     const u=side*5.67
+     for(const [a,b,c] of [[0,.95,0x202126],[.95,1.12,0xffb748],[1.12,2.71,0x626062]]){
+       tunnel.q(pos(d,u,a),pos(d+4,u,a),pos(d+4,u,b),pos(d,u,b),c)
+     }
+     if(d%8===0){
+       const x=side*2.67
+       tunnel.q(pos(d,x-.18,6.4),pos(d+3,x-.18,6.4),pos(d+3,x+.18,6.4),pos(d,x+.18,6.4),0xffdb8b)
+     }
+   }
+ }
+ tunnel.end()
+ for(const d of [1856,1992]){
+   for(let i=0;i<12;i++)rod(bore,pierMat,edge(d,i),edge(d,i+1),.74)
+   for(const side of [-1,1])rod(bore,pierMat,pos(d,side*5.68,0),edge(d,side>0?0:12),.95)
+ }
+ districtSign(bore,1855.5,0,7.8,7.5,1.45,'SHIRADI   /   136 M','#10403e','#fff4c9')
+ chunks.push({p:bore,start:1856,extent:136})
+}
+function updateLandmarks(d,home){
+ if(city){
+   const crossing=155+360*Math.round((d+60-155)/360)
+   landmark.visible=crossing>=0&&crossing<3200&&abs(crossing-d)<220
+   align(landmark,crossing,0)
+   landmark.position.y+=8.18
+   landmark.translateX(54-((elapsed*10+41)%108))
+ }else if(ghat){
+   const shade=ease((d-1847)/16)*(1-ease((d-1982)/17))
+   sun.intensity*=1-.88*shade
+   skylight.color.lerp(new T.Color(0xffb163),shade*.54)
+   skylight.intensity=1.21+shade*.47*sin(d*.78)
+ }else{
+   const near=d<1210?1010:1480
+   landmark.visible=d>560&&d<1830
+   const z=near+sin(elapsed*.045)*38
+   landmark.position.copy(pos(z,-93));landmark.position.y=-4+.22*sin(elapsed*.8)
+   landmark.rotation.set(.009*sin(elapsed),-heading(z)+.48,.016*cos(elapsed*.81))
  }
 }

@@ -60,7 +60,7 @@ async function run(browser,touch){
      }
      return [id,mode,Math.round(s),readings.length,verdict]
    })`).then(results=>{console.log(results);return results.map(a=>a.slice(0,4))}),[
-     ['duel','end',3000,0],['escape','end',3000,0],['radar','end',3000,5],['trial','end',3000,0],['short','end',2500,0]
+     ['tour','end',3000,0],['duel','end',3000,0],['escape','end',3000,0],['radar','end',3000,5],['trial','end',3000,0],['short','end',2500,0]
    ])
    assert(await ev("choose('escape');begin(false);countdown=0;for(let i=0;i<800&&mode==='race';i++)advance(.01);verdict==='BUSTED'"))
    await ev("begin(false);countdown=0;v=28;keys.focus=true;for(let i=0;i<100;i++)advance(.01)")
@@ -75,6 +75,43 @@ async function run(browser,touch){
    await snap('sunset')
    await ev("$('quality').click();draw()")
    assert(await ev("detail===1&&renderer.getContext().getError()===0"))
+   await ev("choose('trial');begin(false);countdown=0;s=1890;x=-2;v=28;elapsed=55")
+   await snap('tunnel')
+   // Complete a controlled Tour, including the persistent unlock and real
+   // navigation between offline map fragments.
+   assert(await ev("choose('tour');begin(false);countdown=0;v=26;traffic=[];keys.slide=keys.right=true;for(let i=0;i<50;i++)advance(.01);keys.slide=false;advance(.01);driftTotal>=6"))
+   assert(await ev("driftTotal=24;s=2999.99;advance(.01);tourClear&&tourWon.size===1"))
+   for(const id of ['port','city']){
+     await Promise.all([page.waitForEvent('load'),ev("$('go').click()")])
+     await page.waitForFunction(()=>document.getElementById('loading').hidden,null,{polling:100,timeout:25000})
+     assert.equal(await ev('district'),id)
+     assert.equal(await ev('eventId'),'tour')
+     assert(await ev("tourWon.size>=1&&!$('kit').hidden"))
+     await ev("begin(false);countdown=0;v=36;elapsed=5;s=city?99:925;x=-5.6;detail=2;quality=true;resize()")
+     await snap(id+'-tour')
+     if(id==='port'){
+       await ev('s=45');await snap('dock')
+     }
+     // Exercise each event using live traffic and steering except for
+     // Escape, where a clear road isolates the patrol logic.
+     const results=await ev(`Object.keys(events).map(id=>{
+       choose(id);begin(false);keys.gas=true
+       if(id==='escape')traffic=[]
+       for(let i=0;i<24000&&mode==='race';i++){
+         keys.left=x>-.3;keys.right=x< -2.6
+         advance(.01)
+       }
+       return [id,mode,Math.round(s),verdict]
+     })`)
+     console.log(id,results)
+     for(const [event,mode,distance] of results){
+       assert.equal(mode,'end')
+       if(event!=='tour')assert.equal(distance,event==='short'?(id==='port'?1400:1150):3000)
+     }
+     assert(await ev("choose('tour');begin(false);traffic=[];countdown=0;v=36;if(!city){for(const d of cameras){s=d;stepEvent(.01)}}s=2999.99;advance(.01);tourClear"))
+   }
+   assert(await ev("tourWon.size===3&&verdict==='TOUR CHAMPION'"))
+
  }
  assert.deepEqual(errors,[])
  await page.close()

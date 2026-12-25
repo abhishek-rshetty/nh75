@@ -1,4 +1,4 @@
-# NH75 · Ten browser iterations
+# NH75 · Fifteen browser iterations
 
 The gameplay reference was the [Most Wanted (2005) game manual](https://www.videogamemanual.com/xbox360/Need%20for%20Speed-%20Most%20Wanted%20%282005%29.pdf). Comparisons use the documented mechanics and the preceding playable build. Checks use the embedded game in Chrome, including controlled simulation steps. The visual reference was [a chase from the 2005 game](https://www.waivio.com/%40pravesh0/record-470-million-police-bounty). These are qualitative comparisons. No executable, artwork, audio or scene from the reference game is bundled.
 
@@ -15,7 +15,7 @@ The gameplay reference was the [Most Wanted (2005) game manual](https://www.vide
 | 9 | Highway depth and golden-hour highlights | Repeated vegetation, sparse shoulders and limited weather variation. |
 | 10 | Low chase view, peripheral blur and analogue gauges | Large controls obstructed the scene even on keyboard. |
 
-The route remains a linear 3 km highway with assisted steering. Patrol and rival decisions use distance along this road. They do not simulate a free-roaming city or full rigid-body vehicle physics. The mobile checks emulate touch in Chrome. Device-specific frame rates and Safari performance still need hardware testing.
+Each map is a point-to-point 3 km route with assisted steering. Patrol and rival decisions use distance along this road. They do not simulate a free-roaming city or full rigid-body vehicle physics. The mobile checks emulate touch in Chrome. Device-specific frame rates and Safari performance still need hardware testing.
 
 ### 1. Stage events and reward a timed launch
 
@@ -57,6 +57,8 @@ Compared matching Kunigal, Hassan and Shiradi frames. Empty verges and uniformly
 
 The old high camera and mobile overlay obscured the road on desktop. Lowered the camera, added rear view, peripheral motion blur, highlight glow, weather-specific colour grading, skid marks, tyre smoke and patrol light spill. Added an analogue speed dial, moving traffic map and separate touch layout. Tested all five finishes using controlled steps, a clear-road Escape run, arrest, pause, restart, Focus, real-time keyboard input, touch press and release, three graphics tiers and offline startup in Chrome.
 
+## Tour expansion
+
 ### 11. Make drifting visible and reward a clean exit
 
 Compared to the reference’s clear response to handbrake inputs, Slide was hard to read. Renamed it Drift, increased yaw and speed loss, and added context-sensitive steering help, a distance counter and a boost payout. Verified the steering hint, visible yaw and a clean six-metre release.
@@ -72,3 +74,7 @@ The towers of Neon Mile create a closed corridor. For the open waterfront contra
 ### 14. Link the three maps with a Tour and an aero reward
 
 Standalone events gave no reason to master multiple districts. Added three persistent Tour stages, district rivals, a combined police duel in Bengaluru, a drift goal in the Ghats and a camera challenge at the port. Verified a stage win, the cosmetic wing unlock, next-map navigation and saved progress after reload.
+
+### 15. Animate landmarks and verify the full Tour
+
+Compared repeated roadside scenery against the reference’s recognisable districts. Timed metro crossings, moving cargo ships and a lit mountain tunnel give each drive a distinct landmark. Removed foliage intruding through the tunnel after checking the render. Ran all 18 map/event combinations in offline Chrome, plus controlled progression, gear unlock, keyboard, emulated touch, arrest, rear view and graphics checks. Escape completion tests used a clear road to isolate pursuit behaviour.
