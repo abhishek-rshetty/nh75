@@ -168,6 +168,7 @@ if(countdown>0){
  return
 }
 launchTime-=dt
+stepDebris(dt)
 wreck.flash=max(0,wreck.flash-dt)
 elapsed+=dt;noticeTime-=dt;hitTime-=dt;bump*=Math.exp(-6*dt)
 let rough=gravel(),brake=keys.brake,throttle=(auto||keys.gas)&&!brake,old=v

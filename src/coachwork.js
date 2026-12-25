@@ -132,6 +132,16 @@ const carSpec={
  y:{len:4.79,w:1.92,base:2.89,r:.366,sill:.177,front:.746,belt:.995,rear:1.142,
    cabin:[[-1.39,.993],[-.94,1.296],[-.53,1.513],[-.09,1.611],[.37,1.627],[.98,1.55],[1.53,1.386],[2.12,1.123]],roof:[-.48,1.12],pillar:.13}
 }
+// Detachable pieces keep their own pivot. Other cars batch them normally.
+function separatePart(p,start,name){
+ const piece=new T.Group()
+ for(const m of p.children.slice(start))piece.add(m)
+ consolidate(piece)
+ const center=new T.Box3().setFromObject(piece).getCenter(new V())
+ piece.name=name;piece.position.copy(center)
+ for(const m of piece.children)m.position.sub(center)
+ p.add(piece)
+}
 function coachwork(p,style,color,windows,brake,plateText){
  const spec=carSpec[style],{len,w,r,base,sill,cabin,roof}=spec
  const ev=style==='ev',sedan=style==='sedan',cross=style==='cross',y=style==='y'
@@ -216,9 +226,11 @@ function coachwork(p,style,color,windows,brake,plateText){
      skin(p,sedan?color:graphite,edge,sign===end)
    }
    const l=axles[0]+ar,b=axles[1]-ar
+   const sillStart=p.children.length
    const sillLine=Array.from({length:19},(_,i)=>flank(mix(l,b,i/18),sill+.053))
    piping(p,seal,cross?.065:.046,sillLine,20)
    piping(p,sedan?alloy:graphite,.012,sillLine.map(([x,h,z])=>[x+sign*.035,h+.036,z]),20)
+   if(ev)separatePart(p,sillStart,sign<0?'left skirt':'right skirt')
    for(const z of [l+.079,spec.pillar,b-.025]){
      const seam=Array.from({length:17},(_,j)=>{
        const a=z+.017*sin(pi*j/16)+(z<0?.03:z>.4?.22:0)*(j/16)**3
@@ -299,6 +311,7 @@ function buildCanopy(p,style,color,windows,spec,sideX,belt){
    if(cross){
      piping(p,alloy,.023,paintedRoof.map(pt=>{const [x,h,z]=capAt(pt,sign*.87);return [x,h+.047,z]}),18)
    }
+   const mirrorStart=p.children.length
    const x=sign*w*.546,z=low+.4,h=belt(z)+.109
    rod(p,seal,new V(sign*w*.456,h-.09,z+.07),new V(x,h,z),.059)
    const mirror=mesh(p,new T.SphereGeometry(1,16,9),cross?seal:color)
@@ -306,14 +319,17 @@ function buildCanopy(p,style,color,windows,spec,sideX,belt){
    const face=mesh(p,new T.SphereGeometry(1,16,8),glass)
    face.scale.set(.134,.051,.016);face.position.set(x,h,z+.064)
    box(p,running,x+sign*.067,h-.016,z-.062,.089,.012,.012)
+   if(ev)separatePart(p,mirrorStart,sign<0?'left mirror':'right mirror')
  }
  if(ev||cross){
+   const wingStart=p.children.length
    const pt=paintedRoof.at(-1)
    const z=pt.z+.126,h=pt.y+.004
    for(const side of [-1,1])rod(p,seal,new V(side*.61,h-.074,z-.09),new V(side*.68,h,z+.092),.065)
    box(p,seal,0,h,z,1.545,.053,.328).rotation.x=.07
    box(p,roofMat,0,h+.026,z,1.51,.031,.32).rotation.x=.07
    box(p,red,0,h-.031,z+.165,.485,.024,.019)
+   if(ev)separatePart(p,wingStart,'spoiler')
  }
 }
 function fascias(p,style,spec,color,brake,plateText){
@@ -333,8 +349,11 @@ function fascias(p,style,spec,color,brake,plateText){
    skin(p,m,section,end>0)
  }
  const width=u-.056
+ const rearStart=p.children.length
  bumper(1,[[.178,-.055,.24,width-.12],[.192,.038,.205,width-.04],[.238,.067,.18,width-.018],[.31,.082,.172,width],[.393,.079,.178,width],[.427,.054,.19,width-.006],[.453,.015,.19,width-.023],[.472,-.022,.21,width-.07]],sedan?color:graphite)
  bumper(1,[[.413,.066,.195,width-.045],[.438,.075,.193,width],[.49,.045,.182,width],[.53,.018,.192,width-.035],[.545,-.02,.212,width-.075]],color)
+ if(ev)separatePart(p,rearStart,'valance')
+ const frontStart=p.children.length
  bumper(-1,[[.184,-.01,.232,width-.047],[.207,.058,.191,width],[.259,.079,.17,width],[.294,.074,.17,width-.015],[.33,-.005,.24,width-.078]],graphite)
  bumper(-1,[[.265,.066,.2,width-.02],[.303,.081,.18,width],[.381,.073,.18,width],[.49,.038,.169,width-.005],[.582,-.002,.174,width-.045]],color)
  const intakeH=cross?.388:sedan?.317:.145,iw=cross?1.05:sedan?1.08:1.22
@@ -342,6 +361,7 @@ function fascias(p,style,spec,color,brake,plateText){
  for(let j=0;j<(cross||sedan?6:3);j++)box(p,graphite,0,.317+j*(cross?.061:sedan?.051:.043),-d-.105,iw-.048,.015,.021)
  if(sedan||cross)piping(p,alloy,.014,[[-iw*.51,.317,-d-.101],[-iw*.51,.285+intakeH,-d-.106],[0,.302+intakeH,-d-.11],[iw*.51,.285+intakeH,-d-.106],[iw*.51,.317,-d-.101]])
  piping(p,graphite,.009,[[-u*.81,h-.06,-d-.02],[-.33,h-.018,-d-.025],[0,h-.032,-d-.025],[.33,h-.018,-d-.025],[u*.81,h-.06,-d-.02]])
+ if(ev)separatePart(p,frontStart,'front bumper')
  const rearH=sedan?.58:.568
  box(p,graphite,0,rearH,d+.021,.66,.201,.058)
  box(p,seal,0,rearH,d+.043,.617,.165,.024)
