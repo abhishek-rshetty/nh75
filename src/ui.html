@@ -119,13 +119,40 @@ button{border:0;border-radius:0;background:#18191bd9;min-height:8vh;font-size:2.
 #menu h1{font-size:17.5vh}
 #menu h2{font-size:5vh}
 #settings button{cursor:pointer}
+#garageBtn{border:1px solid #fff7;background:#1117209e;padding:1vh 2.8vh;letter-spacing:.12vh}
+#garageBtn:hover{background:#383941}
+#garage{position:fixed;inset:0;color:#fcf5ea;letter-spacing:.18vh;background:linear-gradient(#080e1685,transparent 25%,transparent 68%,#070a0ecc)}
+#garage header{position:absolute;top:5.3vh;left:5vw;right:5vw;display:flex;justify-content:space-between;align-items:start;pointer-events:none;z-index:2}
+#garage header button{pointer-events:auto}
+#garage h2{font-size:5.6vh;letter-spacing:-.22vh;margin:1.2vh 0}
+#garage .small{font-size:1.96vh;letter-spacing:.35vh}
+#vehicleMeta{font-size:1.78vh;color:#c7d1dc;letter-spacing:.2vh}
+#garage button{background:#10161caa;color:#fffaf1;font:700 1.86vh Arial;letter-spacing:.14vh;border:1px solid #fff3;padding:0 2vh;min-height:6vh}
+#garage button:hover,#garage button:focus-visible{border-color:#ff8757}
+#orbit{position:absolute;inset:0 0 19vh;cursor:grab}
+#orbit:active{cursor:grabbing}
+#angles,#fleet{position:absolute;left:50%;transform:translateX(-50%);display:flex;gap:.6vh}
+#angles{bottom:14vh}
+#angles button{white-space:nowrap}
+#fleet{bottom:3.6vh;width:90%;display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
+#fleet button{min-height:8.1vh;background:#151d26c9;white-space:nowrap}
+#fleet button[aria-pressed=true]{background:#ffeeda;color:#151619;border-bottom:.55vh solid #ff612a}
+#angles #rotateLeft,#angles #rotateRight,#angles #zoomIn,#angles #zoomOut{font-size:3vh;min-width:6vh}
+@media(max-aspect-ratio:3/2){#fleet button{padding:0;font-size:1.7vh}}
 </style></head><body>
 <div id=stage></div><div id=shade></div>
 <section id=menu><span id=edition>EV6 AWD　 /　 TOUR EDITION</span><div id=tag>BENGALURU　/　MANGALURU</div>
 <h1 id=logo>NH<b>75</b></h1><h2 id=title>GHAT RUN</h2>
 <nav id=routes aria-label="Map"></nav><nav id=events aria-label="Event"></nav><div id=info></div>
-<div id=actions><button id=go>RACE　→</button><button id=restart hidden>RESTART</button><button id=home hidden>MENU</button></div>
+<div id=actions><button id=go>RACE　→</button><button id=garageBtn>GARAGE　↗</button><button id=restart hidden>RESTART</button><button id=home hidden>MENU</button></div>
 <div id=settings><button id=kit hidden></button><button id=paint aria-label="Change paint"></button><button id=weather></button><button id=quality></button><button id=throttle></button><button id=sound></button><button id=haptics></button></div></section>
+<section id=garage hidden>
+ <header><div><div class="small">NH<b>75</b>　 /　 VEHICLE STUDIO</div><h2 id=vehicleTitle></h2><div id=vehicleMeta></div></div>
+ <button id=exitGarage>BACK　×</button></header>
+ <div id=orbit aria-label="Drag to rotate vehicle"></div>
+ <div id=angles><button id=rotateLeft aria-label="Rotate left">‹</button><button id=front>FRONT</button><button id=sideView>SIDE</button><button id=backView>REAR</button><button id=rotateRight aria-label="Rotate right">›</button><button id=zoomOut aria-label="Zoom out">−</button><button id=zoomIn aria-label="Zoom in">+</button></div>
+ <nav id=fleet aria-label="Vehicles"></nav>
+</section>
 <section id=hud hidden>
 <div id=flash style="position:fixed;inset:0;background:white;opacity:0;pointer-events:none"></div><div id=launch></div><div id=driftHelp></div><div id=raceLabel></div><div id=speedbox><canvas id=dial width=400 height=400></canvas><span id=speed>0</span> KM/H</div><div id=grade></div>
 <div id=center><div id=zone></div><div id=track><div id=progress></div></div><div id=distance></div></div>

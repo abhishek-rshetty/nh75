@@ -109,6 +109,10 @@ function wheel(p,side,x,z,r,style){
    }
    discX(wheel,heavy?graphite:alloy,side*(w+.045),0,0,heavy?.19:.163,.084,20)
    discX(wheel,seal,side*(w+.092),0,0,.1,.02,18)
+   if(!heavy)for(let i=0;i<5;i++){
+     const a=i*pi*.4
+     discX(wheel,graphite,side*(w+.091),.129*sin(a),.129*cos(a),.023,.023,6)
+   }
    consolidate(wheel);rimTemplates.set(key,wheel)
  }
  const wh=rimTemplates.get(key).clone()
@@ -198,6 +202,19 @@ function coachwork(p,style,color,windows,brake,plateText){
      skin(p,seal,liner,sign>0)
      discX(p,seal,sign*(u-.225),r+.029,a,r+.026,.044,32)
    }
+   // Wrap lower cladding around the corners into the wheel openings.
+   for(const end of [-1,1]){
+     const endArch=end<0?axles[0]-ar:axles[1]+ar
+     const edge=Array.from({length:14},(_,i)=>{
+       const z=mix(endArch,end*d,i/13),rise=.033*ease(i/13)
+       return [0,.018,.079,.103].map((dh,k)=>flank(z,sill+dh+rise,.004+[0,.01,.018,.001][k]))
+     })
+     for(let i=1;i<=12;i++){
+       const f=i/12
+       edge.push(edge[13].map(([x,h,z])=>[x*(1-f),h-.026*f,z+end*(.028*sin(f*pi/2)+.046*(1-(1-f)**4))]))
+     }
+     skin(p,sedan?color:graphite,edge,sign===end)
+   }
    const l=axles[0]+ar,b=axles[1]-ar
    const sillLine=Array.from({length:19},(_,i)=>flank(mix(l,b,i/18),sill+.053))
    piping(p,seal,cross?.065:.046,sillLine,20)
@@ -231,6 +248,15 @@ function buildCanopy(p,style,color,windows,spec,sideX,belt){
  const capAt=({y:h,z},t)=>[sideSurface(z,h,1)[0]*t,h-.046*t*t,z]
  const roofLine=path.map(pt=>Array.from({length:13},(_,i)=>capAt(pt,i/6-1)))
  skin(p,windows,roofLine)
+ // Thin demister wires follow the curvature of the rear glass.
+ const rearPane=path.filter(pt=>pt.z>roof[1]+.07&&pt.y>spec.rear+.09)
+ for(let j=1;j<rearPane.length;j+=2){
+   const pt=rearPane[j]
+   piping(p,graphite,.0019,[-.89,-.45,0,.45,.89].map(t=>{
+     const [x,h,z]=capAt(pt,t)
+     return [x,h+.002,z+.002]
+   }),10)
+ }
  const paintedRoof=path.filter(pt=>pt.z>=roof[0]&&pt.z<=roof[1])
  const roofMat=cross?graphite:color
  const panel=paintedRoof.map(pt=>Array.from({length:13},(_,i)=>{
@@ -339,6 +365,12 @@ function fascias(p,style,spec,color,brake,plateText){
    piping(p,running,cross?.011:.014,head.map(([x,a,z])=>[x+side*.004,a+.007,z-.034]))
    if(!cross)for(const x of [.49,.56,.63]){
      box(p,running,side*x,h-.051,-d-.058,.047,.025,.014)
+   }
+   if(sedan||y){
+     const x=side*(u-.207)
+     box(p,seal,x,.37,-d-.045,.158,.134,.054)
+     box(p,graphite,x,.356,-d-.079,.132,.052,.019)
+     box(p,sedan?alloy:seal,x,.413,-d-.076,.163,.017,.019)
    }
    if(cross||ev){
      box(p,seal,side*u*.735,.471,-d-.016,.154,.211,.084)

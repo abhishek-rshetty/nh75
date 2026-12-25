@@ -119,13 +119,40 @@ button{border:0;border-radius:0;background:#18191bd9;min-height:8vh;font-size:2.
 #menu h1{font-size:17.5vh}
 #menu h2{font-size:5vh}
 #settings button{cursor:pointer}
+#garageBtn{border:1px solid #fff7;background:#1117209e;padding:1vh 2.8vh;letter-spacing:.12vh}
+#garageBtn:hover{background:#383941}
+#garage{position:fixed;inset:0;color:#fcf5ea;letter-spacing:.18vh;background:linear-gradient(#080e1685,transparent 25%,transparent 68%,#070a0ecc)}
+#garage header{position:absolute;top:5.3vh;left:5vw;right:5vw;display:flex;justify-content:space-between;align-items:start;pointer-events:none;z-index:2}
+#garage header button{pointer-events:auto}
+#garage h2{font-size:5.6vh;letter-spacing:-.22vh;margin:1.2vh 0}
+#garage .small{font-size:1.96vh;letter-spacing:.35vh}
+#vehicleMeta{font-size:1.78vh;color:#c7d1dc;letter-spacing:.2vh}
+#garage button{background:#10161caa;color:#fffaf1;font:700 1.86vh Arial;letter-spacing:.14vh;border:1px solid #fff3;padding:0 2vh;min-height:6vh}
+#garage button:hover,#garage button:focus-visible{border-color:#ff8757}
+#orbit{position:absolute;inset:0 0 19vh;cursor:grab}
+#orbit:active{cursor:grabbing}
+#angles,#fleet{position:absolute;left:50%;transform:translateX(-50%);display:flex;gap:.6vh}
+#angles{bottom:14vh}
+#angles button{white-space:nowrap}
+#fleet{bottom:3.6vh;width:90%;display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
+#fleet button{min-height:8.1vh;background:#151d26c9;white-space:nowrap}
+#fleet button[aria-pressed=true]{background:#ffeeda;color:#151619;border-bottom:.55vh solid #ff612a}
+#angles #rotateLeft,#angles #rotateRight,#angles #zoomIn,#angles #zoomOut{font-size:3vh;min-width:6vh}
+@media(max-aspect-ratio:3/2){#fleet button{padding:0;font-size:1.7vh}}
 </style></head><body>
 <div id=stage></div><div id=shade></div>
 <section id=menu><span id=edition>EV6 AWD　 /　 TOUR EDITION</span><div id=tag>BENGALURU　/　MANGALURU</div>
 <h1 id=logo>NH<b>75</b></h1><h2 id=title>GHAT RUN</h2>
 <nav id=routes aria-label="Map"></nav><nav id=events aria-label="Event"></nav><div id=info></div>
-<div id=actions><button id=go>RACE　→</button><button id=restart hidden>RESTART</button><button id=home hidden>MENU</button></div>
+<div id=actions><button id=go>RACE　→</button><button id=garageBtn>GARAGE　↗</button><button id=restart hidden>RESTART</button><button id=home hidden>MENU</button></div>
 <div id=settings><button id=kit hidden></button><button id=paint aria-label="Change paint"></button><button id=weather></button><button id=quality></button><button id=throttle></button><button id=sound></button><button id=haptics></button></div></section>
+<section id=garage hidden>
+ <header><div><div class="small">NH<b>75</b>　 /　 VEHICLE STUDIO</div><h2 id=vehicleTitle></h2><div id=vehicleMeta></div></div>
+ <button id=exitGarage>BACK　×</button></header>
+ <div id=orbit aria-label="Drag to rotate vehicle"></div>
+ <div id=angles><button id=rotateLeft aria-label="Rotate left">‹</button><button id=front>FRONT</button><button id=sideView>SIDE</button><button id=backView>REAR</button><button id=rotateRight aria-label="Rotate right">›</button><button id=zoomOut aria-label="Zoom out">−</button><button id=zoomIn aria-label="Zoom in">+</button></div>
+ <nav id=fleet aria-label="Vehicles"></nav>
+</section>
 <section id=hud hidden>
 <div id=flash style="position:fixed;inset:0;background:white;opacity:0;pointer-events:none"></div><div id=launch></div><div id=driftHelp></div><div id=raceLabel></div><div id=speedbox><canvas id=dial width=400 height=400></canvas><span id=speed>0</span> KM/H</div><div id=grade></div>
 <div id=center><div id=zone></div><div id=track><div id=progress></div></div><div id=distance></div></div>
@@ -519,6 +546,10 @@ function wheel(p,side,x,z,r,style){
    }
    discX(wheel,heavy?graphite:alloy,side*(w+.045),0,0,heavy?.19:.163,.084,20)
    discX(wheel,seal,side*(w+.092),0,0,.1,.02,18)
+   if(!heavy)for(let i=0;i<5;i++){
+     const a=i*pi*.4
+     discX(wheel,graphite,side*(w+.091),.129*sin(a),.129*cos(a),.023,.023,6)
+   }
    consolidate(wheel);rimTemplates.set(key,wheel)
  }
  const wh=rimTemplates.get(key).clone()
@@ -608,6 +639,19 @@ function coachwork(p,style,color,windows,brake,plateText){
      skin(p,seal,liner,sign>0)
      discX(p,seal,sign*(u-.225),r+.029,a,r+.026,.044,32)
    }
+   // Wrap lower cladding around the corners into the wheel openings.
+   for(const end of [-1,1]){
+     const endArch=end<0?axles[0]-ar:axles[1]+ar
+     const edge=Array.from({length:14},(_,i)=>{
+       const z=mix(endArch,end*d,i/13),rise=.033*ease(i/13)
+       return [0,.018,.079,.103].map((dh,k)=>flank(z,sill+dh+rise,.004+[0,.01,.018,.001][k]))
+     })
+     for(let i=1;i<=12;i++){
+       const f=i/12
+       edge.push(edge[13].map(([x,h,z])=>[x*(1-f),h-.026*f,z+end*(.028*sin(f*pi/2)+.046*(1-(1-f)**4))]))
+     }
+     skin(p,sedan?color:graphite,edge,sign===end)
+   }
    const l=axles[0]+ar,b=axles[1]-ar
    const sillLine=Array.from({length:19},(_,i)=>flank(mix(l,b,i/18),sill+.053))
    piping(p,seal,cross?.065:.046,sillLine,20)
@@ -641,6 +685,15 @@ function buildCanopy(p,style,color,windows,spec,sideX,belt){
  const capAt=({y:h,z},t)=>[sideSurface(z,h,1)[0]*t,h-.046*t*t,z]
  const roofLine=path.map(pt=>Array.from({length:13},(_,i)=>capAt(pt,i/6-1)))
  skin(p,windows,roofLine)
+ // Thin demister wires follow the curvature of the rear glass.
+ const rearPane=path.filter(pt=>pt.z>roof[1]+.07&&pt.y>spec.rear+.09)
+ for(let j=1;j<rearPane.length;j+=2){
+   const pt=rearPane[j]
+   piping(p,graphite,.0019,[-.89,-.45,0,.45,.89].map(t=>{
+     const [x,h,z]=capAt(pt,t)
+     return [x,h+.002,z+.002]
+   }),10)
+ }
  const paintedRoof=path.filter(pt=>pt.z>=roof[0]&&pt.z<=roof[1])
  const roofMat=cross?graphite:color
  const panel=paintedRoof.map(pt=>Array.from({length:13},(_,i)=>{
@@ -750,6 +803,12 @@ function fascias(p,style,spec,color,brake,plateText){
    if(!cross)for(const x of [.49,.56,.63]){
      box(p,running,side*x,h-.051,-d-.058,.047,.025,.014)
    }
+   if(sedan||y){
+     const x=side*(u-.207)
+     box(p,seal,x,.37,-d-.045,.158,.134,.054)
+     box(p,graphite,x,.356,-d-.079,.132,.052,.019)
+     box(p,sedan?alloy:seal,x,.413,-d-.076,.163,.017,.019)
+   }
    if(cross||ev){
      box(p,seal,side*u*.735,.471,-d-.016,.154,.211,.084)
      for(let i=0;i<3;i++)box(p,cross?running:graphite,side*u*.734,.412+i*.059,-d-.063,.122,.021,.018)
@@ -786,8 +845,210 @@ function fascias(p,style,spec,color,brake,plateText){
  }
 }
 
+// Road fleet. Keep rolling assemblies separate from the batched bodywork.
+const enamel=std(0xd32622,{metalness:.22,roughness:.32}),ivory=std(0xe9e5d8,{metalness:.24,roughness:.36})
+const fleetGlass=std(0x1c3341,{roughness:.16,metalness:.55,envMapIntensity:1.2})
+const tankSteel=std(0xd5dde2,{metalness:.64,roughness:.32,envMapIntensity:1.02})
+const safety=std(0xe76218,{metalness:.16,roughness:.43})
+function bevel(p,m,x,y,z,w,h,l,r=.06){
+ const g=new T.BoxGeometry(w,h,l,6,6,6),v=g.attributes.position
+ const a=new V(w/2-r,h/2-r,l/2-r),b=a.clone().negate(),pt=new V(),core=new V()
+ for(let i=0;i<v.count;i++){
+   pt.fromBufferAttribute(v,i);core.copy(pt).clamp(b,a)
+   pt.sub(core).setLength(r).add(core)
+   v.setXYZ(i,pt.x,pt.y,pt.z)
+ }
+ g.computeVertexNormals()
+ const o=mesh(p,g,m);o.position.set(x,y,z);return o
+}
+function heavyAxles(root,p,axles,r){
+ for(const z of axles){
+   discX(p,seal,0,r,z,.13,2.15,12)
+   for(const k of [-1,1]){
+     wheel(root,k,1.099,z,r,'truck')
+     discX(p,seal,k*1.19,r+.03,z,r+.026,.019)
+     const guard=mesh(p,new T.TorusGeometry(r+.071,.051,6,28,pi),seal)
+     guard.rotation.y=pi/2;guard.position.set(k*1.223,r,z)
+     box(p,seal,k*1.052,.392,z+r+.068,.37,.53,.047)
+   }
+ }
+}
+function fleetFront(p,d,base,roof,finish,bus){
+ const h=(base+roof)/2
+ bevel(p,seal,0,h,-d-.015,2.34,roof-base+.118,.124,.058)
+ for(const k of [-1,1]){
+   bevel(p,fleetGlass,k*.565,h,-d-.068,1.102,roof-base,.079,.038)
+   rod(p,seal,new V(k*.32,base+.012,-d-.136),new V(k*.66,h-.046,-d-.136),.031)
+   rod(p,seal,new V(k*.41,h-.285,-d-.147),new V(k*.922,h+.202,-d-.147),.032)
+   rod(p,graphite,new V(k*1.095,roof-.146,-d),new V(k*1.395,roof-.141,-d-.16),.06)
+   rod(p,graphite,new V(k*1.395,roof-.141,-d-.16),new V(k*1.395,h,-d-.166),.044)
+   bevel(p,seal,k*1.391,h,-d-.153,.192,.501,.155,.065)
+   box(p,alloy,k*1.39,h,-d-.068,.151,.436,.019)
+   bevel(p,graphite,k*.928,.843,-d-.039,.462,.352,.158,.064)
+   for(const j of [-1,1]){
+     const lamp=mesh(p,new T.CylinderGeometry(.079,.079,.052,18),j===1?led:running)
+     lamp.rotation.x=pi/2;lamp.position.set(k*(.92+j*.095),.869,-d-.115)
+   }
+   box(p,amber,k*.929,.731,-d-.133,.319,.049,.027)
+   box(p,amber,k*1.043,roof+.117,-d-.071,.161,.048,.043)
+ }
+ bevel(p,seal,0,1.014,-d-.041,1.32,.59,.123)
+ for(let j=0;j<6;j++)box(p,bus?alloy:graphite,0,.799+j*.083,-d-.106,1.25,.025,.032)
+ bevel(p,finish,0,.545,-d-.011,2.48,.242,.255,.086)
+ box(p,seal,0,.372,-d-.043,2.27,.095,.147)
+ lettering(p,bus?'KA 19 F 1075':'KA 52 T 4183',.568,-d-.15,.554,.13,'#ffbb19','#21180e')
+}
+function fleetBack(p,d){
+ for(const k of [-1,1]){
+   bevel(p,seal,k*.972,.776,d+.015,.419,.31,.118,.054)
+   for(const j of [-1,0,1])box(p,j===0?amber:red,k*(.97+.122*j),.787,d+.076,.092,.139,.028)
+   box(p,red,k*1.069,1.174,d+.021,.147,.08,.023)
+ }
+}
+function sideMark(p,side,x,y,z,w,h,draw){
+ const map=texture(1024,144,draw)
+ const panel=mesh(p,new T.PlaneGeometry(w,h),flat(0xffffff,{map}))
+ panel.position.set(side*x,y,z);panel.rotation.y=side*pi/2
+}
+function buildCoach(root,p){
+ const d=types[2].len/2
+ // Red lower apron, warm aluminium window frames and a rounded roof cap.
+ bevel(p,enamel,0,1.421,0,2.49,.807,d*2,.114)
+ bevel(p,enamel,0,.811,0,2.024,.436,d*2,.095)
+ // The lower skirt and pinstripe stop at the wheel openings.
+ for(const [z0,z1] of [[-d,-3.83],[-2.71,2.52],[3.64,d]]){
+   bevel(p,enamel,0,.861,(z0+z1)/2,2.488,.517,z1-z0,.062)
+   for(const sign of [-1,1])box(p,ivory,sign*1.247,.669,(z0+z1)/2,.028,.047,z1-z0)
+ }
+ bevel(p,ivory,0,2.43,0,2.476,1.76,d*2,.153)
+ bevel(p,ivory,0,3.285,0,2.49,.284,d*2-.038,.136)
+ for(const z of [-3.04,-.43,2.63])bevel(p,graphite,0,3.45,z,1.014,.13,.71,.05)
+ for(const k of [-1,1]){
+   const X=k*1.247
+   for(let i=0;i<10;i++){
+     const z=-4.707+1.043*i
+     if(k<0&&(i===0||i===9)){
+       box(p,seal,X,1.713,z,.039,2.268,1.012)
+       for(const j of [-1,1]){
+         box(p,fleetGlass,X+k*.026,2.176,z+j*.232,.026,1.194,.398)
+         box(p,graphite,X+k*.028,1.074,z+j*.232,.021,.827,.407)
+       }
+       box(p,alloy,X+k*.055,.564,z,.19,.083,.982)
+       continue
+     }
+     bevel(p,seal,X,2.24,z,.074,1.065,1.006,.036)
+     box(p,fleetGlass,X+k*.04,2.24,z,.023,.977,.919)
+     box(p,graphite,X+k*.059,2.591,z,.026,.046,.964)
+     box(p,graphite,X+k*.06,2.142,z,.026,.854,.038)
+     for(let a=0;a<2;a++)box(p,alloy,X+k*.063,1.903+a*.139,z,.024,.019,.956)
+   }
+   for(const [y,h,m] of [[3.073,.061,enamel],[2.857,.046,graphite],[1.686,.07,enamel],[1.566,.031,amber]])box(p,m,X,y,0,.032,h,10.58)
+   for(const z of [-1.59,-.53,.53,1.59]){
+     box(p,graphite,X,1.057,z,.034,.682,.018)
+     box(p,alloy,X+k*.019,1.29,z+.245,.017,.041,.152)
+   }
+   for(const z of [-4.82,-1.87,1.91,4.77])box(p,amber,1.261*k,.816,z,.048,.079,.174)
+   sideMark(p,k,1.275,1.359,.065,3.61,.419,g=>{
+     g.fillStyle='#af201c';g.fillRect(0,0,1024,144)
+     g.fillStyle='#fff6db';g.font='italic 900 99px Arial';g.fillText('K S R T C',35,108)
+     g.font='bold 66px Arial';g.fillText('KARNATAKA',570,98,427)
+   })
+   for(let i=0;i<9;i++)box(p,graphite,X+k*.011,.895+i*.05,4.57,.024,.024,.764)
+ }
+ fleetFront(p,d,1.665,2.795,ivory,true)
+ lettering(p,'75    MANGALURU',3.021,-d-.092,2.094,.324,'#161a17','#ffb52a')
+ lettering(p,'K S R T C',1.458,-d-.094,1.057,.196,'#b9231d','#fff1c6')
+ bevel(p,seal,0,2.287,d+.018,2.15,1.073,.141)
+ bevel(p,fleetGlass,0,2.291,d+.079,2.033,.959,.056,.025)
+ for(let j=0;j<4;j++)box(p,graphite,0,1.964+j*.131,d+.119,2.08,.023,.025)
+ lettering(p,'KARNATAKA   •   75',3.023,d+.044,1.878,.282,'#192222','#ffd27b')
+ lettering(p,'K S R T C',1.46,d+.056,1.337,.229,'#c32621','#fff4d4')
+ for(let j=0;j<6;j++)box(p,graphite,0,.821+.063*j,d+.047,1.24,.031,.026)
+ bevel(p,graphite,0,.529,d-.002,2.49,.249,.246)
+ lettering(p,'KA 19 F 1075',.553,d+.129,.567,.139,'#ffc32a','#201609')
+ fleetBack(p,d)
+ heavyAxles(root,p,[-3.27,3.08],.487)
+}
+function buildFuelRig(root,p){
+ const d=types[5].len/2,cab=std(0x117c89,{metalness:.32,roughness:.3})
+ bevel(p,cab,0,2.158,-d+1.334,2.47,2.262,2.688,.15)
+ bevel(p,cab,0,.83,-d+1.334,2.02,.514,2.688,.078)
+ for(const [a,b] of [[-7.2,-6.58],[-5.44,-4.522]])bevel(p,cab,0,.882,(a+b)/2,2.466,.523,b-a,.067)
+ bevel(p,ivory,0,3.314,-d+1.344,2.493,.204,2.69,.101)
+ bevel(p,ivory,0,3.438,-d+.16,2.43,.116,.469,.049)
+ fleetFront(p,d,1.924,2.975,ivory,false)
+ lettering(p,'COASTAL   FREIGHT',1.585,-d-.059,1.774,.223,'#07565b','#fff6d8')
+ for(const k of [-1,1]){
+   bevel(p,seal,k*1.235,2.424,-6.022,.086,1.104,1.924,.041)
+   box(p,fleetGlass,k*1.278,2.428,-6.023,.021,1.015,1.794)
+   box(p,graphite,k*1.296,2.428,-6.412,.017,1.035,.052)
+   box(p,graphite,k*1.242,2.044,-4.928,.019,2.106,.021)
+   box(p,ivory,k*1.245,1.709,-5.867,.027,.15,2.359)
+   box(p,seal,k*1.257,1.592,-5.273,.031,.069,.26)
+   for(const h of [.491,.752])box(p,alloy,k*1.164,h,-4.976,.292,.062,.652)
+   for(const z of [-1.6,1.05])bevel(p,graphite,k*.949,.724,z,.489,.575,1.898)
+   for(const h of [.569,.862])box(p,silver,k*1.241,h,.072,.074,.088,5.422)
+   for(const z of [-2.57,-.88,.83,2.541])box(p,steel,k*1.22,.895,z,.063,.692,.101)
+ }
+ box(p,graphite,0,.877,0,1.796,.271,14.07)
+ // Revolve a stepped cross-section. Slightly flattened ends, rolled seams,
+ // alternating bands and braces give the tank a separate chassis.
+ const drum=mesh(p,new T.LatheGeometry([[.001,-4.13],[.46,-4.106],[.875,-4.046],[1.131,-3.918],[1.195,-3.751],[1.195,6.628],[1.149,6.782],[.91,6.927],[.53,6.987],[.001,7.014]].map(([r,z])=>new T.Vector2(r,z)),48),tankSteel)
+ drum.rotation.x=pi/2;drum.position.y=2.292
+ for(const z of [-3.695,-1.196,1.425,4.047,6.594]){
+   const ring=mesh(p,new T.TorusGeometry(1.204,.031,6,40),alloy)
+   ring.position.set(0,2.292,z)
+   box(p,graphite,0,1.142,z,1.79,.262,.137)
+ }
+ for(const k of [-1,1]){
+   for(const [h,m,thick] of [[2.305,safety,.211],[2.118,cab,.085]])box(p,m,k*1.195,h,1.424,.017,thick,10.444)
+   sideMark(p,k,1.209,2.587,1.478,3.17,.433,g=>{
+     g.fillStyle='#07565b';g.fillRect(0,0,1024,144)
+     g.fillStyle='#fff7df';g.font='italic 900 96px Arial';g.textAlign='center';g.fillText('COASTAL   FUELS',512,107,965)
+   })
+   for(const z of [-3.24,-.846,1.548,3.942,6.336])box(p,steel,k*.465,3.605,z,.037,.593,.039)
+   box(p,alloy,k*.465,3.895,1.55,.044,.049,9.687)
+   box(p,steel,k*.453,3.497,1.512,.116,.06,10.114)
+ }
+ for(let j=0;j<4;j++){
+   const hatch=mesh(p,new T.CylinderGeometry(.31,.34,.144,18),graphite)
+   hatch.position.set(0,3.519,-2.428+j*2.529)
+ }
+ for(const x of [-.29,.29])box(p,alloy,x,2.279,7.113,.056,2.884,.069)
+ for(let i=0;i<11;i++)box(p,graphite,0,.96+i*.259,7.145,.59,.041,.068)
+ for(const side of [-1,1]){
+   box(p,seal,side*.9,.588,6.88,.514,.694,.068)
+   box(p,graphite,side*.943,.904,7.04,.461,.756,.158)
+   box(p,steel,side*.29,3.091,6.971,.068,.067,.348)
+   box(p,steel,side*.29,1.541,6.97,.068,.067,.356)
+ }
+ box(p,graphite,0,.783,7.083,2.381,.42,.139)
+ lettering(p,'FLAMMABLE',2.278,6.963,.705,.198,'#bd221a','#fff6d8',-.716).rotation.y=-.191
+ lettering(p,'NO SMOKING',2.278,6.963,.705,.198,'#bd221a','#fff6d8',.713).rotation.y=.191
+ lettering(p,'HORN     OK     PLEASE',1.164,7.157,1.907,.263,'#07565b','#ffedab')
+ bevel(p,safety,0,.495,7.083,2.456,.238,.185,.056)
+ const hazard=texture(512,64,g=>{
+   g.fillStyle='#ffbb21';g.fillRect(0,0,512,64);g.fillStyle='#16191b'
+   for(let i=-1;i<10;i++){g.beginPath();g.moveTo(i*64,0);g.lineTo(i*64+31,0);g.lineTo(i*64+67,64);g.lineTo(i*64+36,64);g.fill()}
+ })
+ mesh(p,new T.PlaneGeometry(2.38,.176),flat(0xffffff,{map:hazard})).position.set(0,.489,7.18)
+ lettering(p,'KA 52 T 4183',.786,7.19,.584,.137,'#ffbb19','#24180e')
+ fleetBack(p,7.11)
+ heavyAxles(root,p,[-6.01,-3.42,3.37,4.787,6.203],.49)
+}
+function heavyVehicle(i){
+ const root=new T.Group(),p=new T.Group()
+ root.add(p)
+ box(p,seal,0,.674,0,1.547,.33,types[i].len-.349)
+ if(i===2)buildCoach(root,p)
+ else buildFuelRig(root,p)
+ consolidate(p);contactPatch(root,types[i].w,types[i].len)
+ return root
+}
+
 function buildCar(){
  const p=new T.Group(),body=new T.Group(),wheels=[],brake=flat(0xff3621)
+ body.name='vehicle-body'
  p.add(body);scene.add(p);contactPatch(p,1.89,4.695)
  const tint=glass.clone()
  tint.color.setHex(0x0d1924);tint.roughness=.105;tint.metalness=.48
@@ -813,6 +1074,7 @@ consolidate(body)
 return {p,body,wheels,brake,halo,tails,tint}}
 const player=buildCar()
 const aero=new T.Group()
+aero.name='aero'
 player.body.add(aero)
 for(const side of [-1,1]){
  box(aero,black,side*.62,1.34,2.045,.046,.5,.13).rotation.x=-.2
@@ -860,76 +1122,34 @@ function compactVehicle(i,col=types[i].col,plate=types[i].plate){
 }
 const templates=[]
 function trafficModel(i){
- if(!templates[i])templates[i]=types[i].style?compactVehicle(i).car:commercial(i)
+ if(!templates[i])templates[i]=types[i].style?compactVehicle(i).car:i===2||i===5?heavyVehicle(i):commercial(i)
  const p=templates[i].clone()
  scene.add(p);p.visible=false;return p
 }
 function rollWheels(p,d){
  for(const part of p.children)if(part.name==='wheel')part.rotation.x=-d/part.userData.radius
 }
-function buildTanker(p,d,w,cab){
- const tank=std(0xc8d6d8,{metalness:.52,roughness:.39})
- const stripe=mat(0xec631e)
- box(p,cab,0,1.89,-d+1.38,w,2.59,2.76)
- box(p,glass,0,2.38,-d+1.02,w+.025,1.03,2.1)
- box(p,black,0,1.22,-d-.025,1.82,.65,.1)
- box(p,silver,0,.72,-d-.055,w,.29,.13)
- const barrel=mesh(p,new T.CylinderGeometry(1.18,1.18,10.4,32),tank)
- barrel.rotation.x=pi/2;barrel.position.set(0,2.04,1.48)
- for(const z of [-3.72,6.68]){
-   const cap=mesh(p,new T.SphereGeometry(1.18,24,14),tank)
-   cap.scale.z=.36;cap.position.set(0,2.04,z)
- }
- for(const z of [-3.48,-1,1.48,4,6.44]){
-   const ring=mesh(p,new T.TorusGeometry(1.18,.045,6,32),stripe)
-   ring.position.set(0,2.04,z)
- }
- for(const side of [-1,1]){
-   box(p,stripe,side*1.18,2,1.48,.04,.25,10.4)
-   box(p,silver,side*.25,2.08,d,.043,2.47,.06)
-   box(p,red,side*.85,.92,d,.57,.15,.09)
- }
- for(let j=0;j<8;j++)box(p,steel,0,1+j*.31,d+.02,.5,.04,.05)
- box(p,stripe,0,.6,d,w,.21,.09)
- box(p,black,0,3.24,1.48,.62,.11,9.8)
-}
 function commercial(i){
 let p=new T.Group,{len,w,col}=types[i],d=len/2,m=std(col,{metalness:.3,roughness:.31}),big=i%2===0
 let sh=mesh(p,new T.PlaneGeometry(1.63*w,1.32*len),shadow);sh.rotation.x=-pi/2;sh.position.y=.049
 box(p,black,0,.41,0,w*.94,.5,len*.985)
-if(i===5)buildTanker(p,d,w,m)
-else if(big){
 box(p,m,0,1.48,0,w,1.92,len)
-box(p,i===2?silver:m,0,2.65,i===2?0:.77,w,1.04,len-(i===2?0:1.54))
+box(p,m,0,2.65,.77,w,1.04,len-(1.54))
 box(p,glass,0,2.02,-d-.018,w*.92,.85,.05)
 box(p,black,0,2.05,-d-.057,.038,.84,.039)
 for(let j=0;j<3;j++)box(p,silver,0,1.07+.121*j,-d-.094,w*.68,.037,.025)
-let dest=texture(512,96,g=>{g.fillStyle='#152427';g.fillRect(0,0,512,96);g.fillStyle='#ffda77';g.font='bold 54px Arial';g.textAlign='center';g.fillText(i===2?'MANGALURU':'KARNATAKA',256,69)})
-let badge=mesh(p,new T.PlaneGeometry(w*.88,.36),flat(0xffffff,{map:dest}));badge.position.set(0,i===2?2.76:1.426,-d-.081);badge.rotation.y=pi
+let dest=texture(512,96,g=>{g.fillStyle='#152427';g.fillRect(0,0,512,96);g.fillStyle='#ffda77';g.font='bold 54px Arial';g.textAlign='center';g.fillText('KARNATAKA',256,69)})
+let badge=mesh(p,new T.PlaneGeometry(w*.88,.36),flat(0xffffff,{map:dest}));badge.position.set(0,1.426,-d-.081);badge.rotation.y=pi
 for(let j of [-1,1]){box(p,amber,j*w*.46,.79,d+.1,.12,.17,.041)
 box(p,black,j*w*.52,1.97,-d+.35,.125,.11,.85)}
-if(i===2){
-box(p,glass,0,2.07,d+.01,w*.87,.92,.05)
-for(let j=0;j<8;j++)box(p,glass,0,2,-d+.65+1.16*j,w+.033,.97,1.035)
-box(p,silver,0,1.34,0,w+.05,.18,len+.07)
-}else{
 for(let j=0;j<7;j++)box(p,black,0,.91+.3*j,d+.017,w*.96,.049,.04)
 box(p,silver,0,1.44,d+.05,w,.42,.04)
-let sign=mesh(p,new T.PlaneGeometry(w*.94,.35),flat(0xffffff,{map:texture(512,80,g=>{g.fillStyle='#fff8e2';g.fillRect(0,0,512,80);g.fillStyle='#204650';g.font='bold 47px Arial';g.fillText('HORN   OK   PLEASE',16,60)})}));sign.position.set(0,1.44,d+.08)}
+let sign=mesh(p,new T.PlaneGeometry(w*.94,.35),flat(0xffffff,{map:texture(512,80,g=>{g.fillStyle='#fff8e2';g.fillRect(0,0,512,80);g.fillStyle='#204650';g.font='bold 47px Arial';g.fillText('HORN   OK   PLEASE',16,60)})}));sign.position.set(0,1.44,d+.08)
 box(p,black,0,1.02,-d-.04,w*.56,.5,.08)
-}else{
-let u=w*.5
-loft(p,m,[[-d,u*.86,.34,.95,u*.8],[-d*.75,u,.29,1.06,u*.92],[d*.76,u,.29,1.09,u*.92],[d,u*.95,.38,1.02,u*.82]])
-loft(p,glass,[[-d*.64,u*.86,.94,1.095,u*.79],[-d*.24,u*.78,1,1.53,u*.68],[d*.57,u*.8,1,1.56,u*.71],[d*.87,u*.89,.96,1.1,u*.77]])
-box(p,m,0,1.557,d*.17,w*.742,.078,len*.436)
-box(p,black,0,.9,d,.75,.13,.11)
-box(p,red,0,.895,d+.062,w*.88,.041,.022)
-for(let side of [-1,1]){box(p,black,side*w*.464,1.15,-d*.46,.25,.117,.17);box(p,m,side*w*.44,1.26,.19,.052,.5,.09)}
-box(p,black,0,.76,-d,.77,.21,.1)}
 for(let s of [-1,1]){
 box(p,led,s*w*.359,.842,-d-.06,w*.201,.149,.09)
 box(p,red,s*w*.359,.736,d+.067,w*.214,.15,.07)
-for(let z of i===5?[-6,-3.1,3.6,4.9,6.2]:[-d*.65,d*.65]){
+for(let z of [-d*.65,d*.65]){
 let wh=mesh(p,new T.CylinderGeometry(.371,.371,.292,14),tire);wh.rotation.z=pi/2;wh.position.set(s*w*.471,.375,z)
 let hub=mesh(p,new T.CylinderGeometry(.202,.202,.05,12),silver);hub.rotation.z=pi/2;hub.position.set(s*(w*.471+.14),.375,z)}
 if(big){box(p,black,s*w*.52,1.91,-d+.24,.16,.44,.18)
@@ -2235,6 +2455,151 @@ function drawRadar(){
  g.fillStyle='#ff692b';g.fill();g.strokeStyle='#fff2dd';g.lineWidth=2.4;g.stroke();g.restore()
 }
 
+// The studio reuses the exact meshes seen on the road. It draws only after
+// input, with a separate scene so inspection never alters traffic or the car.
+const fleet=[
+ {id:-1,label:'EV6',title:'ELECTRIC GT',description:'EV6  /  AWD FASTBACK'},
+ {id:1,label:'DZIRE',title:'CITY SEDAN',description:'DZIRE  /  COMPACT SEDAN'},
+ {id:6,label:'FRONX',title:'URBAN CROSS',description:'FRONX  /  COUPÉ CROSSOVER'},
+ {id:3,label:'MODEL Y',title:'ELECTRIC SUV',description:'MODEL Y  /  DUAL MOTOR'},
+ {id:2,label:'KSRTC',title:'KARNATAKA EXPRESS',description:'KSRTC  /  INTERCITY BUS'},
+ {id:5,label:'TANKER',title:'COASTAL FREIGHT',description:'FUEL TANKER  /  FIVE AXLES'}
+]
+let studioOpen=false,studioIndex=0,studio,displayCar,orbitAngle=.97,orbitPitch=.196,zoom=1
+const studioCamera=new T.PerspectiveCamera(29,1,.08,140)
+function setupStudio(){
+ studio=new T.Scene()
+ studio.background=new T.Color(0x202a35)
+ // Reflected ceiling strips and side windows, independent of map/weather.
+ const softboxes=texture(1024,512,g=>{
+   const sky=g.createLinearGradient(0,0,0,512)
+   for(const [y,c] of [[0,'#424957'],[.21,'#8b949f'],[.28,'#1c2432'],[.4,'#465369'],[.48,'#e0ebf6'],[.51,'#15181c'],[.73,'#596270'],[1,'#272e37']])sky.addColorStop(y,c)
+   g.fillStyle=sky;g.fillRect(0,0,1024,512)
+   g.shadowColor='#f5faff';g.shadowBlur=15
+   for(let i=0;i<4;i++){
+     g.fillStyle=i%2?'#fff6df':'#e3f3ff'
+     g.fillRect(i*256+19,96,196,27)
+     g.fillRect(i*256+19,130,196,5)
+     for(let j=0;j<4;j++)g.fillRect(256*i+58*j+15,183,51,38)
+   }
+ })
+ softboxes.mapping=T.EquirectangularReflectionMapping
+ studio.environment=softboxes
+ const wall=texture(1024,1024,g=>{
+   const ramp=g.createLinearGradient(0,0,0,1024)
+   for(const [y,c] of [[0,'#121922'],[.53,'#435363'],[.77,'#84919a'],[.785,'#c9c5bd'],[.79,'#59616a'],[1,'#242d38']])ramp.addColorStop(y,c)
+   g.fillStyle=ramp;g.fillRect(0,0,1024,1024)
+   for(let i=0;i<24;i++){g.fillStyle='#0c101627';g.fillRect(i*1024/24,0,1,810)}
+ })
+ const backdrop=mesh(studio,new T.CylinderGeometry(30,30,32,96,1,true),flat(0xffffff,{map:wall,side:T.BackSide}))
+ backdrop.position.y=15.88
+ const floorTex=texture(1024,1024,g=>{
+   const light=g.createRadialGradient(512,512,0,512,512,512)
+   for(const [r,c] of [[0,'#a3acb3'],[.28,'#747e89'],[.6,'#434e5a'],[1,'#242d38']])light.addColorStop(r,c)
+   g.fillStyle=light;g.fillRect(0,0,1024,1024)
+   for(let i=0;i<1024;i+=64){
+     g.fillStyle='#141e2e1c';g.fillRect(i,0,1,1024);g.fillRect(0,i,1024,1)
+   }
+ })
+ const floor=mesh(studio,new T.PlaneGeometry(62,62),std(0xffffff,{map:floorTex,roughness:.64,envMapIntensity:.14}))
+ floor.rotation.x=-pi/2;floor.receiveShadow=true
+ studio.add(new T.HemisphereLight(0xf8fbff,0x99a1b2,1.42))
+ for(const [x,y,z,intensity,col] of [[4,8,4,2.55,0xfff1dc],[-5,4,-5,2.26,0xc8e7ff],[2,3,-7,1.38,0xffe6be]]){
+   const light=new T.DirectionalLight(col,intensity)
+   light.position.set(x,y,z)
+   if(x===4){
+     light.castShadow=true;light.shadow.mapSize.set(1024,1024)
+     Object.assign(light.shadow.camera,{left:-5,right:5,bottom:-5,top:5,near:.3,far:34})
+     light.shadow.camera.updateProjectionMatrix();light.shadow.normalBias=.014;light.shadow.bias=-.0004
+   }
+   studio.add(light)
+ }
+}
+function showVehicle(n){
+ studioIndex=(n+fleet.length)%fleet.length
+ const entry=fleet[studioIndex]
+ if(displayCar)studio.remove(displayCar)
+ if(!entry.mesh){
+   if(entry.id<0)entry.mesh=player.p.clone()
+   else{
+     entry.mesh=trafficModel(entry.id)
+     scene.remove(entry.mesh)
+   }
+ }
+ displayCar=entry.mesh
+ displayCar.position.set(0,0,0);displayCar.rotation.set(0,0,0);displayCar.visible=true
+ if(entry.id<0){
+   for(const o of displayCar.children)if(o.name==='wheel')o.rotation.set(0,0,0)
+   const shell=displayCar.getObjectByName('vehicle-body')
+   shell.rotation.set(0,0,0);shell.position.y=0
+   displayCar.getObjectByName('aero').visible=aero.visible
+   displayCar.traverse(o=>{if(o.isPoints||o.material===player.tails)o.visible=false})
+ }
+ const spec=entry.id<0?carSpec.ev:types[entry.id]
+ displayCar.scale.setScalar(4.78/spec.len)
+ studio.add(displayCar)
+ $('vehicleTitle').textContent=entry.title
+ $('vehicleMeta').textContent=entry.description+'　 •　 '+spec.len.toFixed(2)+' M'
+ for(const [i,b] of Array.from($('fleet').children).entries())b.setAttribute('aria-pressed',i===studioIndex)
+ zoom=1;dirty=true
+}
+function renderStudio(){
+ studioCamera.aspect=innerWidth/innerHeight;studioCamera.updateProjectionMatrix()
+ const truck=[2,5].includes(fleet[studioIndex].id)
+ const h=truck?.71:.8
+ const r=(truck?7.93:8.61)*max(1,1.61/studioCamera.aspect)/zoom
+ studioCamera.position.set(r*cos(orbitPitch)*sin(orbitAngle),h+r*sin(orbitPitch),r*cos(orbitPitch)*cos(orbitAngle))
+ studioCamera.lookAt(0,h-.13,0)
+ const previous=reflectionAmount.value
+ reflectionAmount.value=0
+ renderer.render(studio,studioCamera)
+ reflectionAmount.value=previous
+}
+function setStudio(open){
+ studioOpen=open
+ $('menu').hidden=open;$('garage').hidden=!open
+ if(open){
+   if(!studio)setupStudio()
+   showVehicle(studioIndex)
+ }else{probeReady=false;dirty=true}
+}
+for(const [i,entry] of fleet.entries()){
+ const b=document.createElement('button')
+ b.textContent=entry.label;b.onclick=()=>showVehicle(i)
+ $('fleet').append(b)
+}
+$('garageBtn').onclick=()=>setStudio(true)
+$('exitGarage').onclick=()=>setStudio(false)
+function garageKeys(e){
+ if(e.code==='Escape')setStudio(false)
+ if(e.code==='ArrowLeft'||e.code==='ArrowRight'){
+   e.preventDefault();showVehicle(studioIndex+(e.code==='ArrowLeft'?-1:1))
+ }
+}
+function orbitBy(dx,dy=0){
+ orbitAngle+=dx;orbitPitch=clamp(orbitPitch+dy,.033,.68);dirty=true
+}
+function studioZoom(n){zoom=clamp(zoom+n,.8,1.56);dirty=true}
+for(const [id,a] of [['front',pi],['sideView',pi/2],['backView',0]]){
+ $(id).onclick=()=>{orbitAngle=a;orbitPitch=.136;zoom=1;dirty=true}
+}
+$('rotateLeft').onclick=()=>orbitBy(-pi/6)
+$('rotateRight').onclick=()=>orbitBy(pi/6)
+$('zoomIn').onclick=()=>studioZoom(.1)
+$('zoomOut').onclick=()=>studioZoom(-.1)
+let spinStart
+$('orbit').onpointerdown=e=>{
+ $('orbit').setPointerCapture(e.pointerId)
+ spinStart=[e.clientX,e.clientY]
+}
+$('orbit').onpointermove=e=>{
+ if(!spinStart)return
+ orbitBy((spinStart[0]-e.clientX)*.009,(e.clientY-spinStart[1])*.004)
+ spinStart=[e.clientX,e.clientY]
+}
+$('orbit').onlostpointercapture=$('orbit').onpointercancel=$('orbit').onpointerup=()=>spinStart=null
+$('orbit').onwheel=e=>{e.preventDefault();studioZoom(-e.deltaY*.001)}
+
 function resize(){
 let w=innerWidth,h=innerHeight
 cam.aspect=w/h;cam.updateProjectionMatrix()
@@ -2264,6 +2629,7 @@ function settings(){
    localStorage.nh75Sound=sound?'1':'0'
    localStorage.nh75Haptic=haptic?'1':'0'
  }catch{}
+$('garageBtn').hidden=mode!=='home'
 $('kit').hidden=tourWon.size<1
  $('kit').textContent=wingOn?'AERO WING':'STOCK'
  aero.visible=wingOn&&tourWon.size>0
@@ -2355,7 +2721,7 @@ el.onpointerdown=e=>{e.preventDefault();el.setPointerCapture(e.pointerId);pointe
 el.onpointerup=el.onpointercancel=el.onlostpointercapture=e=>{delete pointers[e.pointerId];keys[name]=Object.values(pointers).includes(name);el.classList.toggle('active',keys[name])}
 }
 const keymap={ArrowLeft:'left',ArrowRight:'right',ArrowDown:'brake',ArrowUp:'gas',KeyA:'left',KeyD:'right',KeyW:'gas',KeyS:'brake',KeyR:'rear',KeyF:'focus',Space:'boost',ShiftLeft:'slide',ShiftRight:'slide'}
-onkeydown=e=>{if(e.repeat)return;if(e.code==='Enter'&&e.target.tagName==='BUTTON'&&mode!=='race'&&e.target.matches(':focus-visible'))return;if(keymap[e.code]&&mode==='race'){e.preventDefault();keys[keymap[e.code]]=true}if(e.code==='Escape')halt();if(e.code==='Enter'&&mode!=='race'){e.preventDefault();$('go').click()}}
+onkeydown=e=>{if(studioOpen){garageKeys(e);return}if(e.repeat)return;if(e.code==='Enter'&&e.target.tagName==='BUTTON'&&mode!=='race'&&e.target.matches(':focus-visible'))return;if(keymap[e.code]&&mode==='race'){e.preventDefault();keys[keymap[e.code]]=true}if(e.code==='Escape')halt();if(e.code==='Enter'&&mode!=='race'){e.preventDefault();$('go').click()}}
 onkeyup=e=>{if(keymap[e.code])keys[keymap[e.code]]=false}
 function hud(){
 $('hud').classList.toggle('focused',focusing)
@@ -2380,6 +2746,7 @@ drawRadar()
 if(desktopControls.matches)drawDial()
 }
 function draw(){
+if(studioOpen){renderStudio();return}
 let home=mode==='home',d=home?route.home:s,l=home?-1.74:x
 updateForest(d)
 for(let chunk of chunks)chunk.p.visible=chunk.start+(chunk.extent||0)>d-100&&chunk.start<d+(quality?350:225)

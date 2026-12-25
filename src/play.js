@@ -27,6 +27,7 @@ function settings(){
    localStorage.nh75Sound=sound?'1':'0'
    localStorage.nh75Haptic=haptic?'1':'0'
  }catch{}
+$('garageBtn').hidden=mode!=='home'
 $('kit').hidden=tourWon.size<1
  $('kit').textContent=wingOn?'AERO WING':'STOCK'
  aero.visible=wingOn&&tourWon.size>0
@@ -118,7 +119,7 @@ el.onpointerdown=e=>{e.preventDefault();el.setPointerCapture(e.pointerId);pointe
 el.onpointerup=el.onpointercancel=el.onlostpointercapture=e=>{delete pointers[e.pointerId];keys[name]=Object.values(pointers).includes(name);el.classList.toggle('active',keys[name])}
 }
 const keymap={ArrowLeft:'left',ArrowRight:'right',ArrowDown:'brake',ArrowUp:'gas',KeyA:'left',KeyD:'right',KeyW:'gas',KeyS:'brake',KeyR:'rear',KeyF:'focus',Space:'boost',ShiftLeft:'slide',ShiftRight:'slide'}
-onkeydown=e=>{if(e.repeat)return;if(e.code==='Enter'&&e.target.tagName==='BUTTON'&&mode!=='race'&&e.target.matches(':focus-visible'))return;if(keymap[e.code]&&mode==='race'){e.preventDefault();keys[keymap[e.code]]=true}if(e.code==='Escape')halt();if(e.code==='Enter'&&mode!=='race'){e.preventDefault();$('go').click()}}
+onkeydown=e=>{if(studioOpen){garageKeys(e);return}if(e.repeat)return;if(e.code==='Enter'&&e.target.tagName==='BUTTON'&&mode!=='race'&&e.target.matches(':focus-visible'))return;if(keymap[e.code]&&mode==='race'){e.preventDefault();keys[keymap[e.code]]=true}if(e.code==='Escape')halt();if(e.code==='Enter'&&mode!=='race'){e.preventDefault();$('go').click()}}
 onkeyup=e=>{if(keymap[e.code])keys[keymap[e.code]]=false}
 function hud(){
 $('hud').classList.toggle('focused',focusing)
@@ -143,6 +144,7 @@ drawRadar()
 if(desktopControls.matches)drawDial()
 }
 function draw(){
+if(studioOpen){renderStudio();return}
 let home=mode==='home',d=home?route.home:s,l=home?-1.74:x
 updateForest(d)
 for(let chunk of chunks)chunk.p.visible=chunk.start+(chunk.extent||0)>d-100&&chunk.start<d+(quality?350:225)
