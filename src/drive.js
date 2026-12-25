@@ -32,7 +32,9 @@ function beep(id,level,time){if(sound&&fx[id]){let n=ac.currentTime,g=fx[id].gai
 const sparks=[]
 for(let i=0;i<14;i++){let o=box(scene,i%2?amber:led,0,0,0,.052,.043,.17);o.visible=false;sparks.push(o)}
 function alertRoad(str,dur=.86){notice=str;noticeTime=dur}
-function crash(label,severity,side){
+function crash(label,severity,side,delta=severity*18){
+ const zone=label==='HEAD-ON'||label==='REAR-END'||label==='BARRICADE'?'front':label==='REAR CONTACT'?'rear':side<0?'left':'right'
+ if(hitTime<=0||delta>10)hurt(zone,side,delta)
 if(sliding)driftClean=false
 if(hitTime>0)return
 hitTime=.8;bump=.14+severity*.53;hits++;alertRoad(label);beep('impact',severity*2+.36,.52)
@@ -40,6 +42,7 @@ if(haptic)try{let ms=Math.round(severity*75+18);navigator.vibrate?.(ms)}catch{}
 for(let i=0;i<sparks.length;i++){let o=sparks[i];o.position.copy(pos(s+1,x+side,.47));o.userData.speed=new V((Math.random()-.5)*8,Math.random()*5,Math.random()*6-3);o.visible=true}
 }
 function reset(){
+repairCar()
 focusCharge=100;focusing=focusLock=false;driftMeters=driftTotal=0;driftClean=true;draft=closeCalls=0;sliding=false;countdown=2.4;launchTime=0;launchHeld=perfect=false
 s=v=vy=elapsed=steer=acc=roll=bump=hits=passed=slip=hitTime=noticeTime=yaw=0;x=laneX(0,1,false);energy=50;boost=false;notice='';traffic=[];keys={};pointers={}
 for(let i=0;i<65;i++){
@@ -79,7 +82,7 @@ function resolveContact(o,dx,dz,span,limit,dt){
    o.v=0
    v=0
    x=max(-leftWidth(s)+1,x-5.8*dt)
-   if(fresh)crash('HEAD-ON',sat(closing/36),side)
+   if(fresh)crash('HEAD-ON',sat(closing/36),side,closing*.64)
    return
  }
  s=max(sprint?focusStart:0,o.s-limit-.01)
@@ -88,7 +91,7 @@ function resolveContact(o,dx,dz,span,limit,dt){
    v=max(0,v-impulse)
    o.v+=min(4,closing*(1-mass)*.7)
    vy-=side*min(2,abs(dx)*impulse*.13)
-   if(fresh)crash('REAR-END',sat(impulse/26),side)
+   if(fresh)crash('REAR-END',sat(impulse/26),side,impulse)
  }
 }
 function resolveEdge(dt){
@@ -103,7 +106,7 @@ function resolveEdge(dt){
  vy=side*clamp(slope*v-normal*.26,-9,9)
  const work=ghat&&s>=800&&s<1500
  v=max(0,v-normal*(work?.86:.58)-dt*v*.15)
- if(normal>1.1&&v>2)crash(work?'BARRIER':'GUARDRAIL',sat(normal/10),side)
+ if(normal>1.1&&v>2)crash(work?'BARRIER':'GUARDRAIL',sat(normal/10),side,normal)
 }
 function moveTraffic(dt){
 for(let o of traffic){
@@ -165,6 +168,7 @@ if(countdown>0){
  return
 }
 launchTime-=dt
+wreck.flash=max(0,wreck.flash-dt)
 elapsed+=dt;noticeTime-=dt;hitTime-=dt;bump*=Math.exp(-6*dt)
 let rough=gravel(),brake=keys.brake,throttle=(auto||keys.gas)&&!brake,old=v
 boost=!!keys.boost&&energy>.1&&!brake

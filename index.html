@@ -139,6 +139,11 @@ button{border:0;border-radius:0;background:#18191bd9;min-height:8vh;font-size:2.
 #fleet button[aria-pressed=true]{background:#ffeeda;color:#151619;border-bottom:.55vh solid #ff612a}
 #angles #rotateLeft,#angles #rotateRight,#angles #zoomIn,#angles #zoomOut{font-size:3vh;min-width:6vh}
 @media(max-aspect-ratio:3/2){#fleet button{padding:0;font-size:1.7vh}}
+#damage{position:absolute;left:3.2vw;top:22vh;width:20vh;background:linear-gradient(100deg,#080d14cb,#080d1444);font:800 1.65vh Arial;letter-spacing:.18vh;padding:.9vh 1.3vh 1vh;text-shadow:0 1px 2px black;border-left:.32vh solid var(--warn)}
+#damagePC{float:right;color:var(--warn);font-variant-numeric:tabular-nums}
+#damage i{display:block;margin-top:.7vh;height:.82vh;background:linear-gradient(90deg,var(--warn) var(--level),#ffffff42 var(--level));mask:repeating-linear-gradient(108deg,#000 0 8.4%,transparent 8.4% 10%)}
+#damage.hit{background:#8f210ce3}
+@media(hover:hover) and (pointer:fine){#damage{top:10.3vh;width:22vh}}
 </style></head><body>
 <div id=stage></div><div id=shade></div>
 <section id=menu><span id=edition>EV6 AWD　 /　 TOUR EDITION</span><div id=tag>BENGALURU　/　MANGALURU</div>
@@ -154,6 +159,7 @@ button{border:0;border-radius:0;background:#18191bd9;min-height:8vh;font-size:2.
  <nav id=fleet aria-label="Vehicles"></nav>
 </section>
 <section id=hud hidden>
+<div id=damage><span id=damagePC>0%</span><span id=damageArea>DAMAGE</span><i></i></div>
 <div id=flash style="position:fixed;inset:0;background:white;opacity:0;pointer-events:none"></div><div id=launch></div><div id=driftHelp></div><div id=raceLabel></div><div id=speedbox><canvas id=dial width=400 height=400></canvas><span id=speed>0</span> KM/H</div><div id=grade></div>
 <div id=center><div id=zone></div><div id=track><div id=progress></div></div><div id=distance></div></div>
 <div id=clock></div><button id=pause aria-label="Pause"><svg viewBox="0 0 24 24" width="48%" fill="currentColor"><path d="M5 3H10V21H5ZM14 3H19V21H14Z"/></svg></button><canvas id=map width=200 height=200></canvas><div id=call></div>
@@ -2001,6 +2007,84 @@ const updateForest=!ghat?()=>{}:(()=>{
  }
 })()
 
+// Hand-painted highway detours. Local +Z faces approaching traffic.
+const sightings=[]
+const pole=mat(0x4d5b5c),taxi=mat(0xf3ac19),mint=mat(0x067665)
+function roadGag(d,offset,title,caption){
+ const g=new T.Group()
+ scene.add(g);align(g,d,offset)
+ sightings.push({d,g,title,caption,offset})
+ return g
+}
+function showHighway(d){
+ for(const item of sightings)item.g.visible=item.d>d-60&&item.d<d+210
+}
+function printPanel(p,x,y,z,w,h,draw){
+ const map=texture(1024,Math.round(1024*h/w),(g,W,H)=>{
+   g.textAlign='center';g.textBaseline='middle';draw(g,W,H)
+ })
+ map.anisotropy=4
+ const q=mesh(p,new T.PlaneGeometry(w,h),flat(0xffffff,{map}))
+ q.position.set(x,y,z)
+ return q
+}
+function typeLine(g,txt,x,y,px,ink,width=980,face='900'){
+ g.font=face+' '+px+'px Arial';g.fillStyle=ink;g.fillText(txt,x,y,width)
+}
+function overhead(p,w,h,draw){
+ const y=4.95+h/2
+ for(const k of [-1,1]){
+   const X=k*(half(p.userData.d)+.32)
+   box(p,pole,X,y*.5,0,.245,y,.34)
+   box(p,ivory,X,.64,0,.48,1.3,.52)
+   rod(p,pole,new V(X,y-1.91,0),new V(X-k*1.9,y-.04,0),.15)
+ }
+ box(p,pole,0,y,0,half(p.userData.d)*2+1,.29,.34)
+ box(p,black,0,y,.17,w+.1,h+.1,.19)
+ printPanel(p,0,y,.279,w,h,draw)
+ for(const k of [-1,1])box(p,led,k*w*.39,y+h/2+.066,.35,.94,.062,.22)
+}
+{
+ const g=roadGag(67,0,'17 missed calls','I fear no speed camera. I fear Amma.')
+ g.userData.d=67
+ overhead(g,13,3.65,(c,w,h)=>{
+   c.fillStyle='#092f32';c.fillRect(0,0,w,h)
+   c.strokeStyle='#fee6a7';c.lineWidth=5;c.strokeRect(9,9,w-18,h-18)
+   c.fillStyle='#f55334';c.beginPath();c.arc(153,144,101,0,pi*2);c.fill()
+   c.save();c.translate(153,145);c.rotate(-.57)
+   c.strokeStyle='#fffcdf';c.lineCap='round';c.lineWidth=28
+   c.beginPath();c.arc(0,-15,56,.25,pi-.25);c.stroke()
+   c.lineWidth=35
+   for(const x of [-54,54]){c.beginPath();c.moveTo(x,-9);c.lineTo(x*.74,-9);c.stroke()}
+   c.restore()
+   typeLine(c,'AMMA',619,91,132,'#fff5d8',654)
+   typeLine(c,'17 MISSED CALLS',620,210,78,'#ffbe43',687)
+ })
+}
+
+// Damage is local to one race. A corner scrape should not cost as much as
+// bringing two tonnes of moving car to a complete stop.
+const wreck={zones:{},total:0,flash:0,last:'',lost:0}
+function repairCar(){
+ wreck.zones={front:0,rear:0,left:0,right:0}
+ wreck.total=wreck.flash=wreck.lost=0;wreck.last=''
+}
+function hurt(zone,side,delta){
+ if(delta<1.2)return
+ const loss=min(44,(delta-1)**1.42*.53)
+ wreck.zones[zone]=min(100,wreck.zones[zone]+loss)
+ wreck.total=min(100,wreck.total+loss)
+ wreck.flash=.62;wreck.last=zone.toUpperCase()
+}
+function showDamage(){
+ const value=Math.round(wreck.total)
+ $('damage').style.setProperty('--level',value+'%')
+ $('damage').style.setProperty('--warn',value<35?'#ffb139':value<70?'#ff762f':'#ff4636')
+ $('damage').classList.toggle('hit',wreck.flash>0)
+ $('damagePC').textContent=value+'%'
+ $('damageArea').textContent=wreck.flash>0?wreck.last:'DAMAGE'
+}
+
 let focusCharge=100,focusing=false,focusLock=false
 let driftMeters=0,driftTotal=0,driftClean=true
 let draft=0,closeCalls=0,sliding=false
@@ -2035,7 +2119,9 @@ function beep(id,level,time){if(sound&&fx[id]){let n=ac.currentTime,g=fx[id].gai
 const sparks=[]
 for(let i=0;i<14;i++){let o=box(scene,i%2?amber:led,0,0,0,.052,.043,.17);o.visible=false;sparks.push(o)}
 function alertRoad(str,dur=.86){notice=str;noticeTime=dur}
-function crash(label,severity,side){
+function crash(label,severity,side,delta=severity*18){
+ const zone=label==='HEAD-ON'||label==='REAR-END'||label==='BARRICADE'?'front':label==='REAR CONTACT'?'rear':side<0?'left':'right'
+ if(hitTime<=0||delta>10)hurt(zone,side,delta)
 if(sliding)driftClean=false
 if(hitTime>0)return
 hitTime=.8;bump=.14+severity*.53;hits++;alertRoad(label);beep('impact',severity*2+.36,.52)
@@ -2043,6 +2129,7 @@ if(haptic)try{let ms=Math.round(severity*75+18);navigator.vibrate?.(ms)}catch{}
 for(let i=0;i<sparks.length;i++){let o=sparks[i];o.position.copy(pos(s+1,x+side,.47));o.userData.speed=new V((Math.random()-.5)*8,Math.random()*5,Math.random()*6-3);o.visible=true}
 }
 function reset(){
+repairCar()
 focusCharge=100;focusing=focusLock=false;driftMeters=driftTotal=0;driftClean=true;draft=closeCalls=0;sliding=false;countdown=2.4;launchTime=0;launchHeld=perfect=false
 s=v=vy=elapsed=steer=acc=roll=bump=hits=passed=slip=hitTime=noticeTime=yaw=0;x=laneX(0,1,false);energy=50;boost=false;notice='';traffic=[];keys={};pointers={}
 for(let i=0;i<65;i++){
@@ -2082,7 +2169,7 @@ function resolveContact(o,dx,dz,span,limit,dt){
    o.v=0
    v=0
    x=max(-leftWidth(s)+1,x-5.8*dt)
-   if(fresh)crash('HEAD-ON',sat(closing/36),side)
+   if(fresh)crash('HEAD-ON',sat(closing/36),side,closing*.64)
    return
  }
  s=max(sprint?focusStart:0,o.s-limit-.01)
@@ -2091,7 +2178,7 @@ function resolveContact(o,dx,dz,span,limit,dt){
    v=max(0,v-impulse)
    o.v+=min(4,closing*(1-mass)*.7)
    vy-=side*min(2,abs(dx)*impulse*.13)
-   if(fresh)crash('REAR-END',sat(impulse/26),side)
+   if(fresh)crash('REAR-END',sat(impulse/26),side,impulse)
  }
 }
 function resolveEdge(dt){
@@ -2106,7 +2193,7 @@ function resolveEdge(dt){
  vy=side*clamp(slope*v-normal*.26,-9,9)
  const work=ghat&&s>=800&&s<1500
  v=max(0,v-normal*(work?.86:.58)-dt*v*.15)
- if(normal>1.1&&v>2)crash(work?'BARRIER':'GUARDRAIL',sat(normal/10),side)
+ if(normal>1.1&&v>2)crash(work?'BARRIER':'GUARDRAIL',sat(normal/10),side,normal)
 }
 function moveTraffic(dt){
 for(let o of traffic){
@@ -2168,6 +2255,7 @@ if(countdown>0){
  return
 }
 launchTime-=dt
+wreck.flash=max(0,wreck.flash-dt)
 elapsed+=dt;noticeTime-=dt;hitTime-=dt;bump*=Math.exp(-6*dt)
 let rough=gravel(),brake=keys.brake,throttle=(auto||keys.gas)&&!brake,old=v
 boost=!!keys.boost&&energy>.1&&!brake
@@ -2784,6 +2872,7 @@ const keymap={ArrowLeft:'left',ArrowRight:'right',ArrowDown:'brake',ArrowUp:'gas
 onkeydown=e=>{if(studioOpen){garageKeys(e);return}if(e.repeat)return;if(e.code==='Enter'&&e.target.tagName==='BUTTON'&&mode!=='race'&&e.target.matches(':focus-visible'))return;if(keymap[e.code]&&mode==='race'){e.preventDefault();keys[keymap[e.code]]=true}if(e.code==='Escape')halt();if(e.code==='Enter'&&mode!=='race'){e.preventDefault();$('go').click()}}
 onkeyup=e=>{if(keymap[e.code])keys[keymap[e.code]]=false}
 function hud(){
+showDamage()
 $('hud').classList.toggle('focused',focusing)
 $('reserve').style.width=focusCharge+'%'
 $('launch').innerHTML=countdown>0?Math.ceil(countdown/.8)+'<small>'+(auto?'AUTO LAUNCH':countdown>.48?'TAP GAS ON ORANGE':'GAS NOW')+'</small>':launchTime>0?(perfect?'PERFECT':'GO'):''
@@ -2840,6 +2929,7 @@ for(let o of active){
  if(!far)rollWheels(m,o.s*o.dir)
 }
 pool.forEach((b,i)=>{for(let j=counts[i];j<b.length;j++)b[j].visible=false})
+showHighway(d)
 drawEvent(home)
 renderWet(d,l,home)
 if(mode==='race')hud()

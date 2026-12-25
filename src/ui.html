@@ -139,6 +139,11 @@ button{border:0;border-radius:0;background:#18191bd9;min-height:8vh;font-size:2.
 #fleet button[aria-pressed=true]{background:#ffeeda;color:#151619;border-bottom:.55vh solid #ff612a}
 #angles #rotateLeft,#angles #rotateRight,#angles #zoomIn,#angles #zoomOut{font-size:3vh;min-width:6vh}
 @media(max-aspect-ratio:3/2){#fleet button{padding:0;font-size:1.7vh}}
+#damage{position:absolute;left:3.2vw;top:22vh;width:20vh;background:linear-gradient(100deg,#080d14cb,#080d1444);font:800 1.65vh Arial;letter-spacing:.18vh;padding:.9vh 1.3vh 1vh;text-shadow:0 1px 2px black;border-left:.32vh solid var(--warn)}
+#damagePC{float:right;color:var(--warn);font-variant-numeric:tabular-nums}
+#damage i{display:block;margin-top:.7vh;height:.82vh;background:linear-gradient(90deg,var(--warn) var(--level),#ffffff42 var(--level));mask:repeating-linear-gradient(108deg,#000 0 8.4%,transparent 8.4% 10%)}
+#damage.hit{background:#8f210ce3}
+@media(hover:hover) and (pointer:fine){#damage{top:10.3vh;width:22vh}}
 </style></head><body>
 <div id=stage></div><div id=shade></div>
 <section id=menu><span id=edition>EV6 AWD　 /　 TOUR EDITION</span><div id=tag>BENGALURU　/　MANGALURU</div>
@@ -154,6 +159,7 @@ button{border:0;border-radius:0;background:#18191bd9;min-height:8vh;font-size:2.
  <nav id=fleet aria-label="Vehicles"></nav>
 </section>
 <section id=hud hidden>
+<div id=damage><span id=damagePC>0%</span><span id=damageArea>DAMAGE</span><i></i></div>
 <div id=flash style="position:fixed;inset:0;background:white;opacity:0;pointer-events:none"></div><div id=launch></div><div id=driftHelp></div><div id=raceLabel></div><div id=speedbox><canvas id=dial width=400 height=400></canvas><span id=speed>0</span> KM/H</div><div id=grade></div>
 <div id=center><div id=zone></div><div id=track><div id=progress></div></div><div id=distance></div></div>
 <div id=clock></div><button id=pause aria-label="Pause"><svg viewBox="0 0 24 24" width="48%" fill="currentColor"><path d="M5 3H10V21H5ZM14 3H19V21H14Z"/></svg></button><canvas id=map width=200 height=200></canvas><div id=call></div>
