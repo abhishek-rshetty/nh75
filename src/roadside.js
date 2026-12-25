@@ -79,7 +79,7 @@ if(ghat)for(const {start,p} of chunks){
        mesh(cone,collar,led).position.y=.66
        cone.traverse(o=>{if(o.isMesh)o.castShadow=true})
      }
-     if(clearVerge(d,side))continue
+     if(clearVerge(d,side)||isCrossing(d))continue
      if(dryCountry(d)&&rnd(d+side*21)<.86)continue
      if(median(d)>.22&&d%6!==0)continue
      if(d>1848&&d<2000||d>1850&&d<2620&&side<0)continue

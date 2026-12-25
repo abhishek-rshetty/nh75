@@ -40,6 +40,8 @@ function grade(s){
    return mix(.021*sin(s/84)+.015*cos(s/42),.026*sin(t/92)+.013*cos(t/39)-.014+.035*sin(t/180),ease(t/240))
  }
  return .021*sin(s/84)+.015*cos(s/42)+ease((s-1320)/265)*(.105*Math.tanh((1980-s)/53)+.032*sin(s/65))*(1-ease((s-2630)/310))}
+const bridgeSpans=[[1520,1570],[3960,4050],[6290,6450],[8816,8940]]
+function isCrossing(d){return ghat&&bridgeSpans.some(([a,b])=>d>=a&&d<b)}
 function dryCountry(d){
  return ghat&&(d<674||d>4510&&d<5130||d>7550&&d<8430)
 }
@@ -244,7 +246,7 @@ for(let blade=-1;blade<=1;blade++){
 let b=u+blade*.04,c=b+blade*.15
 ground.q(pos(D,b-.026,-.09),pos(D,b+.025,-.09),pos(D+.12,c,y*.69),pos(D+.13,c-.006,y*.69),j%2?0x40532b:0x72723d)}
 }}
-let val=side<0&&s>=1850&&s<2620
+let val=side<0&&(s>=1850&&s<2620||s>=3370&&s<3850||s>=6580&&s<6890)
 strip((1-.43/w)*side,(1-.289/w)*side,.017,.017,seed<.22?0xbeb6a2:0xe1dcca)
 strip(side,side*1.22,0,-.08,work?0xffb37a:0xd9bb91,land)
 const dry=dryCountry(s)
@@ -271,8 +273,8 @@ woods[i].q(pos(s,o-size*.38,-.3),pos(s,o+size*.38,-.3),pos(s,o+size*.38,size),po
 }
 if(!dry&&!work&&(s<1980||s>=2520)&&s%4===0&&![108,418,651,1572,1884,2690,2890].some(t=>side===-1&&Math.abs(t-s)<10)){let u=side*(w+2+seed*1.7),size=2+seed*2;woods[(s/4&3)].q(pos(s,u-2,-.8),pos(s,u+2,-.8),pos(s,u+2,size),pos(s,u-2,size),0xd1dba6)}
 if(hill&&side>0){
-let x=w+5,X=r+5,y=5+2*sin(s*.07)+seed,Y=5+2*sin(z*.07)+rnd(z+405)
-cut.q(pos(s,x,-.1),pos(z,X,-.1),pos(z,X+3,Y),pos(s,x+3,y),0xffffff,s/5,z/5)
+let x=w+3.6,X=r+3.6,y=5+2*sin(s*.07)+seed,Y=5+2*sin(z*.07)+rnd(z+405)
+cut.q(pos(s,x,-.1),pos(z,X,-.1),pos(z,X+3,Y),pos(s,x+3,y),s>3200?0xc58f69:0xcfb49d,s/5,z/5)
 cut.q(pos(s,x+3,y),pos(z,X+3,Y),pos(z,X+13,Y+4),pos(s,x+13,y+4),0x81ab62,s/6,z/6)}
 }
 if(work||hill){
@@ -296,6 +298,14 @@ else{
 }
 strip(q,q+.023*side,.79,.79,0xe7ded0)
 if(!work&&s%4===0&&![108,418,651,1572,1884,2690,2890].some(t=>side===-1&&Math.abs(t-s)<10))ground.q(pos(s,w*q-.073),pos(s,w*q+.073),pos(s,w*q+.073,.88),pos(s,w*q-.073,.88),0x38414a)
+if(!hair&&hill&&s%12===0&&abs(curv(s))>.004&&side===-Math.sign(curv(s))){
+ const u=side*(w+.66),turn=-side
+ const xy=(X,H)=>pos(s-.031,u+X,H)
+ ground.q(xy(-.062,0),xy(.062,0),xy(.062,2.15),xy(-.062,2.15),0xc5c3ad)
+ ground.q(xy(-.49,1.22),xy(.49,1.22),xy(.49,2.37),xy(-.49,2.37),0xffc428)
+ const tip=(X,H)=>pos(s-.066,u+turn*X,H)
+ for(const k of [-1,1])ground.q(tip(-.39,1.8+k*.5),tip(-.01,1.8+k*.5),tip(.4,1.8),tip(.02,1.8),0x18191b)
+}
 if(hair&&s%8===0&&side<0){
 let u=-w-1
 ground.q(pos(s,u-.047),pos(s,u+.047),pos(s,u+.047,1.2),pos(s,u-.047,1.2),0x383d41)

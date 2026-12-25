@@ -54,24 +54,29 @@ if(island>.986) discard;
 #include <alphatest_fragment>`)}
 return crown})
 const grove=[],bark=std(0x514136),stem=new T.CylinderGeometry(.065,.18,1,6)
-if(ghat)for(let base=1500;base<2640;base+=60){
+if(ghat)for(let base=1500;base<extent;base+=60){
+if(base>=2640&&!(base>=3300&&base<4320||base>=6060&&base<7120))continue
 let p=new T.Group;scene.add(p);grove.push({p,base})
 let foliage=crowns.map(t=>batch(p,t)),limbs=[]
 function branch(a,b,scale){let d=b.clone().sub(a),m=new T.Matrix4().compose(a.clone().lerp(b,.5),new T.Quaternion().setFromUnitVectors(new V(0,1,0),d.clone().normalize()),new V(scale,d.length(),scale));limbs.push(m)}
 for(let k=0;k<12;k++){
 if(base>=1860&&base<1980||base>=1980&&base<2520&&k%3)continue
 let z=base+5*k+2*rnd(k+base),w=half(z),seed=rnd(z+34),X=w+1.26+seed*3.4,H=6+8*rnd(z+112)
-if(clearVerge(z,1))continue
-let root=pos(z,X,-.38),top=pos(z,X-.52,H*.79)
+const flank=z>=1850&&z<2620?1:k%2?1:-1
+if(clearVerge(z,flank)||isCrossing(z))continue
+if(flank<0)X=-X-bayWidth(z)
+H=max(9,H)
+let root=pos(z,X,-.38),top=pos(z,X-flank*(1.4+seed),H*.79)
 branch(root,top,1.25)
 for(let n=0;n<5;n++){
-let a=2*pi*n/5+z,mid=root.clone().lerp(top,.49+.08*n),tip=pos(z+2*sin(a),X+cos(a)*2.7,H*(.63+.104*n))
+let a=2*pi*n/5+z,mid=root.clone().lerp(top,.49+.08*n),tip=pos(z+2*sin(a),X-flank*2.11+cos(a)*3.73,H*(.73+.094*n))
 branch(mid,tip,.63)
 for(let i=0;i<2;i++){
-let right=new V(cos(a+i*pi*.5),.01,sin(a+i*pi*.5)).multiplyScalar(2.6+seed),lo=tip.clone().add(new V(0,-2.25,0)),hi=tip.clone().add(new V(.4,4.45,0))
+let right=new V(cos(a+i*pi*.5),.01,sin(a+i*pi*.5)).multiplyScalar(2.9+seed*1.41),lo=tip.clone().add(new V(0,-2.25,0)),hi=tip.clone().add(new V(.4,4.45,0))
 foliage[(n+k)%4].q(lo.clone().sub(right),lo.clone().add(right),hi.clone().add(right),hi.clone().sub(right),n<2?0x94b797:0xfff3bc)
 }}
 }
+if(!limbs.length)continue
 let trunks=new T.InstancedMesh(stem,bark,limbs.length);limbs.forEach((v,i)=>trunks.setMatrixAt(i,v));p.add(trunks);trunks.castShadow=true
 for(let f of foliage){f.end();let obj=p.children[p.children.length-1],attr=obj.geometry.attributes.uv;obj.castShadow=true;for(let n=0;n<attr.count;n++)attr.setY(n,.32+attr.getY(n)*.66)}
 }
