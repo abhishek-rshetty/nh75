@@ -123,3 +123,33 @@ function kiosk(g,sign,sub,color){
  for(let i=0;i<7;i++)mesh(g,new T.CylinderGeometry(.095,.075,.232,8),alloy).position.set(i*.25-1.5,1.18,1.493)
  consolidate(g)
 }
+
+{
+ const g=roadGag(975,half(975)+1.86,'Moon mission','No need to go to the moon. We have craters at home.')
+ g.rotation.y-=.32
+ for(const k of [-1,1])box(g,pole,k*1.842,1.813,0,.116,3.63,.123)
+ printPanel(g,0,3.313,.119,5.763,2.32,(c,w,h)=>{
+   c.fillStyle='#ffc633';c.fillRect(0,0,w,h)
+   c.lineWidth=13;c.strokeStyle='#13151a';c.strokeRect(14,14,w-28,h-28)
+   typeLine(c,'MOON ROVER',512,121,118,'#1a1b22',938)
+   typeLine(c,'TEST TRACK',512,270,133,'#1a1b22',939)
+   for(let i=0;i<10;i++)c.fillRect(45+i*97,354,61,21)
+ })
+ const foil=std(0xdc941a,{metalness:.48,roughness:.31})
+ box(g,foil,0,.824,1,1.91,.784,1.56)
+ for(const side of [-1,1])for(const z of [.3,1,1.7]){
+   discX(g,tire,side*1.04,.324,z,.323,.225,12)
+   discX(g,alloy,side*1.04,.324,z,.214,.247,12)
+ }
+ box(g,alloy,0,1.486,1,.105,.941,.105)
+ box(g,ivory,0,1.971,1,.766,.319,.39)
+ for(const k of [-1,1])box(g,black,.203*k,1.982,1.226,.203,.183,.126)
+ for(let i=0;i<3;i++)box(g,[safety,ivory,mint][i],.669,1.852-i*.121,1,.531,.12,.069)
+ consolidate(g)
+ for(let i=0;i<4;i++){
+   const d=951+i*6.3
+   const patch=mesh(g,new T.CircleGeometry(1,18),mat(0x242328))
+   patch.position.copy(g.worldToLocal(pos(d,half(d)-1.3-rnd(i)*2.45,.047)))
+   patch.rotation.x=-pi/2;patch.scale.set(.62,.372,1)
+ }
+}

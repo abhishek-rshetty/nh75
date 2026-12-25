@@ -30,7 +30,19 @@ for(let [id,f] of Object.entries({rain:rain?.086:0,ev:k*.065,motor:k*.056,wind:k
 }
 function beep(id,level,time){if(sound&&fx[id]){let n=ac.currentTime,g=fx[id].gain;g.cancelScheduledValues(n);g.setValueAtTime(level,n);g.exponentialRampToValueAtTime(.0001,n+time)}}
 const sparks=[]
-for(let i=0;i<14;i++){let o=box(scene,i%2?amber:led,0,0,0,.052,.043,.17);o.visible=false;sparks.push(o)}
+let sparkCursor=0
+for(let i=0;i<42;i++){const o=box(scene,i%3?amber:led,0,0,0,.025,.022,.11);o.visible=false;sparks.push(o)}
+function shower(side,station,count){
+ for(let i=0;i<count;i++){
+   const o=sparks[sparkCursor++%sparks.length]
+   o.visible=true;o.position.copy(pos(s+station,x+side*.94,.37))
+   const dir=new V(-side*Math.random()*3,Math.random()*4.7,.6+Math.random()*6)
+   dir.applyAxisAngle(new V(0,1,0),-heading(s))
+   o.userData={dir,life:.1+Math.random()*.33}
+   o.lookAt(o.position.clone().add(dir))
+   o.scale.z=.08+Math.random()*.25
+ }
+}
 function alertRoad(str,dur=.86){notice=str;noticeTime=dur}
 function crash(label,severity,side,delta=severity*18){
  const zone=label==='HEAD-ON'||label==='REAR-END'||label==='BARRICADE'?'front':label==='REAR CONTACT'?'rear':side<0?'left':'right'
@@ -39,7 +51,7 @@ if(sliding)driftClean=false
 if(hitTime>0)return
 hitTime=.8;bump=.14+severity*.53;hits++;alertRoad(label);beep('impact',severity*2+.36,.52)
 if(haptic)try{let ms=Math.round(severity*75+18);navigator.vibrate?.(ms)}catch{}
-for(let i=0;i<sparks.length;i++){let o=sparks[i];o.position.copy(pos(s+1,x+side,.47));o.userData.speed=new V((Math.random()-.5)*8,Math.random()*5,Math.random()*6-3);o.visible=true}
+shower(side,zone==='front'?2.14:zone==='rear'?-2.14:-.51,Math.ceil(6+severity*24))
 }
 function reset(){
 repairCar()
@@ -116,6 +128,14 @@ function resolveEdge(dt){
  vy=side*clamp(slope*v-normal*.26,-9,9)
  const work=ghat&&s>=800&&s<1500
  v=max(0,v-normal*(work?.86:.58)-dt*v*.15)
+ if(v>5){
+   wreck.rub+=v*dt
+   if(wreck.rub>1.3){shower(side,-1.2,4);wreck.rub-=1.3}
+   if(wreck.rubTime<=0){
+     wreck.rubTime=.21;beep('skid',.15,.14)
+     if(normal<1.1)hurt(side<0?'left':'right',side,1.29+v*.027)
+   }
+ }
  if(normal>1.1&&v>2)crash(work?'BARRIER':'GUARDRAIL',sat(normal/10),side,normal)
 }
 function moveTraffic(dt){
@@ -186,6 +206,7 @@ if(countdown>0){
 launchTime-=dt
 wreck.spin=clamp(wreck.spin,-3,3)*Math.exp(-dt*4.2)
 wreck.turn=clamp((wreck.turn+wreck.spin*dt)*Math.exp(-dt*3.35),-.45,.45)
+wreck.rubTime-=dt
 stepDebris(dt)
 wreck.flash=max(0,wreck.flash-dt)
 elapsed+=dt;noticeTime-=dt;hitTime-=dt;bump*=Math.exp(-6*dt)
@@ -222,7 +243,10 @@ stepEvent(dt)
 resolveEdge(dt)
 acc+=((v-old)/dt-acc)*min(1,dt*7);roll+=(-lateral*.005-roll)*min(1,dt*8)
 yaw+=((sliding?steer*.34:0)+clamp(atan2(vy,max(10,v)),-.235,.235)-yaw)*min(1,dt*9)
-for(let o of sparks)if(o.visible){o.position.addScaledVector(o.userData.speed,dt);o.userData.speed.y-=15*dt;if(hitTime<.32)o.visible=false}
+for(const o of sparks)if(o.visible){
+ o.position.addScaledVector(o.userData.dir,dt);o.userData.dir.y-=14*dt
+ if((o.userData.life-=dt)<0)o.visible=false
+}
 if(mode==='race'&&s>=(sprint?focusEnd:finish)){
  finishEvent()
  if((eventId==='tour'?tourClear:!chase||chase.escaped)&&(!best||elapsed<best)){
