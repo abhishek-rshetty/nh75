@@ -61,6 +61,7 @@ function branch(a,b,scale){let d=b.clone().sub(a),m=new T.Matrix4().compose(a.cl
 for(let k=0;k<12;k++){
 if(base>=1860&&base<1980||base>=1980&&base<2520&&k%3)continue
 let z=base+5*k+2*rnd(k+base),w=half(z),seed=rnd(z+34),X=w+1.26+seed*3.4,H=6+8*rnd(z+112)
+if(clearVerge(z,1))continue
 let root=pos(z,X,-.38),top=pos(z,X-.52,H*.79)
 branch(root,top,1.25)
 for(let n=0;n<5;n++){

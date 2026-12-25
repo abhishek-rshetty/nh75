@@ -47,6 +47,9 @@ function alertRoad(str,dur=.86){notice=str;noticeTime=dur}
 function crash(label,severity,side,delta=severity*18){
  const zone=label==='HEAD-ON'||label==='REAR-END'||label==='BARRICADE'?'front':label==='REAR CONTACT'?'rear':side<0?'left':'right'
  if(hitTime<=0||delta>10)hurt(zone,side,delta)
+ if(delta>=13&&wreck.slow<=0&&hitTime<=0){
+   wreck.slow=.45;wreck.snap=elapsed+.078
+ }
 if(sliding)driftClean=false
 if(hitTime>0)return
 hitTime=.8;bump=.14+severity*.53;hits++;alertRoad(label);beep('impact',severity*2+.36,.52)
@@ -188,7 +191,9 @@ function advance(dt){
  focusing=!!keys.focus&&!focusLock&&!countdown&&v>8&&focusCharge>0
  focusCharge=clamp(focusCharge+dt*(focusing?-32:v>21?3.8:0),0,100)
  if(!focusCharge)focusLock=true
- tick(dt*(focusing?.43:1))
+ const speed=wreck.slow>0?.32:focusing?.43:1
+ wreck.slow=max(0,wreck.slow-dt)
+ tick(dt*speed)
 }
 function tick(dt){
 if(countdown>0){

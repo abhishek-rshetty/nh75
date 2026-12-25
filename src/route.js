@@ -24,6 +24,9 @@ function grade(s){
  if(district==='port')return .012*sin(s/80)+.051*(ease((s-590)/83)-ease((s-848)/93)-ease((s-1350)/80)+ease((s-1610)/100))
  if(city)return .022*sin(s/89)+.047*(ease((s-530)/60)-ease((s-670)/65)-ease((s-975)/58)+ease((s-1115)/64))
  return .021*sin(s/84)+.015*cos(s/42)+ease((s-1320)/265)*(.105*Math.tanh((1980-s)/53)+.032*sin(s/65))*(1-ease((s-2630)/310))}
+function clearVerge(d,side){
+ return (side<0?[256,741,1650,2724]:[975,1803]).some(z=>d>z-22&&d<z+6)
+}
 function wide(s){if(!ghat)return 1;return 1-ease((s-670)/130)+ease((s-2580)/125)}
 function half(s){if(district==='port')return 7.85;if(city)return 8.7;return 4.52+.34*ease((s-1460)/135)+3.97*wide(s)}
 const laybys=!ghat?[]:[[170,400],[1060,1310],[1600,1850],[2710,2950]]
@@ -176,7 +179,7 @@ strip(side,side*1.22,0,-.08,work?0xffb37a:0xd9bb91,land)
 let terrain=work?0xdf9368:hill?0x739864:0x929852
 strip(1.22*side,2.4*side,-.08,val?-8:.02,terrain,land)
 strip(2.4*side,6*side,val?-8:.02,val?-25:hill?3:1,terrain,land)
-if(!val&&!(s>=1850&&s<1996)){
+if(!val&&!(s>=1850&&s<1996)&&!clearVerge(s,side)){
 if(s%6===0){
 let u=side*(w+10+seed*6),height=work?3.5:hill?10:6
 woods[Math.floor(rnd(s+62)*4)].q(pos(s,u-5,-1),pos(s,u+5,-1),pos(s,u+5,height),pos(s,u-5,height),0xc6d9ba)}

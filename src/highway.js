@@ -222,3 +222,35 @@ const repairAt=1650
  for(let i=0;i<19;i++)mesh(g,new T.SphereGeometry(.092,8,5),[gold,pink,led][i%3]).position.set((i-9)*.259,4.265,-2.2)
  consolidate(g)
 }
+
+{
+ const g=roadGag(2724,-leftWidth(2724)-1.83,'VVIP parking','The only VIP nobody honks at.')
+ g.rotation.y+=.55
+ box(g,graphite,0,.28,0,3.62,.547,2.55)
+ lettering(g,'VVIP PARKING',.306,1.307,3.529,.516,'#8e191a','#ffe292')
+ const spot=mat(0x3b2b23),hide=mat(0xfff0ce),nose=mat(0xe59879)
+ function oval(m,x,y,z,w,h,d){
+   const a=mesh(g,new T.SphereGeometry(1,16,10),m)
+   a.position.set(x,y,z);a.scale.set(w,h,d);return a
+ }
+ oval(hide,0,1.826,0,1.275,.693,.595)
+ oval(spot,-.58,1.973,.385,.44,.454,.223)
+ oval(spot,.532,2.199,.16,.382,.307,.369)
+ for(const k of [-1,1])for(const z of [-.314,.314]){
+   oval(hide,k*.78,1.182,z,.174,.66,.153)
+   oval(spot,k*.78,.684,z,.167,.162,.178)
+ }
+ oval(hide,.937,2.116,.23,.451,.623,.434)
+ oval(hide,1.107,2.412,.52,.468,.539,.414)
+ oval(nose,1.111,2.205,.86,.391,.215,.205)
+ for(const k of [-1,1]){
+   oval(spot,1.111+.138*k,2.226,1.05,.048,.038,.022)
+   oval(black,1.108+.232*k,2.525,.88,.062,.07,.038)
+   oval(spot,1.106+.493*k,2.636,.487,.23,.108,.129).rotation.z=.38*k
+   piping(g,ivory,.065,[[1.107+.26*k,2.743,.51],[1.106+.399*k,2.967,.506],[1.106+.383*k,3.133,.51]],8)
+ }
+ piping(g,spot,.036,[[-1.156,1.977,0],[-1.52,1.634,.17],[-1.43,1.021,.351]])
+ oval(spot,-1.426,.982,.35,.099,.219,.132)
+ for(let i=0;i<13;i++)oval(i%2?taxi:enamel,.688+i*.059,1.861+.43*(i/6-1)**2,.711,.096,.087,.085)
+ consolidate(g)
+}
