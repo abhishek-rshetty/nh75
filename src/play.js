@@ -12,8 +12,13 @@ $('kit').onclick=()=>{
  settings();dirty=true
 }
 $('weather').onclick=()=>{
- rain=!rain
- try{localStorage.nh75Rain=rain?'1':'0'}catch{}
+ if(ghat){
+   skyMode=(skyMode+1)%conditions.length;rain=skyMode===1
+   try{localStorage.nh75Sky=skyMode}catch{}
+ }else{
+   rain=!rain
+   try{localStorage.nh75Rain=rain?'1':'0'}catch{}
+ }
  probeReady=false;settings();dirty=true
 }
 try{
@@ -31,7 +36,7 @@ $('garageBtn').hidden=mode!=='home'
 $('kit').hidden=tourWon.size<1
  $('kit').textContent=wingOn?'AERO WING':'STOCK'
  aero.visible=wingOn&&tourWon.size>0
-$('weather').textContent=rain?'MONSOON':city?'NIGHT':'SUNSET'
+$('weather').textContent=ghat?conditions[skyMode]:rain?'MONSOON':city?'NIGHT':'SUNSET'
 $('quality').textContent=['PERFORMANCE','BALANCED','QUALITY'][detail]
 $('routes').hidden=$('events').hidden=mode!=='home'
 $('lengths').hidden=mode!=='home'||!adjustable(eventId)

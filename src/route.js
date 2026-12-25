@@ -116,6 +116,15 @@ let asphalt=loadTex(7),roadNormal=loadTex(8,false),soil=loadTex(9),cliff=loadTex
 const mirror=new T.WebGLRenderTarget(544,272,{minFilter:T.LinearFilter,magFilter:T.LinearFilter}),mirrorCam=new T.PerspectiveCamera,mirrorMatrix=new T.Matrix4
 let rain=false
 try{rain=localStorage.nh75Rain==='1'}catch{}
+const conditions=['DAYLIGHT','MONSOON','MORNING FOG','SUNSET']
+let skyMode=rain?1:0
+if(ghat){
+ try{
+   const saved=Number(localStorage.nh75Sky)
+   if(Number.isInteger(saved)&&conditions[saved])skyMode=saved
+ }catch{}
+ rain=skyMode===1
+}
 const wetUniforms={uRain:{value:0},uMatrix:{value:mirrorMatrix},uMirror:{value:mirror.texture},uWet:{value:wetMap},uQuality:{value:1}}
 const roadMat=std(0x9fa5af,{map:asphalt,normalMap:roadNormal,normalScale:new T.Vector2(.34,.34),vertexColors:true,roughness:.84,envMapIntensity:.26})
 roadMat.onBeforeCompile=shader=>{
@@ -241,6 +250,21 @@ if(side<0&&(bayWidth(s)||bayWidth(z))){
 }
 if(isCrossing(s)){
  // An open concrete parapet, deck joints and a low river below the span.
+ for(const [a,b] of bridgeSpans)if(s===a||z===b){
+   const D=s===a?s:z,F=s===a?s+7:z-7,R=half(D)
+   // Close the face of each riverbank, including the exposed fill beneath
+   // the trees, so the bridge has a visible abutment from either direction.
+   for(let j=0;j<30;j++){
+     const u=side*R*j*.48,U=side*R*(j+1)*.48
+     const bankTop=n=>n<3?0:.21+1.2*rnd(D+n)
+     cut.q(pos(D,u,bankTop(j)),pos(D,U,bankTop(j+1)),pos(F,U,-5.8),pos(F,u,-5.8),j<3?0x69635c:0x76835b,j/3,(j+1)/3)
+     if(j>=4){
+       const h=2.8+6*rnd(j+D),k=(j+D)%4,dx=3.5+.33*h
+       woods[k].q(pos(D,u-dx,-1),pos(D,u+dx,-1),pos(D,u+dx,h),pos(D,u-dx,h),0xacc594)
+       woods[k].q(pos(F,u-4,-5.8),pos(F,u+4,-5.8),pos(F,u+4,.23*h),pos(F,u-4,.23*h),0x94ac77)
+     }
+   }
+ }
  const beam=(d,h,dx=0)=>pos(d,side*(half(d)+dx),h)
  const shade=s%4===0?0x333438:0xe0d9c6
  strip(1*side,1.049*side,0,.061,0xb1a896)
@@ -252,7 +276,7 @@ if(isCrossing(s)){
  ground.q(beam(s,.08),beam(s+.177,.08),beam(s+.177,1.307),beam(s,1.307),shade)
  ground.q(beam(s,0),beam(s,1.307),beam(s,1.307,.179),beam(s,0,.179),0x948b79)
  if(s%18===0)ground.q(pos(s,0,.022),pos(s+.079,0,.022),pos(s+.079,w*side,.022),pos(s,w*side,.022),0x827869)
- ground.q(pos(s,0,-5),pos(z,0,-5),pos(z,side*126,-5),pos(s,side*126,-5),0x547e79)
+ ground.q(pos(s,0,-5),pos(z,0,-5),pos(z,side*126,-5),pos(s,side*126,-5),0x4c7271)
  continue
 }
 if(!work&&!(side<0&&s>=1850&&s<2620)){
@@ -270,7 +294,7 @@ let terrain=dry?0xd9a46a:work?0xdf9368:hill?0x739864:0x929852
 strip(1.22*side,2.4*side,-.08,val?-8:.02,terrain,land)
 strip(2.4*side,6*side,val?-8:.02,val?-25:hill?3:1,dry?(sin(s*.02)>.1?0xba985a:0x909650):terrain,land)
 if(dry){
- strip(6*side,13*side,1,3+sin(s/63)*1.8,0xb4a263,land)
+ land.q(pos(s,w*6*side,1),pos(s,w*13*side,3+sin(s/63)*1.8),pos(z,r*13*side,3+sin(z/63)*1.8),pos(z,r*6*side,1),0xb4a263,s/10,z/10)
  // Rough field boundaries, stone posts and two strands of wire.
  const x=side*(w+5.2),X=side*(r+5.2)
  if(s%6===0)ground.q(pos(s,x-.061,-.04),pos(s,x+.061,-.04),pos(s,x+.044,1.22),pos(s,x-.044,1.22),0xae9e84)
@@ -288,10 +312,10 @@ let size=(dry?4.8:6)+seed*8,i=hill||dry&&rnd(3*s+side)>.29?Math.floor(rnd(s+61)*
 woods[i].q(pos(s,o-size*.38,-.3),pos(s,o+size*.38,-.3),pos(s,o+size*.38,size),pos(s,o-size*.38,size),seed>.6?0xe3cca7:0xc6b995)
 }
 if(!dry&&!work&&(s<1980||s>=2520)&&s%4===0&&![108,418,651,1572,1884,2690,2890].some(t=>side===-1&&Math.abs(t-s)<10)){let u=side*(w+2+seed*1.7),size=2+seed*2;woods[(s/4&3)].q(pos(s,u-2,-.8),pos(s,u+2,-.8),pos(s,u+2,size),pos(s,u-2,size),0xd1dba6)}
-if(hill&&side>0){
+if(hill&&side>0&&!isCrossing(s-16)&&!isCrossing(z+16)){
 let x=w+3.6,X=r+3.6,y=5+2*sin(s*.07)+seed,Y=5+2*sin(z*.07)+rnd(z+405)
 cut.q(pos(s,x,-.1),pos(z,X,-.1),pos(z,X+3,Y),pos(s,x+3,y),s>3200?0xc58f69:0xcfb49d,s/5,z/5)
-cut.q(pos(s,x+3,y),pos(z,X+3,Y),pos(z,X+13,Y+4),pos(s,x+13,y+4),0x81ab62,s/6,z/6)}
+cut.q(pos(s,x+3,y),pos(z,X+3,Y),pos(z,X+13,-.7),pos(s,x+13,-.7),0x81ab62,s/6,z/6)}
 }
 if(work||hill){
 let q=side*1.065

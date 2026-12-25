@@ -137,12 +137,55 @@ const showers=new T.LineSegments(rainGeometry,new T.LineBasicMaterial({
 }))
 showers.frustumCulled=false;showers.layers.set(1);scene.add(showers)
 const seeds=Array.from({length:820},(_,i)=>[rnd(i+51),rnd(i+21),rnd(i+147)])
+// A high, hazy blue sky with overlapping cloud layers. Generate once and
+// keep the low-resolution lighting probe out of the visible background.
+const clearSky=ghat?texture(2048,1024,(c,w,h)=>{
+ const sky=c.createLinearGradient(0,0,0,h)
+ for(const [a,col] of [[0,'#255691'],[.32,'#5599d6'],[.437,'#a7cfe9'],[.502,'#e8e8db'],[.61,'#c1cbbb'],[1,'#827e74']])sky.addColorStop(a,col)
+ c.fillStyle=sky;c.fillRect(0,0,w,h)
+ const field=document.createElement('canvas');field.width=w;field.height=512
+ const f=field.getContext('2d')
+ for(let j=0;j<7;j++){
+   const small=document.createElement('canvas'),n=16<<j
+   small.width=n;small.height=n/2
+   const g=small.getContext('2d'),p=g.createImageData(n,n/2)
+   for(let i=0;i<p.data.length;i+=4){
+     const k=rnd(i+871*j)*255
+     p.data[i]=p.data[i+1]=p.data[i+2]=k;p.data[i+3]=255
+   }
+   g.putImageData(p,0,0)
+   f.globalAlpha=j?.48*Math.pow(.77,j):1
+   f.drawImage(small,0,0,w,512)
+ }
+ const px=f.getImageData(0,0,w,512)
+ for(let i=0;i<px.data.length;i+=4){
+   const y=i/(4*w),a=ease((px.data[i]-133)/48)*ease((512-y)/72)*ease(y/260)
+   px.data[i]=251;px.data[i+1]=249;px.data[i+2]=244;px.data[i+3]=204*a
+ }
+ f.putImageData(px,0,0);c.drawImage(field,0,0)
+}):null
+if(clearSky)clearSky.mapping=T.EquirectangularReflectionMapping
+const mistSky=new T.Color(0xb3c1ca)
 function weather(d,l,home){
  wetUniforms.uRain.value=rain?1:0
  sun.intensity=rain?.88:2.9;sun.color.setHex(rain?0xe3efff:0xffd1a3)
  skylight.color.setHex(rain?0xc9daf4:0xffecd8)
  scene.fog.color.setHex(rain?0x8796a2:0xe3cbb8)
  scene.backgroundIntensity=rain?.41:1
+ if(ghat){
+   const fog=skyMode===2,day=skyMode===0
+   scene.background=fog?mistSky:day?clearSky:skyTex
+   mountains.visible=!fog
+   for(const ridge of mountains.children)ridge.material.color.setHex(day?0xa5d6ff:0xffffff)
+   if(day||fog){
+     skylight.color.setHex(fog?0xc7d5dd:0xe0efff)
+     skylight.groundColor.setHex(0x998675)
+     sun.color.setHex(0xfff3de);sun.intensity=fog?.67:2.64
+     scene.fog.color.setHex(fog?0xb3c1ca:0xc8d9e7)
+     scene.fog.density=fog?.022+.009*(.5+.5*sin(d/122)):.0045+.003*ease((d-1440)/460)*(1-ease((d-2630)/400))
+     scene.backgroundIntensity=1.09
+   }else skylight.groundColor.setHex(0x7c8aa3)
+ }
  showers.visible=rain&&!(ghat&&d>1856&&d<1992)
  if(!rain)return
  scene.fog.density+=.009
@@ -200,7 +243,7 @@ weather(d,l,home)
 districtLighting(d,l,home)
 let wet=rain?.89:city?.46:max(surfaceWet(d-1.45,l-.94),surfaceWet(d-1.45,l+.94))
 player.tails.opacity=wet*(keys.brake?.79:.29);player.halo.opacity=keys.brake?1:.72
-sun.target.position.copy(pos(d+9));sun.position.copy(sun.target.position).add(new V(-31,22,-47))
+sun.target.position.copy(pos(d+9));sun.position.copy(sun.target.position).add(ghat&&skyMode===0?new V(-24,49,-21):new V(-31,22,-47))
 sun.target.updateMatrixWorld()
 if(prevQuality!==quality){
 renderer.shadowMap.enabled=quality;sun.castShadow=quality
