@@ -44,12 +44,32 @@ function refreshHighway(dt){
      traffic.push(roadUser(list[Math.floor(rnd(n+609)*list.length)],far+77+61*rnd(n+11),dir,n))
    }
    // Faster cars may catch a slower player from behind.
-   if(dir===1&&near<=s-118&&s>135&&v<22&&traffic.length<20&&elapsed>=(roadFlow.rearAt||0)){
+   if(dir===1&&near<=s-118&&s>45&&v<22&&traffic.length<20&&elapsed>=(roadFlow.rearAt||0)){
      roadFlow.rearAt=elapsed+9
      const n=roadFlow.serial++
      traffic.push(roadUser(n%2?6:3,s-114,1,n))
    }
  }
+}
+
+// Sample ahead a few times per second, staggered by each driver's position.
+// Trucks lose speed on a climb and use lower gears before a steep descent.
+function cruiseSpeed(o,dt){
+ const spec=types[o.id]
+ o.scan=(o.scan||0)-dt
+ if(o.scan<=0||o.weather!==skyMode){
+   o.scan=.19+.09*rnd(o.serial||0);o.weather=skyMode
+   const loaded=o.id===5||o.id===0,coach=o.id===2
+   const d=o.s+o.dir*max(14,o.v*1.65)
+   const slope=o.dir*grade(o.s),drop=max(0,-o.dir*grade(d))
+   const hill=1-(loaded?.51:coach?.34:.16)*sat(slope*9)
+   const engineBrake=1-(loaded?.27:coach?.215:.085)*sat(drop*10)
+   const bend=max(abs(curv(o.s)),abs(curv(d)))
+   const corner=sqrt((loaded?1.72:coach?2.27:3.36)/max(.0001,bend))
+   const visibility=rain?(isBike(o.id)?.74:.85):skyMode===2?.8:1
+   o.cruise=min(corner,spec.speed*(o.pace||1)*min(hill,engineBrake))*visibility
+ }
+ return o.cruise
 }
 
 // Scan the actual manoeuvre rather than relying on fixed kilometre markers.
@@ -58,7 +78,7 @@ function refreshHighway(dt){
 function passingSpace(o,lane,seconds,crossing,returning=false){
  const end=o.s+o.dir*seconds*max(o.v,types[o.id].speed)
  if(crossing){
-   if(o.dir<0||end>=finish-18)return false
+   if(o.dir<0||end>=finish-18||skyMode===2||rain&&end-o.s>54)return false
    for(let d=o.s;d<=end+16;d+=10){
      if(median(d)>0||wide(d)>.25||isCrossing(d)||abs(curv(d))>.0033||d>1820&&d<2020)return false
    }
@@ -97,7 +117,9 @@ function driverResponse(o,aim,desired,dt){
  const spec=types[o.id],ahead=o.s-s,delta=x-o.x
  const heard=o.heardUntil>elapsed
  const closing=v-o.dir*o.v,span=spec.w*.5+1.15
- const horizon=clamp(ahead/max(1,closing),0,.62)
+ // A following driver's separation and closing speed both have the
+ // opposite sign to those of the car ahead.
+ const horizon=clamp(abs(ahead)/max(1,abs(closing)),0,.62)
  const projected=delta+clamp(vy*horizon,-2.8,2.8)
  const overlap=min(abs(delta),abs(projected))<span+.38
  o.urgent=false
@@ -139,16 +161,35 @@ function driverResponse(o,aim,desired,dt){
  }
  return {aim,desired}
 }
+// Integrate steering on the physics clock. Bound lateral acceleration on
+// entry and leave enough distance to settle into the destination lane.
+function steerDriver(o,aim,dt,priority=false){
+ const delta=aim-o.x
+ const limit=priority?8.6:o.urgent?10:isBike(o.id)?5.5:types[o.id].len>7?3.1:4.6
+ const cap=min(priority?4.6:o.urgent?3.8:2.65,o.v*.41)
+ const target=Math.sign(delta)*min(cap,abs(delta)*3.5,sqrt(1.52*limit*abs(delta)))
+ const rate=o.steerRate||0
+ o.steerRate=rate+clamp(target-rate,-limit*dt,limit*dt)
+ const yaw=-clamp((o.dir||1)*o.steerRate/max(o.v,6),-.24,.24)
+ o.yawAngle=mix(o.yawAngle||0,yaw,1-Math.exp(-dt*10))
+ if(isBike(o.id)){
+   const bankTarget=clamp(-curv(o.s)*o.v*o.v*.068-o.steerRate*.057,-.39,.39)
+   o.lean=mix(o.lean||0,bankTarget,1-Math.exp(-dt*6.5))
+ }
+ return o.steerRate*dt
+}
 function chooseLane(o,desired,dt){
  const spec=types[o.id],dual=wide(o.s)>.87
- let home=laneX(o.s,o.dir,o.fast&&dual)
+ let home=laneX(o.s,o.dir,o.fast)
  if(isBike(o.id))home-=o.dir*(.63+.16*sin(o.s/15+o.serial))
  const inner=dual?laneX(o.s,o.dir,true):-home
  let lead=null,gap=110
  for(const b of traffic){
    if(o===b||b.dir!==o.dir)continue
    const distance=(b.s-o.s)*o.dir
-   if(distance>0&&distance<gap&&abs(o.x-b.x)<(spec.w+types[b.id].w)*.5+.32){
+   const margin=(spec.w+types[b.id].w)*.5+.32
+   const converging=abs(o.x-b.x+((o.steerRate||0)-(b.steerRate||0))*.76)<margin
+   if(distance>0&&distance<gap&&(abs(o.x-b.x)<margin||converging)){
      lead=b;gap=distance
    }
  }
@@ -188,7 +229,7 @@ function chooseLane(o,desired,dt){
  o.blink=o.change?1:abs(o.x-home)>.85?Math.sign((home-o.x)*o.dir):0
  if(lead){
    const space=gap-(spec.len+types[lead.id].len)*.5
-   desired=min(desired,max(0,lead.v+(space-3.4-o.v*.68)*.77))
+   desired=min(desired,max(0,lead.v+(space-3.4-o.v*(rain||skyMode===2?1.05:.68))*.77))
  }
  return {...driverResponse(o,aim,desired,dt),lead}
 }
@@ -229,9 +270,9 @@ function fitRoadLamps(model,id){
  return {stop,turn,beams}
 }
 function animateTraffic(m,o,far){
- if(o.serial===undefined)return
- if(isBike(o.id))m.rotateZ(clamp(-curv(o.s)*o.v*o.v*.068-o.lateral*.057,-.39,.39))
- m.rotateY(-clamp(o.dir*o.lateral/max(o.v,6),-.21,.21))
+ if(o.serial===undefined){if(m.roadLamps)for(const lamp of Object.values(m.roadLamps))lamp.visible=false;return}
+ if(isBike(o.id))m.rotateZ(o.lean||0)
+ m.rotateY(o.yawAngle||0)
  if(far)return
  const lamps=m.roadLamps??=fitRoadLamps(m,o.id)
  lamps.stop.visible=o.braking>0||o.busState==='waiting'

@@ -223,7 +223,10 @@ cam.updateProjectionMatrix()
 let counts=pool.map(()=>0)
 let active=home?[{s:d+34,id:2,dir:-1,x:2}]:traffic.filter(o=>o.s>d-(rear?88:2)-types[o.id].len*.5&&o.s<d+(rear?3:quality?305:196))
 for(let o of active){
- const far=abs(o.s-d)>(quality?83:53)+(types[o.id].len>8?29:0)
+ const lodDistance=(quality?83:53)+(types[o.id].len>8?29:0)
+ // Keep a stable mesh while following at the detail boundary.
+ const far=abs(o.s-d)>lodDistance+(ghat&&o.far===false?12:0)
+ if(ghat)o.far=far
  const slot=o.id+(far?types.length:0),n=counts[slot]++,b=pool[slot]
  if(!b[n])b.push(far?distantModel(o.id):trafficModel(o.id))
  const m=b[n];m.visible=true;align(m,o.s,o.x,o.dir<0)
@@ -242,7 +245,7 @@ if(mode==='race')hud()
 let lastTime=0,slow=0
 function frame(now){
 let dt=min(.1,(now-lastTime)*.001)
-if(mode==='race'&&now-lastTime<(detail===2?30:15)){requestAnimationFrame(frame);return}
+if(mode==='race'&&now-lastTime<(ghat?14:detail===2?30:15)){requestAnimationFrame(frame);return}
 if(mode==='race'&&dt>.046&&++slow===55){
 let ratio=renderer.getPixelRatio();if(innerWidth*ratio>1050)renderer.setPixelRatio(1040/innerWidth)}
 lastTime=now

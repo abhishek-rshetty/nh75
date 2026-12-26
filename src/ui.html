@@ -136,6 +136,8 @@ button{border:0;border-radius:0;background:#18191bd9;min-height:8vh;font-size:2.
 #angles button{white-space:nowrap}
 #fleet{bottom:3.6vh;width:90%;display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
 #fleet button{min-height:8.1vh;background:#151d26c9;white-space:nowrap}
+#fleet:has(button:nth-child(9)){grid-template-columns:repeat(9,minmax(0,1fr))}
+#fleet:has(button:nth-child(9)) button{padding:0;font-size:min(1.65vh,1.38vw);letter-spacing:.04vh}
 #fleet button[aria-pressed=true]{background:#ffeeda;color:#151619;border-bottom:.55vh solid #ff612a}
 #angles #rotateLeft,#angles #rotateRight,#angles #zoomIn,#angles #zoomOut{font-size:3vh;min-width:6vh}
 @media(max-aspect-ratio:3/2){#fleet button{padding:0;font-size:1.7vh}}

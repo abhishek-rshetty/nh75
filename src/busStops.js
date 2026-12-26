@@ -56,7 +56,10 @@ function showShelters(station){
    if(!g.visible)continue
    const wave=traffic.some(o=>o.id===2&&o.dir>0&&o.s<d-4&&o.s>d-65)||
      roadFlow.hornUntil+.89>elapsed&&abs(d-s)<41
-   arm.rotation.z=wave?-.33+.31*sin(elapsed*8):-2.28
+   const phase=clamp(elapsed-(arm.userData.time??elapsed),0,.08)
+   arm.userData.time=elapsed
+   const raise=arm.userData.raise=mix(arm.userData.raise||0,wave?1:0,1-Math.exp(-phase*7))
+   arm.rotation.z=mix(-2.28,-.33+.31*sin(elapsed*8),raise)
  }
 }
 

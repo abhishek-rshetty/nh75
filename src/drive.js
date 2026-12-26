@@ -178,8 +178,8 @@ function moveTraffic(dt){
 if(ghat)refreshHighway(dt)
 for(let o of traffic){
 if(o.s<s-(ghat?128:90)||o.s>finish+450&&o.dir>0)continue
-let spec=types[o.id],lane=laneX(o.s,o.dir,o.fast),desired=spec.speed*(1-(o.id===0?.31:.16)*sat(grade(o.s)*o.dir*9))*(ghat&&o.s>A-45&&o.s<B+45?.67:1)
-if(ghat)desired*=o.pace||1
+let spec=types[o.id],lane=laneX(o.s,o.dir,o.fast)
+let desired=ghat?cruiseSpeed(o,dt):spec.speed*(1-(o.id===0?.31:.16)*sat(grade(o.s)*o.dir*9))
 if(finish>3000&&o.s>s+530){
  o.s+=o.v*o.dir*dt;o.x=lane
  continue
@@ -201,8 +201,18 @@ let user=(s-o.s)*o.dir
 if(o.dir===1&&user>0&&user<42&&abs(x-o.x)<2.35&&!o.change)desired=min(desired,max(0,v+(user-13)*.7))
 if(!o.change&&lead)desired=min(desired,max(0,lead.v+(gap-(spec.len+types[lead.id].len)*.5-5-o.v*.45)*.72))
 }
-const previousX=o.x,previousV=o.v
-o.v+=clamp(desired-o.v,-(o.urgent?10:7)*dt,2.8*dt);o.s+=o.v*o.dir*dt;o.x+=clamp(lane-o.x,-3*dt,3*dt)
+const previousX=o.x,previousV=o.v,previousS=o.s
+const pull=ghat?(o.id===5?1.03:o.id===2||o.id===0?1.52:2.8):2.8
+if(ghat){
+ const demand=clamp((desired-o.v)*3.8,-(o.urgent?10:7),pull)
+ const jerk=(o.urgent?48:o.busState==='approach'?22:12)*dt
+ const acceleration=o.acceleration||0
+ o.acceleration=acceleration+clamp(demand-acceleration,-jerk,jerk)
+ o.v=max(0,o.v+o.acceleration*dt)
+ if(desired===0&&o.v<.05)o.v=0
+}else o.v+=clamp(desired-o.v,-7*dt,pull*dt)
+o.s+=o.v*o.dir*dt
+o.x+=ghat?steerDriver(o,lane,dt):clamp(lane-o.x,-3*dt,3*dt)
 if(o.kick){
  o.x=clamp(o.x+o.kick*dt,-leftWidth(o.s)+spec.w*.5,half(o.s)-spec.w*.5)
  o.kick*=Math.exp(-dt*2.8)
@@ -214,7 +224,10 @@ o.lateral=clamp((o.x-previousX)/dt,-6,6)
 if(lead&&abs(lead.x-o.x)<(spec.w+types[lead.id].w)*.5+.15){
  const spacing=(spec.len+types[lead.id].len)*.5+.65
  if((lead.s-o.s)*o.dir<spacing){
-   o.s=lead.s-o.dir*spacing
+   // Hold a newly blocked car at its current station instead of
+   // teleporting it backwards when two streams converge.
+   const free=(lead.s-previousS)*o.dir-spacing
+   o.s=ghat?previousS+o.dir*max(0,free):lead.s-o.dir*spacing
    o.v=min(o.v,lead.v)
  }
 }

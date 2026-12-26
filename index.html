@@ -136,6 +136,8 @@ button{border:0;border-radius:0;background:#18191bd9;min-height:8vh;font-size:2.
 #angles button{white-space:nowrap}
 #fleet{bottom:3.6vh;width:90%;display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
 #fleet button{min-height:8.1vh;background:#151d26c9;white-space:nowrap}
+#fleet:has(button:nth-child(9)){grid-template-columns:repeat(9,minmax(0,1fr))}
+#fleet:has(button:nth-child(9)) button{padding:0;font-size:min(1.65vh,1.38vw);letter-spacing:.04vh}
 #fleet button[aria-pressed=true]{background:#ffeeda;color:#151619;border-bottom:.55vh solid #ff612a}
 #angles #rotateLeft,#angles #rotateRight,#angles #zoomIn,#angles #zoomOut{font-size:3vh;min-width:6vh}
 @media(max-aspect-ratio:3/2){#fleet button{padding:0;font-size:1.7vh}}
@@ -2630,8 +2632,11 @@ function motorcycle(id){
  jacket.rotation.x=-.229
  bevel(g,denim,0,1.216,.18,.352,.431,.175,.078).rotation.x=-.208
  box(g,ivory,0,1.242,.271,.327,.033,.025)
+ bevel(g,graphite,0,1.116,.287,.292,.136,.058,.026)
+ box(g,alloy,0,1.166,.321,.251,.008,.006)
  ovalPart(g,classic?black:helmet,0,1.61,-.104,.164,.184,.189)
- ovalPart(g,glass,0,1.625,-.184,.163,.096,.148)
+ ovalPart(g,glass,0,1.625,-.184,.17,.096,.148)
+ for(const k of [-1,1])discX(g,graphite,k*.163,1.602,-.127,.037,.012,12)
  ovalPart(g,seal,0,1.485,-.078,.132,.074,.113)
  for(const k of [-1,1]){
    const knee=new V(k*.213,.639,-.178),boot=new V(.225*k,.34,.13)
@@ -2659,13 +2664,15 @@ function simpleBike(p,id){
 const khaki=mat(0xb88a51),skinTone=mat(0x914f31)
 function passengerAuto(){
  const g=new T.Group()
- for(const k of [-1,1])commuterWheel(g,k*.532,.906,.216,.055)
+ for(const k of [-1,1])commuterWheel(g,k*.608,.906,.216,.055)
  commuterWheel(g,0,-1.094,.216,.055)
  bevel(g,mint,0,.34,.159,1.25,.21,2.263,.081)
  bevel(g,mint,0,.609,.908,1.28,.58,.795,.094)
  bevel(g,seal,0,.708,.637,1.11,.137,.434,.066)
  bevel(g,seal,0,.882,.913,1.074,.365,.129,.058)
+ bevel(g,mint,0,.498,-.344,.574,.22,.326,.043)
  bevel(g,seal,0,.638,-.37,.64,.128,.391,.06)
+ bevel(g,seal,0,.807,-.216,.56,.323,.096,.047)
  bevel(g,mint,0,.678,-.921,1.088,.491,.462,.115)
  bevel(g,taxi,0,.459,-1.055,.211,.149,.517,.071)
  bevel(g,taxi,0,1.585,.128,1.302,.219,2.32,.104)
@@ -2685,7 +2692,16 @@ function passengerAuto(){
    box(g,amber,k*.499,.752,1.316,.119,.071,.038)
    ovalPart(g,led,k*.384,.693,-1.152,.102,.078,.033)
    box(g,amber,k*.422,.816,-1.143,.081,.043,.039)
-   limb(g,khaki,new V(k*.147,1.126,-.4),new V(k*.236,.965,-.669),.067,.044)
+   const hand=new V(k*.236,.965,-.669),elbow=new V(k*.231,.985,-.489)
+   limb(g,khaki,new V(k*.147,1.126,-.4),elbow,.067,.054)
+   limb(g,skinTone,elbow,hand,.046,.035)
+   ovalPart(g,skinTone,hand.x,hand.y,hand.z,.053,.05,.061)
+   const knee=new V(k*.168,.701,-.645)
+   limb(g,denim,new V(k*.108,.765,-.389),knee,.092,.078)
+   limb(g,denim,knee,new V(k*.187,.484,-.593),.071,.053)
+   ovalPart(g,black,k*.187,.478,-.634,.066,.044,.112)
+   box(g,graphite,k*.594,.24,1.161,.137,.292,.035)
+   box(g,graphite,k*.604,.396,.04,.068,.052,.868)
  }
  ovalPart(g,khaki,0,.949,-.398,.233,.304,.139)
  ovalPart(g,skinTone,0,1.307,-.423,.111,.14,.122)
@@ -2765,7 +2781,10 @@ function showShelters(station){
    if(!g.visible)continue
    const wave=traffic.some(o=>o.id===2&&o.dir>0&&o.s<d-4&&o.s>d-65)||
      roadFlow.hornUntil+.89>elapsed&&abs(d-s)<41
-   arm.rotation.z=wave?-.33+.31*sin(elapsed*8):-2.28
+   const phase=clamp(elapsed-(arm.userData.time??elapsed),0,.08)
+   arm.userData.time=elapsed
+   const raise=arm.userData.raise=mix(arm.userData.raise||0,wave?1:0,1-Math.exp(-phase*7))
+   arm.rotation.z=mix(-2.28,-.33+.31*sin(elapsed*8),raise)
  }
 }
 
@@ -3018,12 +3037,32 @@ function refreshHighway(dt){
      traffic.push(roadUser(list[Math.floor(rnd(n+609)*list.length)],far+77+61*rnd(n+11),dir,n))
    }
    // Faster cars may catch a slower player from behind.
-   if(dir===1&&near<=s-118&&s>135&&v<22&&traffic.length<20&&elapsed>=(roadFlow.rearAt||0)){
+   if(dir===1&&near<=s-118&&s>45&&v<22&&traffic.length<20&&elapsed>=(roadFlow.rearAt||0)){
      roadFlow.rearAt=elapsed+9
      const n=roadFlow.serial++
      traffic.push(roadUser(n%2?6:3,s-114,1,n))
    }
  }
+}
+
+// Sample ahead a few times per second, staggered by each driver's position.
+// Trucks lose speed on a climb and use lower gears before a steep descent.
+function cruiseSpeed(o,dt){
+ const spec=types[o.id]
+ o.scan=(o.scan||0)-dt
+ if(o.scan<=0||o.weather!==skyMode){
+   o.scan=.19+.09*rnd(o.serial||0);o.weather=skyMode
+   const loaded=o.id===5||o.id===0,coach=o.id===2
+   const d=o.s+o.dir*max(14,o.v*1.65)
+   const slope=o.dir*grade(o.s),drop=max(0,-o.dir*grade(d))
+   const hill=1-(loaded?.51:coach?.34:.16)*sat(slope*9)
+   const engineBrake=1-(loaded?.27:coach?.215:.085)*sat(drop*10)
+   const bend=max(abs(curv(o.s)),abs(curv(d)))
+   const corner=sqrt((loaded?1.72:coach?2.27:3.36)/max(.0001,bend))
+   const visibility=rain?(isBike(o.id)?.74:.85):skyMode===2?.8:1
+   o.cruise=min(corner,spec.speed*(o.pace||1)*min(hill,engineBrake))*visibility
+ }
+ return o.cruise
 }
 
 // Scan the actual manoeuvre rather than relying on fixed kilometre markers.
@@ -3032,7 +3071,7 @@ function refreshHighway(dt){
 function passingSpace(o,lane,seconds,crossing,returning=false){
  const end=o.s+o.dir*seconds*max(o.v,types[o.id].speed)
  if(crossing){
-   if(o.dir<0||end>=finish-18)return false
+   if(o.dir<0||end>=finish-18||skyMode===2||rain&&end-o.s>54)return false
    for(let d=o.s;d<=end+16;d+=10){
      if(median(d)>0||wide(d)>.25||isCrossing(d)||abs(curv(d))>.0033||d>1820&&d<2020)return false
    }
@@ -3071,7 +3110,9 @@ function driverResponse(o,aim,desired,dt){
  const spec=types[o.id],ahead=o.s-s,delta=x-o.x
  const heard=o.heardUntil>elapsed
  const closing=v-o.dir*o.v,span=spec.w*.5+1.15
- const horizon=clamp(ahead/max(1,closing),0,.62)
+ // A following driver's separation and closing speed both have the
+ // opposite sign to those of the car ahead.
+ const horizon=clamp(abs(ahead)/max(1,abs(closing)),0,.62)
  const projected=delta+clamp(vy*horizon,-2.8,2.8)
  const overlap=min(abs(delta),abs(projected))<span+.38
  o.urgent=false
@@ -3113,16 +3154,35 @@ function driverResponse(o,aim,desired,dt){
  }
  return {aim,desired}
 }
+// Integrate steering on the physics clock. Bound lateral acceleration on
+// entry and leave enough distance to settle into the destination lane.
+function steerDriver(o,aim,dt,priority=false){
+ const delta=aim-o.x
+ const limit=priority?8.6:o.urgent?10:isBike(o.id)?5.5:types[o.id].len>7?3.1:4.6
+ const cap=min(priority?4.6:o.urgent?3.8:2.65,o.v*.41)
+ const target=Math.sign(delta)*min(cap,abs(delta)*3.5,sqrt(1.52*limit*abs(delta)))
+ const rate=o.steerRate||0
+ o.steerRate=rate+clamp(target-rate,-limit*dt,limit*dt)
+ const yaw=-clamp((o.dir||1)*o.steerRate/max(o.v,6),-.24,.24)
+ o.yawAngle=mix(o.yawAngle||0,yaw,1-Math.exp(-dt*10))
+ if(isBike(o.id)){
+   const bankTarget=clamp(-curv(o.s)*o.v*o.v*.068-o.steerRate*.057,-.39,.39)
+   o.lean=mix(o.lean||0,bankTarget,1-Math.exp(-dt*6.5))
+ }
+ return o.steerRate*dt
+}
 function chooseLane(o,desired,dt){
  const spec=types[o.id],dual=wide(o.s)>.87
- let home=laneX(o.s,o.dir,o.fast&&dual)
+ let home=laneX(o.s,o.dir,o.fast)
  if(isBike(o.id))home-=o.dir*(.63+.16*sin(o.s/15+o.serial))
  const inner=dual?laneX(o.s,o.dir,true):-home
  let lead=null,gap=110
  for(const b of traffic){
    if(o===b||b.dir!==o.dir)continue
    const distance=(b.s-o.s)*o.dir
-   if(distance>0&&distance<gap&&abs(o.x-b.x)<(spec.w+types[b.id].w)*.5+.32){
+   const margin=(spec.w+types[b.id].w)*.5+.32
+   const converging=abs(o.x-b.x+((o.steerRate||0)-(b.steerRate||0))*.76)<margin
+   if(distance>0&&distance<gap&&(abs(o.x-b.x)<margin||converging)){
      lead=b;gap=distance
    }
  }
@@ -3162,7 +3222,7 @@ function chooseLane(o,desired,dt){
  o.blink=o.change?1:abs(o.x-home)>.85?Math.sign((home-o.x)*o.dir):0
  if(lead){
    const space=gap-(spec.len+types[lead.id].len)*.5
-   desired=min(desired,max(0,lead.v+(space-3.4-o.v*.68)*.77))
+   desired=min(desired,max(0,lead.v+(space-3.4-o.v*(rain||skyMode===2?1.05:.68))*.77))
  }
  return {...driverResponse(o,aim,desired,dt),lead}
 }
@@ -3203,9 +3263,9 @@ function fitRoadLamps(model,id){
  return {stop,turn,beams}
 }
 function animateTraffic(m,o,far){
- if(o.serial===undefined)return
- if(isBike(o.id))m.rotateZ(clamp(-curv(o.s)*o.v*o.v*.068-o.lateral*.057,-.39,.39))
- m.rotateY(-clamp(o.dir*o.lateral/max(o.v,6),-.21,.21))
+ if(o.serial===undefined){if(m.roadLamps)for(const lamp of Object.values(m.roadLamps))lamp.visible=false;return}
+ if(isBike(o.id))m.rotateZ(o.lean||0)
+ m.rotateY(o.yawAngle||0)
  if(far)return
  const lamps=m.roadLamps??=fitRoadLamps(m,o.id)
  lamps.stop.visible=o.braking>0||o.busState==='waiting'
@@ -3394,8 +3454,8 @@ function moveTraffic(dt){
 if(ghat)refreshHighway(dt)
 for(let o of traffic){
 if(o.s<s-(ghat?128:90)||o.s>finish+450&&o.dir>0)continue
-let spec=types[o.id],lane=laneX(o.s,o.dir,o.fast),desired=spec.speed*(1-(o.id===0?.31:.16)*sat(grade(o.s)*o.dir*9))*(ghat&&o.s>A-45&&o.s<B+45?.67:1)
-if(ghat)desired*=o.pace||1
+let spec=types[o.id],lane=laneX(o.s,o.dir,o.fast)
+let desired=ghat?cruiseSpeed(o,dt):spec.speed*(1-(o.id===0?.31:.16)*sat(grade(o.s)*o.dir*9))
 if(finish>3000&&o.s>s+530){
  o.s+=o.v*o.dir*dt;o.x=lane
  continue
@@ -3417,8 +3477,18 @@ let user=(s-o.s)*o.dir
 if(o.dir===1&&user>0&&user<42&&abs(x-o.x)<2.35&&!o.change)desired=min(desired,max(0,v+(user-13)*.7))
 if(!o.change&&lead)desired=min(desired,max(0,lead.v+(gap-(spec.len+types[lead.id].len)*.5-5-o.v*.45)*.72))
 }
-const previousX=o.x,previousV=o.v
-o.v+=clamp(desired-o.v,-(o.urgent?10:7)*dt,2.8*dt);o.s+=o.v*o.dir*dt;o.x+=clamp(lane-o.x,-3*dt,3*dt)
+const previousX=o.x,previousV=o.v,previousS=o.s
+const pull=ghat?(o.id===5?1.03:o.id===2||o.id===0?1.52:2.8):2.8
+if(ghat){
+ const demand=clamp((desired-o.v)*3.8,-(o.urgent?10:7),pull)
+ const jerk=(o.urgent?48:o.busState==='approach'?22:12)*dt
+ const acceleration=o.acceleration||0
+ o.acceleration=acceleration+clamp(demand-acceleration,-jerk,jerk)
+ o.v=max(0,o.v+o.acceleration*dt)
+ if(desired===0&&o.v<.05)o.v=0
+}else o.v+=clamp(desired-o.v,-7*dt,pull*dt)
+o.s+=o.v*o.dir*dt
+o.x+=ghat?steerDriver(o,lane,dt):clamp(lane-o.x,-3*dt,3*dt)
 if(o.kick){
  o.x=clamp(o.x+o.kick*dt,-leftWidth(o.s)+spec.w*.5,half(o.s)-spec.w*.5)
  o.kick*=Math.exp(-dt*2.8)
@@ -3430,7 +3500,10 @@ o.lateral=clamp((o.x-previousX)/dt,-6,6)
 if(lead&&abs(lead.x-o.x)<(spec.w+types[lead.id].w)*.5+.15){
  const spacing=(spec.len+types[lead.id].len)*.5+.65
  if((lead.s-o.s)*o.dir<spacing){
-   o.s=lead.s-o.dir*spacing
+   // Hold a newly blocked car at its current station instead of
+   // teleporting it backwards when two streams converge.
+   const free=(lead.s-previousS)*o.dir-spacing
+   o.s=ghat?previousS+o.dir*max(0,free):lead.s-o.dir*spacing
    o.v=min(o.v,lead.v)
  }
 }
@@ -3665,7 +3738,7 @@ function pursue(dt){
  c.v+=clamp(target-c.v,-17*dt,6.4*dt)
  c.s=min(s-2.5,c.s+c.v*dt)
  const offset=x<0?2.45:-2.45
- c.x=clamp(c.x+clamp(x+offset-c.x,-dt*5,dt*5),-leftWidth(c.s)+1,median(c.s)>0?-median(c.s)-1:half(c.s)-1)
+ c.x=clamp(c.x+(ghat?steerDriver(c,x+offset,dt,true):clamp(x+offset-c.x,-dt*5,dt*5)),-leftWidth(c.s)+1,median(c.s)>0?-median(c.s)-1:half(c.s)-1)
  if(gap<8&&abs(c.x-x)<2.1)c.s=min(c.s,s-5)
  c.bust=clamp(c.bust+dt*(gap<11&&v<7&&c.age>3?1:-1.65),0,3)
  c.cool=gap>=55?c.cool+dt:0
@@ -3738,7 +3811,7 @@ function moveRival(dt){
  }
  if(ghat&&r.s>A-65&&r.s<B)speed=min(speed,18+max(0,A-r.s)*.22)
  const beforeX=r.x
- r.x=clamp(r.x+(r.kick||0)*dt+clamp(target-r.x,-dt*5,dt*5),-leftWidth(r.s)+1.05,m>0?-m-1.04:width-1.05)
+ r.x=clamp(r.x+(r.kick||0)*dt+(ghat?steerDriver(r,target,dt,true):clamp(target-r.x,-dt*5,dt*5)),-leftWidth(r.s)+1.05,m>0?-m-1.04:width-1.05)
  r.lateral=(r.x-beforeX)/dt;r.kick=(r.kick||0)*Math.exp(-dt*2.8)
  r.v+=clamp(speed-r.v,-dt*13,dt*(5.9-r.v*.072))
  r.s+=dt*r.v;r.cool-=dt
@@ -3778,12 +3851,12 @@ function drawEvent(home){
    wash.material.opacity=.49*sat(1-chaseGap()/16)
    align(wash,chase.s+2.2,chase.x)
    wash.rotateX(-pi/2)
-   align(patrol.car,chase.s,chase.x);rollWheels(patrol.car,chase.s)
+   align(patrol.car,chase.s,chase.x);if(ghat)patrol.car.rotateY(chase.yawAngle||0);rollWheels(patrol.car,chase.s)
    lights.forEach((m,i)=>m.color.setHex(Math.floor(elapsed*6)%2===i?(i?0x39adff:0xff1740):0x191828))
  }
  const car=challenger.car
  car.visible=!!rival&&!home&&rival.s>s-(keys.rear?100:5)&&rival.s<s+230
- if(car.visible){align(car,rival.s,rival.x);rollWheels(car,rival.s)}
+ if(car.visible){align(car,rival.s,rival.x);if(ghat)car.rotateY(rival.yawAngle||0);rollWheels(car,rival.s)}
 }
 function eventHud(){
  if(eventId==='tour')return tourProgress()
@@ -3856,6 +3929,11 @@ const fleet=[
  {id:2,label:'KSRTC',title:'KARNATAKA EXPRESS',description:'KSRTC  /  INTERCITY BUS'},
  {id:5,label:'TANKER',title:'COASTAL FREIGHT',description:'FUEL TANKER  /  FIVE AXLES'}
 ]
+if(ghat)fleet.push(
+ {id:7,label:'SPLENDOR',title:'DAILY COMMUTER',description:'SPLENDOR PLUS  /  COMMUTER'},
+ {id:9,label:'CLASSIC',title:'ROADSTER',description:'CLASSIC 350  /  ROADSTER'},
+ {id:8,label:'AUTO',title:'PASSENGER AUTO',description:'RE  /  THREE-WHEELER'}
+)
 let studioOpen=false,studioIndex=0,studio,displayCar,orbitAngle=.97,orbitPitch=.196,zoom=1
 const studioCamera=new T.PerspectiveCamera(29,1,.08,140)
 function setupStudio(){
@@ -3927,7 +4005,7 @@ function showVehicle(n){
    displayCar.traverse(o=>{if(o.isPoints||o.material===player.tails)o.visible=false})
  }
  const spec=entry.id<0?carSpec.ev:types[entry.id]
- displayCar.scale.setScalar(4.78/spec.len)
+ displayCar.scale.setScalar(isBike(entry.id)?1.42:entry.id===8?1.31:4.78/spec.len)
  studio.add(displayCar)
  $('vehicleTitle').textContent=entry.title
  $('vehicleMeta').textContent=entry.description+'　 •　 '+spec.len.toFixed(2)+' M'
@@ -3937,7 +4015,7 @@ function showVehicle(n){
 function renderStudio(){
  studioCamera.aspect=innerWidth/innerHeight;studioCamera.updateProjectionMatrix()
  const truck=[2,5].includes(fleet[studioIndex].id)
- const h=truck?.71:.8
+ const h=fleet[studioIndex].id>=7?1.17:truck?.71:.8
  const r=(truck?7.93:8.61)*max(1,1.61/studioCamera.aspect)/zoom
  studioCamera.position.set(r*cos(orbitPitch)*sin(orbitAngle),h+r*sin(orbitPitch),r*cos(orbitPitch)*cos(orbitAngle))
  studioCamera.lookAt(0,h-.13,0)
@@ -4324,7 +4402,10 @@ cam.updateProjectionMatrix()
 let counts=pool.map(()=>0)
 let active=home?[{s:d+34,id:2,dir:-1,x:2}]:traffic.filter(o=>o.s>d-(rear?88:2)-types[o.id].len*.5&&o.s<d+(rear?3:quality?305:196))
 for(let o of active){
- const far=abs(o.s-d)>(quality?83:53)+(types[o.id].len>8?29:0)
+ const lodDistance=(quality?83:53)+(types[o.id].len>8?29:0)
+ // Keep a stable mesh while following at the detail boundary.
+ const far=abs(o.s-d)>lodDistance+(ghat&&o.far===false?12:0)
+ if(ghat)o.far=far
  const slot=o.id+(far?types.length:0),n=counts[slot]++,b=pool[slot]
  if(!b[n])b.push(far?distantModel(o.id):trafficModel(o.id))
  const m=b[n];m.visible=true;align(m,o.s,o.x,o.dir<0)
@@ -4343,7 +4424,7 @@ if(mode==='race')hud()
 let lastTime=0,slow=0
 function frame(now){
 let dt=min(.1,(now-lastTime)*.001)
-if(mode==='race'&&now-lastTime<(detail===2?30:15)){requestAnimationFrame(frame);return}
+if(mode==='race'&&now-lastTime<(ghat?14:detail===2?30:15)){requestAnimationFrame(frame);return}
 if(mode==='race'&&dt>.046&&++slow===55){
 let ratio=renderer.getPixelRatio();if(innerWidth*ratio>1050)renderer.setPixelRatio(1040/innerWidth)}
 lastTime=now

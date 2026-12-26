@@ -28,12 +28,12 @@ async function run(browser,touch){
  // Exercise the actual menu, orbit controls, wheel placement and return to play.
  await page.locator('#garageBtn').dispatchEvent('click')
  assert(await page.isVisible('#garage'))
- assert.equal(await page.locator('#fleet button').count(),6)
+ assert.equal(await page.locator('#fleet button').count(),9)
  if(!touch){
-   for(let i=0;i<6;i++){
+   for(let i=0;i<9;i++){
      await page.locator('#fleet button').nth(i).dispatchEvent('click')
      assert.equal(await ev('studioIndex'),i)
-     assert.equal(await ev("displayCar.children.filter(o=>o.name==='wheel'&&Math.abs(o.position.y-o.userData.radius)<1e-5).length"),i===5?10:4)
+     assert.equal(await ev("displayCar.children.filter(o=>o.name==='wheel'&&Math.abs(o.position.y-o.userData.radius)<1e-5).length"),[4,4,4,4,4,10,2,2,3][i])
      await snap('vehicle-'+i)
      assert.equal(await ev('renderer.getContext().getError()'),0)
    }
@@ -48,7 +48,7 @@ async function run(browser,touch){
    await page.keyboard.press('Escape')
  }else{
    await page.locator('#fleet button').last().tap({force:true})
-   assert.equal(await ev('studioIndex'),5)
+   assert.equal(await ev('studioIndex'),8)
    await snap('touch-garage')
    await page.locator('#exitGarage').dispatchEvent('click')
  }

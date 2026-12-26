@@ -134,7 +134,7 @@ function pursue(dt){
  c.v+=clamp(target-c.v,-17*dt,6.4*dt)
  c.s=min(s-2.5,c.s+c.v*dt)
  const offset=x<0?2.45:-2.45
- c.x=clamp(c.x+clamp(x+offset-c.x,-dt*5,dt*5),-leftWidth(c.s)+1,median(c.s)>0?-median(c.s)-1:half(c.s)-1)
+ c.x=clamp(c.x+(ghat?steerDriver(c,x+offset,dt,true):clamp(x+offset-c.x,-dt*5,dt*5)),-leftWidth(c.s)+1,median(c.s)>0?-median(c.s)-1:half(c.s)-1)
  if(gap<8&&abs(c.x-x)<2.1)c.s=min(c.s,s-5)
  c.bust=clamp(c.bust+dt*(gap<11&&v<7&&c.age>3?1:-1.65),0,3)
  c.cool=gap>=55?c.cool+dt:0
@@ -207,7 +207,7 @@ function moveRival(dt){
  }
  if(ghat&&r.s>A-65&&r.s<B)speed=min(speed,18+max(0,A-r.s)*.22)
  const beforeX=r.x
- r.x=clamp(r.x+(r.kick||0)*dt+clamp(target-r.x,-dt*5,dt*5),-leftWidth(r.s)+1.05,m>0?-m-1.04:width-1.05)
+ r.x=clamp(r.x+(r.kick||0)*dt+(ghat?steerDriver(r,target,dt,true):clamp(target-r.x,-dt*5,dt*5)),-leftWidth(r.s)+1.05,m>0?-m-1.04:width-1.05)
  r.lateral=(r.x-beforeX)/dt;r.kick=(r.kick||0)*Math.exp(-dt*2.8)
  r.v+=clamp(speed-r.v,-dt*13,dt*(5.9-r.v*.072))
  r.s+=dt*r.v;r.cool-=dt
@@ -247,12 +247,12 @@ function drawEvent(home){
    wash.material.opacity=.49*sat(1-chaseGap()/16)
    align(wash,chase.s+2.2,chase.x)
    wash.rotateX(-pi/2)
-   align(patrol.car,chase.s,chase.x);rollWheels(patrol.car,chase.s)
+   align(patrol.car,chase.s,chase.x);if(ghat)patrol.car.rotateY(chase.yawAngle||0);rollWheels(patrol.car,chase.s)
    lights.forEach((m,i)=>m.color.setHex(Math.floor(elapsed*6)%2===i?(i?0x39adff:0xff1740):0x191828))
  }
  const car=challenger.car
  car.visible=!!rival&&!home&&rival.s>s-(keys.rear?100:5)&&rival.s<s+230
- if(car.visible){align(car,rival.s,rival.x);rollWheels(car,rival.s)}
+ if(car.visible){align(car,rival.s,rival.x);if(ghat)car.rotateY(rival.yawAngle||0);rollWheels(car,rival.s)}
 }
 function eventHud(){
  if(eventId==='tour')return tourProgress()

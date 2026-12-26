@@ -8,6 +8,11 @@ const fleet=[
  {id:2,label:'KSRTC',title:'KARNATAKA EXPRESS',description:'KSRTC  /  INTERCITY BUS'},
  {id:5,label:'TANKER',title:'COASTAL FREIGHT',description:'FUEL TANKER  /  FIVE AXLES'}
 ]
+if(ghat)fleet.push(
+ {id:7,label:'SPLENDOR',title:'DAILY COMMUTER',description:'SPLENDOR PLUS  /  COMMUTER'},
+ {id:9,label:'CLASSIC',title:'ROADSTER',description:'CLASSIC 350  /  ROADSTER'},
+ {id:8,label:'AUTO',title:'PASSENGER AUTO',description:'RE  /  THREE-WHEELER'}
+)
 let studioOpen=false,studioIndex=0,studio,displayCar,orbitAngle=.97,orbitPitch=.196,zoom=1
 const studioCamera=new T.PerspectiveCamera(29,1,.08,140)
 function setupStudio(){
@@ -79,7 +84,7 @@ function showVehicle(n){
    displayCar.traverse(o=>{if(o.isPoints||o.material===player.tails)o.visible=false})
  }
  const spec=entry.id<0?carSpec.ev:types[entry.id]
- displayCar.scale.setScalar(4.78/spec.len)
+ displayCar.scale.setScalar(isBike(entry.id)?1.42:entry.id===8?1.31:4.78/spec.len)
  studio.add(displayCar)
  $('vehicleTitle').textContent=entry.title
  $('vehicleMeta').textContent=entry.description+'　 •　 '+spec.len.toFixed(2)+' M'
@@ -89,7 +94,7 @@ function showVehicle(n){
 function renderStudio(){
  studioCamera.aspect=innerWidth/innerHeight;studioCamera.updateProjectionMatrix()
  const truck=[2,5].includes(fleet[studioIndex].id)
- const h=truck?.71:.8
+ const h=fleet[studioIndex].id>=7?1.17:truck?.71:.8
  const r=(truck?7.93:8.61)*max(1,1.61/studioCamera.aspect)/zoom
  studioCamera.position.set(r*cos(orbitPitch)*sin(orbitAngle),h+r*sin(orbitPitch),r*cos(orbitPitch)*cos(orbitAngle))
  studioCamera.lookAt(0,h-.13,0)
